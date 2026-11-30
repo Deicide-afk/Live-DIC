@@ -184,5 +184,30 @@ async function saveOss(id, state) {
   if (!CONFIGURED || !db) throw new Error('Firebase not configured');
   await setDoc(doc(db, 'stores', STORE_ID, 'ossAttendance', id), clean(state));
 }
-window.RRFB = { dateKey, loadDay, saveDay, flushSave, loadWeeklySchedule, saveWeeklySchedule, loadDailyChecker, saveDailyChecker, clearDailyChecker, setStatus, loadNonCash, saveNonCash, listPmf, savePmf, deletePmf, loadDiscounts, saveDiscounts, loadOss, saveOss };
+// MAT (Summary of Adjustments) – one document per month and cut-off (e.g. 2026-11-b)
+async function loadMat(id) {
+  if (!CONFIGURED || !db) return null;
+  const snap = await getDoc(doc(db, 'stores', STORE_ID, 'matAdjustments', id));
+  return snap.exists() ? snap.data() : null;
+}
+async function saveMat(id, state) {
+  if (!CONFIGURED || !db) throw new Error('Firebase not configured');
+  await setDoc(doc(db, 'stores', STORE_ID, 'matAdjustments', id), clean(state));
+}
+// Manage Products: added/removed products, groups and mapping names live in ONE shared document, so they survive
+// code updates and show up on every device. (index.html already calls these two functions.)
+function productConfigRef() {
+  return doc(db, 'stores', STORE_ID, 'config', 'products');
+}
+async function loadProductConfig() {
+  if (!CONFIGURED || !db) return null;
+  const snap = await getDoc(productConfigRef());
+  return snap.exists() ? snap.data() : null;
+}
+async function saveProductConfig(payload) {
+  if (!CONFIGURED || !db) throw new Error('Firebase not configured');
+  await setDoc(productConfigRef(), clean({ ...payload, updatedMs: Date.now() }));
+  return true;
+}
+window.RRFB = { dateKey, loadDay, saveDay, flushSave, loadWeeklySchedule, saveWeeklySchedule, loadDailyChecker, saveDailyChecker, clearDailyChecker, setStatus, loadNonCash, saveNonCash, listPmf, savePmf, deletePmf, loadDiscounts, saveDiscounts, loadOss, saveOss, loadMat, saveMat, loadProductConfig, saveProductConfig };
 window.dispatchEvent(new CustomEvent('rr-firebase-ready'));
