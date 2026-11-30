@@ -22,6 +22,36 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
+    // Saved Product Movement Forms (one document per form).
+    match /stores/RR7024/pmf/{pmfId} {
+      allow read, write: if true;
+    }
+
+    // Discount report totals (one document per month).
+    match /stores/RR7024/discounts/{monthId} {
+      allow read, write: if true;
+    }
+
+    // OSS Attendance sheets (one document per month and cut-off).
+    match /stores/RR7024/ossAttendance/{docId} {
+      allow read, write: if true;
+    }
+
+    // MAT – Summary of Adjustments (one document per month and cut-off).
+    match /stores/RR7024/matAdjustments/{docId} {
+      allow read, write: if true;
+    }
+
+    // Shared Manage Products settings (added/removed products, bread groups, report mapping names).
+    match /stores/RR7024/config/{docId} {
+      allow read, write: if true;
+    }
+
+    // FCPO incoming orders and item-code mapping (one shared document).
+    match /stores/RR7024/fcpo/{docId} {
+      allow read, write: if true;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

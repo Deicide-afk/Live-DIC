@@ -209,5 +209,15 @@ async function saveProductConfig(payload) {
   await setDoc(productConfigRef(), clean({ ...payload, updatedMs: Date.now() }));
   return true;
 }
-window.RRFB = { dateKey, loadDay, saveDay, flushSave, loadWeeklySchedule, saveWeeklySchedule, loadDailyChecker, saveDailyChecker, clearDailyChecker, setStatus, loadNonCash, saveNonCash, listPmf, savePmf, deletePmf, loadDiscounts, saveDiscounts, loadOss, saveOss, loadMat, saveMat, loadProductConfig, saveProductConfig };
+// FCPO – incoming orders (DRY / BAK / CHI) and item-code mapping, one shared document
+async function loadFcpo() {
+  if (!CONFIGURED || !db) return null;
+  const snap = await getDoc(doc(db, 'stores', STORE_ID, 'fcpo', 'state'));
+  return snap.exists() ? snap.data() : null;
+}
+async function saveFcpo(state) {
+  if (!CONFIGURED || !db) throw new Error('Firebase not configured');
+  await setDoc(doc(db, 'stores', STORE_ID, 'fcpo', 'state'), clean(state));
+}
+window.RRFB = { loadFcpo, saveFcpo, dateKey, loadDay, saveDay, flushSave, loadWeeklySchedule, saveWeeklySchedule, loadDailyChecker, saveDailyChecker, clearDailyChecker, setStatus, loadNonCash, saveNonCash, listPmf, savePmf, deletePmf, loadDiscounts, saveDiscounts, loadOss, saveOss, loadMat, saveMat, loadProductConfig, saveProductConfig };
 window.dispatchEvent(new CustomEvent('rr-firebase-ready'));
