@@ -739,10 +739,11 @@ table.nc-table.dsc-table{min-width:0}
       <p style="font-size:.78rem;color:var(--muted);line-height:1.5">Add products, remove existing products, and connect report names to DIC product codes. Product settings are saved separately in Firebase so they persist across dates and devices. You can enter multiple mapping names separated by a vertical bar ( | ).</p>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0">
         <label style="font-size:.75rem">Product name / DIC code<input id="pm-code" maxlength="60" placeholder="e.g. NEW CAKE" style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text)"></label>
-        <label style="font-size:.75rem">Category<select id="pm-category" onchange="toggleCakeSubtype()" style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text)"><option value="cake">Cakes</option><option value="bread">Pastry</option><option value="polv">Polvoron</option></select></label>
+        <label style="font-size:.75rem">Category<select id="pm-category" onchange="toggleCakeSubtype()" style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text)"><option value="cake">Cakes</option><option value="bread">Pastry</option><option value="polv">Polvoron</option><option value="dry">DRY (FCPO only)</option></select></label>
         <label id="pm-subtype-wrap" style="font-size:.75rem">Cake type<select id="pm-subtype" style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text)"><option>JUNIOR</option><option>PETITE</option><option>REGULAR</option><option>ROLLS</option><option>DEDICATION CAKES</option></select></label>
         <label id="pm-group-wrap" style="font-size:.75rem;display:none">Bread group<select id="pm-group" style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text)"></select></label>
         <label style="font-size:.75rem">ADQ / sales report mapping name<input id="pm-adq-map" maxlength="200" placeholder="e.g. butter mamon pack 5s" style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text)"></label>
+        <label style="font-size:.75rem">FCPO item code (optional)<input id="pm-fcpo-code" maxlength="18" inputmode="numeric" placeholder="e.g. 3000001046" style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text)"></label>
         <label style="font-size:.75rem">Delivery mapping name<input id="pm-del-map" maxlength="200" placeholder="e.g. pastry, butter mamon, 5s" style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text)"></label>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button class="btn-calc" onclick="addManagedProduct()">＋ Add Product</button><button class="btn-calc" style="background:var(--surface);color:var(--text);border:1px solid var(--border)" onclick="saveProductMapping()">Save Mapping for Existing Product</button></div>
@@ -1175,13 +1176,14 @@ function applyProductSettings(){
 function applyManagedProducts(){
  ['cake','bread','polv'].forEach(tid=>{const arr=productArray(tid);(managedProducts[tid]||[]).forEach(code=>{if(!(disabledProducts[tid]||[]).includes(code)&&!arr.some(p=>p.code===code)){const subtype=(managedProductTypes[code]||'JUNIOR');if(tid==='cake'){const group=subtype==='REGULAR'?'REGULAR':subtype==='ROLLS'?'ROLLS':subtype==='DEDICATION CAKES'?'DEDICATION CAKES':subtype;let idx=arr.findIndex(p=>p.group===group);if(idx>=0){idx++;while(idx<arr.length&&!arr[idx].group)idx++;arr.splice(idx,0,{code,cutoff:'-3 days',managed:true,subtype});}else arr.push({code,cutoff:'-3 days',managed:true,subtype});}else if(tid==='bread'){const g=managedProductTypes[code];let gi=g?arr.findIndex(p=>p.group===g):-1;if(gi>=0){gi++;while(gi<arr.length&&!arr[gi].group)gi++;arr.splice(gi,0,{code,cutoff:'',managed:true,subtype:g});}else{const idx=arr.findIndex(p=>p.group==='PASTRY PACKS');arr.splice(idx<0?arr.length:idx,0,{code,cutoff:'',managed:true});}}else arr.push({code,cutoff:'-5 days',managed:true});}});});
 }
-function productCategoryName(tid){return tid==='cake'?'Cakes':tid==='bread'?'Pastry':'Polvoron';}
+function productCategoryName(tid){return tid==='cake'?'Cakes':tid==='bread'?'Pastry':tid==='dry'?'DRY (FCPO only)':'Polvoron';}
+function pmProducts(tid){return tid==='dry'?(typeof fcpoDryList==='function'?fcpoDryList():[]).map(code=>({code,managed:(managedProducts.dry||[]).includes(code)})):productArray(tid);}
 function populateBreadGroups(){const s=document.getElementById('pm-group');if(!s)return;const groups=BREAD_PRODUCTS.filter(p=>p.group).map(p=>p.group),old=s.value;s.innerHTML=groups.map(g=>`<option>${escapeHTML(g)}</option>`).join('');s.value=groups.includes(old)?old:(groups.includes('PASTRY')?'PASTRY':groups[0]);}
 function toggleCakeSubtype(){const c=document.getElementById('pm-category').value;document.getElementById('pm-subtype-wrap').style.display=c==='cake'?'block':'none';const gw=document.getElementById('pm-group-wrap');if(gw){gw.style.display=c==='bread'?'block':'none';if(c==='bread')populateBreadGroups();}}
 function renderManagedProducts(){
  const host=document.getElementById('pm-list'); if(!host)return;
- host.innerHTML=['cake','bread','polv'].map(tid=>{
-  const arr=productArray(tid).filter(p=>p.code);
+ host.innerHTML=['cake','bread','polv','dry'].map(tid=>{
+  const arr=pmProducts(tid).filter(p=>p.code);
   const rows=arr.map(p=>{
    const mapping=productMappings[p.code]||{};
    const details=[...(p.managed&&p.subtype?[(tid==='bread'?'Group: ':'Type: ')+p.subtype]:[]),mapping.adq?`ADQ: ${mapping.adq}`:'ADQ: —',mapping.delivery?`Delivery: ${mapping.delivery}`:'Delivery: —'].join(' · ');
@@ -1203,19 +1205,36 @@ function addManagedProduct(){
  const adqName=document.getElementById('pm-adq-map').value.trim();const deliveryName=document.getElementById('pm-del-map').value.trim();
  const msg=document.getElementById('pm-message');
  if(!code){msg.textContent='Enter a product name or DIC code.';return;}
- const all=[...CAKE_PRODUCTS,...BREAD_PRODUCTS,...POLV_PRODUCTS].filter(p=>p.code).map(p=>p.code.toLowerCase());
+ const all=[...CAKE_PRODUCTS,...BREAD_PRODUCTS,...POLV_PRODUCTS,...pmProducts('dry')].filter(p=>p.code).map(p=>p.code.toLowerCase());
  if(all.includes(code.toLowerCase())){msg.textContent='That product already exists.';return;}
+ const fcpoCodeRaw=((document.getElementById('pm-fcpo-code')||{}).value||'').trim();
+ if(fcpoCodeRaw&&!/^\d{10}$|^\d{18}$/.test(fcpoCodeRaw)){msg.textContent='FCPO item code must be 10 or 18 digits (or leave it empty).';return;}
  if(!managedProducts[tid])managedProducts[tid]=[];managedProducts[tid].push(code);
+ if(tid==='dry'){
+  if(adqName||deliveryName)productMappings[code]={adq:adqName,delivery:deliveryName};
+  ['pm-code','pm-adq-map','pm-del-map','pm-fcpo-code'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});msg.textContent='DRY product added. Saving settings…';
+  persistManagedProducts().catch(err=>console.error('[Products] cloud save failed:',err));refreshProductTables();
+  if(fcpoCodeRaw&&typeof fcpoSetCode==='function')fcpoSetCode(fcpoCodeRaw,code);
+  return;
+ }
  if(tid==='cake'){const subtype=document.getElementById('pm-subtype').value;managedProductTypes[code]=subtype;const group=subtype==='REGULAR'?'REGULAR':subtype==='ROLLS'?'ROLLS':subtype==='DEDICATION CAKES'?'DEDICATION CAKES':subtype;let idx=CAKE_PRODUCTS.findIndex(p=>p.group===group);if(idx>=0){idx++;while(idx<CAKE_PRODUCTS.length&&!CAKE_PRODUCTS[idx].group)idx++;CAKE_PRODUCTS.splice(idx,0,{code,cutoff:'-3 days',managed:true,subtype});}else CAKE_PRODUCTS.push({code,cutoff:'-3 days',managed:true,subtype});}
  else if(tid==='bread'){const g=(document.getElementById('pm-group')||{}).value||'';managedProductTypes[code]=g;let gi=g?BREAD_PRODUCTS.findIndex(p=>p.group===g):-1;if(gi>=0){gi++;while(gi<BREAD_PRODUCTS.length&&!BREAD_PRODUCTS[gi].group)gi++;BREAD_PRODUCTS.splice(gi,0,{code,cutoff:'',managed:true,subtype:g});}else{const idx=BREAD_PRODUCTS.findIndex(p=>p.group==='PASTRY PACKS');BREAD_PRODUCTS.splice(idx<0?BREAD_PRODUCTS.length:idx,0,{code,cutoff:'',managed:true});}}
  else POLV_PRODUCTS.push({code,cutoff:'-5 days',managed:true});
  if(adqName||deliveryName)productMappings[code]={adq:adqName,delivery:deliveryName};
  counts[tid][code]=counts[tid][code]||{};
- ['pm-code','pm-adq-map','pm-del-map'].forEach(id=>document.getElementById(id).value='');msg.textContent='Product added. Saving settings…';
+ ['pm-code','pm-adq-map','pm-del-map','pm-fcpo-code'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});msg.textContent='Product added. Saving settings…';
+ if(fcpoCodeRaw&&typeof fcpoSetCode==='function')fcpoSetCode(fcpoCodeRaw,code);
  persistManagedProducts().catch(err=>console.error('[Products] cloud save failed:',err));refreshProductTables();autoSaveFirebase(true);
 }
 function removeProduct(tid,encoded){
  const code=decodeURIComponent(encoded);if(!confirm(`Delete ${code} from the ${productCategoryName(tid)} product list? Its encoded counts and sold counts for the current day will also be removed. This product will stay deleted on other dates and devices.`))return;
+ if(tid==='dry'){
+  if((managedProducts.dry||[]).includes(code))managedProducts.dry=managedProducts.dry.filter(c=>c!==code);
+  else{if(!disabledProducts.dry)disabledProducts.dry=[];if(!disabledProducts.dry.includes(code))disabledProducts.dry.push(code);}
+  persistManagedProducts().catch(err=>console.error('[Products] cloud save failed:',err));refreshProductTables();
+  const m2=document.getElementById('pm-message');if(m2)m2.textContent=`${code} deleted and product settings saved.`;
+  return;
+ }
  const arr=productArray(tid);const item=arr.find(p=>p.code===code);
  if(item?.managed){managedProducts[tid]=(managedProducts[tid]||[]).filter(c=>c!==code);}
  else {if(!disabledProducts[tid])disabledProducts[tid]=[];if(!disabledProducts[tid].includes(code))disabledProducts[tid].push(code);}
@@ -1240,7 +1259,7 @@ function editProductMapping(tid,encoded){
 }
 function saveProductMapping(){
  const code=document.getElementById('pm-code').value.trim();
- const exists=['cake','bread','polv'].some(tid=>productArray(tid).some(p=>p.code&&p.code.toLowerCase()===code.toLowerCase()));
+ const exists=['cake','bread','polv','dry'].some(tid=>pmProducts(tid).some(p=>p.code&&p.code.toLowerCase()===code.toLowerCase()));
  const msg=document.getElementById('pm-message');
  if(!code||!exists){msg.textContent='Enter or load an existing product code first.';return;}
  const adq=document.getElementById('pm-adq-map').value.trim();
@@ -1275,7 +1294,7 @@ async function loadProductSettings(){
     // existing PC changes are not discarded. If it has actual customisations,
     // migrate them to the shared document; a fresh device with defaults will
     // not create an empty document that could overwrite another device's data.
-    const hasLocalCustomisations = ['cake','bread','polv'].some(tid =>
+    const hasLocalCustomisations = ['cake','bread','polv','dry'].some(tid =>
       (managedProducts[tid]||[]).length || (disabledProducts[tid]||[]).length
     ) || Object.keys(managedProductTypes||{}).length || Object.keys(productMappings||{}).length;
     if(hasLocalCustomisations){
@@ -5390,7 +5409,8 @@ const FCPO_SEED_MAP={
   '000000004000012239':'THANK YOU'
 };
 let fcpoState={orders:{},codeMap:Object.assign({},FCPO_SEED_MAP),codeNames:{},start:'2026-12-15',days:17,updatedMs:0};
-let fcpoLoaded=false,fcpoSaveTimer=null;
+let fcpoLoaded=false,fcpoSaveTimer=null,fcpoLoadP=null,fcpoRemoteFailed=false;
+function fcpoEnsureLoaded(){if(!fcpoLoadP)fcpoLoadP=fcpoLoad();return fcpoLoadP;}
 
 function fcpoStatus(t,ok){document.querySelectorAll('.fcpo-status').forEach(el=>{el.textContent=t||'';el.style.color=ok===false?'#f87171':'';});}
 function fcpoIsoToDate(s){const p=String(s).split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
@@ -5398,6 +5418,19 @@ function fcpoDateToIso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padS
 function fcpoFmtLong(iso){const d=fcpoIsoToDate(iso);return DAYS_SHORT[d.getDay()]+' '+fmtShort(d);}
 
 // Product list = the DIC lists (cakes, breads, polvoron, incl. products added in Manage Products) minus pastry packs, plus DRY.
+// DRY list = built-in DRY items + DRY items added in Manage Products, minus ones deleted there.
+function fcpoDryList(){
+  const off=new Set((typeof disabledProducts!=='undefined'&&disabledProducts.dry)||[]);
+  const out=FCPO_DRY.filter(c=>!off.has(c));
+  ((typeof managedProducts!=='undefined'&&managedProducts.dry)||[]).forEach(c=>{if(!out.includes(c)&&!off.has(c))out.push(c);});
+  return out;
+}
+// Link an item code (10 or 18 digits) to a product, e.g. from Manage Products.
+async function fcpoSetCode(code,product){
+  await fcpoEnsureLoaded();
+  fcpoState.codeMap[String(code).padStart(18,'0')]=product;
+  fcpoChanged();
+}
 function fcpoSections(){
   const secs=[];
   [['🎂 Cakes',CAKE_PRODUCTS],['🍞 Breads & PBDs',BREAD_PRODUCTS],['🍬 Polvoron',POLV_PRODUCTS]].forEach(([label,arr])=>{
@@ -5410,7 +5443,7 @@ function fcpoSections(){
     const clean=rows.filter((r,i)=>!r.group||(rows[i+1]&&!rows[i+1].group));
     secs.push({label,rows:clean});
   });
-  secs.push({label:'📦 DRY',rows:FCPO_DRY.map(c=>({code:c}))});
+  secs.push({label:'📦 DRY',rows:fcpoDryList().map(c=>({code:c}))});
   return secs;
 }
 function fcpoAllProducts(){const out=[];fcpoSections().forEach(s=>s.rows.forEach(r=>{if(r.code)out.push(r.code);}));return out;}
@@ -5715,13 +5748,14 @@ function fcpoChanged(){
 }
 async function fcpoFlush(){
   if(!window.RRFB?.saveFcpo){fcpoStatus('Saved on this device only — Firebase not ready',false);return;}
+  if(fcpoRemoteFailed){fcpoStatus('⚠ Kept on this device only — could not read the cloud copy first, so it was not overwritten',false);return;}
   try{await window.RRFB.saveFcpo(fcpoState);fcpoStatus('✓ Saved to Firebase');}
   catch(e){console.error('[FCPO] save failed:',e);fcpoStatus('⚠ Cloud save failed — kept on this device. Check Firestore rules.',false);}
 }
 async function fcpoLoad(){
   let local=null;try{local=JSON.parse(localStorage.getItem(FCPO_LS)||'null');}catch(e){}
-  let remote=null;
-  if(window.RRFB?.loadFcpo){try{remote=await window.RRFB.loadFcpo();}catch(e){console.error('[FCPO] load failed:',e);fcpoStatus('⚠ Could not load from Firebase — showing this device’s copy',false);}}
+  let remote=null;fcpoRemoteFailed=false;
+  if(window.RRFB?.loadFcpo){try{remote=await window.RRFB.loadFcpo();}catch(e){fcpoRemoteFailed=true;console.error('[FCPO] load failed:',e);fcpoStatus('⚠ Could not load from Firebase — showing this device’s copy',false);}}
   const pick=(remote&&(!local||(remote.updatedMs||0)>=(local.updatedMs||0)))?remote:local;
   if(pick){
     fcpoState={orders:pick.orders||{},codeMap:Object.assign({},FCPO_SEED_MAP,pick.codeMap||{}),codeNames:pick.codeNames||{},start:pick.start||'2026-12-15',days:pick.days||17,updatedMs:pick.updatedMs||0};
@@ -5729,9 +5763,11 @@ async function fcpoLoad(){
   }
   fcpoLoaded=true;fcpoRender();
   if(remote)fcpoStatus('☁ Loaded from Firebase');
+  // changes made on this device before Firebase was ready are newer than the cloud copy: push them up
+  if(pick&&pick===local&&window.RRFB?.saveFcpo&&!fcpoRemoteFailed&&(!remote||(local.updatedMs||0)>(remote.updatedMs||0)))fcpoFlush();
 }
 function fcpoOpen(){
-  if(!fcpoLoaded){fcpoRender();fcpoLoad();}else fcpoRender();
+  if(!fcpoLoaded){fcpoRender();fcpoEnsureLoaded();}else fcpoRender();
 }
 window.addEventListener('rr-firebase-ready',function(){if(fcpoLoaded)fcpoLoad();});
 </script>
