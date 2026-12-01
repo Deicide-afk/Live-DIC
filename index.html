@@ -5408,7 +5408,7 @@ const FCPO_SEED_MAP={
   '000000004000012238':'ANNIV',
   '000000004000012239':'THANK YOU'
 };
-let fcpoState={orders:{},codeMap:Object.assign({},FCPO_SEED_MAP),codeNames:{},start:'2026-12-15',days:17,updatedMs:0};
+let fcpoState={orders:{},codeMap:Object.assign({},FCPO_SEED_MAP),codeNames:{},start:'2026-12-15',days:22,rangeVer:2,updatedMs:0};
 let fcpoLoaded=false,fcpoSaveTimer=null,fcpoLoadP=null,fcpoRemoteFailed=false;
 function fcpoEnsureLoaded(){if(!fcpoLoadP)fcpoLoadP=fcpoLoad();return fcpoLoadP;}
 
@@ -5626,7 +5626,7 @@ function fcpoAggregate(){
   return {cells,unmapped,outside};
 }
 function fcpoDates(){
-  const out=[],s=fcpoIsoToDate(fcpoState.start||'2026-12-15'),n=Math.max(1,Math.min(60,+fcpoState.days||17));
+  const out=[],s=fcpoIsoToDate(fcpoState.start||'2026-12-15'),n=Math.max(1,Math.min(60,+fcpoState.days||22));
   for(let i=0;i<n;i++)out.push(addDays(s,i));
   return out;
 }
@@ -5758,7 +5758,9 @@ async function fcpoLoad(){
   if(window.RRFB?.loadFcpo){try{remote=await window.RRFB.loadFcpo();}catch(e){fcpoRemoteFailed=true;console.error('[FCPO] load failed:',e);fcpoStatus('⚠ Could not load from Firebase — showing this device’s copy',false);}}
   const pick=(remote&&(!local||(remote.updatedMs||0)>=(local.updatedMs||0)))?remote:local;
   if(pick){
-    fcpoState={orders:pick.orders||{},codeMap:Object.assign({},FCPO_SEED_MAP,pick.codeMap||{}),codeNames:pick.codeNames||{},start:pick.start||'2026-12-15',days:pick.days||17,updatedMs:pick.updatedMs||0};
+    fcpoState={orders:pick.orders||{},codeMap:Object.assign({},FCPO_SEED_MAP,pick.codeMap||{}),codeNames:pick.codeNames||{},start:pick.start||'2026-12-15',days:pick.days||22,rangeVer:2,updatedMs:pick.updatedMs||0};
+    // range was widened from 12.15–12.31 to 12.15–01.05: upgrade copies saved with the old default
+    if(pick.rangeVer!==2&&fcpoState.start==='2026-12-15'&&fcpoState.days<22)fcpoState.days=22;
     Object.values(fcpoState.orders).forEach(o=>{o.items=Array.isArray(o.items)?o.items:[];});
   }
   fcpoLoaded=true;fcpoRender();
