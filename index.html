@@ -150,6 +150,17 @@ table.fcpo-table .group-row td{position:static}
 .fcpo-hint code{background:var(--card);padding:1px 4px;border-radius:4px}
 .fcpo-maptable select{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px;font-size:.7rem;max-width:200px}
 table.fcpo-maptable th{position:static}
+.fcpo-file-sm{padding:7px;margin-bottom:8px}
+.delivery-loaded{font-size:.65rem;color:var(--muted);margin:-6px 0 8px}
+.del-clear{width:100%;margin-top:6px;padding:5px;background:none;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:.65rem;cursor:pointer}
+.del-clear:hover{color:#f87171;border-color:#f87171}
+.fcpo-loaded{margin-top:8px;font-size:.68rem}
+.fcpo-loaded summary{cursor:pointer;color:var(--muted)}
+.fcpo-loaded .fcpo-orders{margin-top:6px;max-height:260px;overflow-y:auto}
+.fcpo-codes{margin-top:16px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 14px;font-size:.72rem}
+.fcpo-codes summary{cursor:pointer;font-weight:600;color:var(--accent2)}
+.fcpo-codes summary.warn{color:#f5a623}
+.fcpo-sub{font-size:.7rem;font-weight:700;color:var(--accent);margin:14px 0 4px}
 .fcpo-details{margin-top:14px;font-size:.72rem}
 .fcpo-details summary{cursor:pointer;font-weight:600;color:var(--accent2);margin-bottom:6px}
 /* DELIVERY TAB */
@@ -516,25 +527,39 @@ table.nc-table.dsc-table{min-width:0}
         <div class="delivery-card">
           <h3>Delivery</h3>
           <div class="delivery-date-sub" id="del1-date"></div>
+          <div class="delivery-loaded" id="del1-loaded"></div>
+          <label class="fcpo-file fcpo-file-sm"><input type="file" accept=".txt,.csv,.tsv,text/plain" multiple hidden onchange="delHandleFiles('del1',this.files);this.value=''">📄 Upload file(s)</label>
           <textarea class="delivery-paste" id="paste-del1" placeholder="Paste delivery data here..."></textarea>
           <button class="btn-extract" onclick="extractDel('del1')">Extract & Fill</button>
           <div class="delivery-result" id="result-del1"></div>
+          <button class="del-clear" onclick="clearDel('del1')">Clear loaded data</button>
         </div>
         <div class="delivery-card">
           <h3>Delivery</h3>
           <div class="delivery-date-sub" id="del2-date"></div>
+          <div class="delivery-loaded" id="del2-loaded"></div>
+          <label class="fcpo-file fcpo-file-sm"><input type="file" accept=".txt,.csv,.tsv,text/plain" multiple hidden onchange="delHandleFiles('del2',this.files);this.value=''">📄 Upload file(s)</label>
           <textarea class="delivery-paste" id="paste-del2" placeholder="Paste delivery data here..."></textarea>
           <button class="btn-extract" onclick="extractDel('del2')">Extract & Fill</button>
           <div class="delivery-result" id="result-del2"></div>
+          <button class="del-clear" onclick="clearDel('del2')">Clear loaded data</button>
         </div>
         <div class="delivery-card">
           <h3>Forecast</h3>
           <div class="delivery-date-sub" id="del3-date"></div>
+          <div class="delivery-loaded" id="del3-loaded"></div>
+          <label class="fcpo-file fcpo-file-sm"><input type="file" accept=".txt,.csv,.tsv,text/plain" multiple hidden onchange="delHandleFiles('del3',this.files);this.value=''">📄 Upload file(s)</label>
           <textarea class="delivery-paste" id="paste-del3" placeholder="Paste delivery data here..."></textarea>
           <button class="btn-extract" onclick="extractDel('del3')">Extract & Fill</button>
           <div class="delivery-result" id="result-del3"></div>
+          <button class="del-clear" onclick="clearDel('del3')">Clear loaded data</button>
         </div>
       </div>
+      <details class="fcpo-codes" id="del-unm-det" style="display:none">
+        <summary class="warn" id="del-unm-sum"></summary>
+        <div class="fcpo-hint">These names matched no product. Pick the product once — it is remembered (as a delivery mapping name in Manage Products) and filled in right away.</div>
+        <div id="del-unm-body" style="overflow-x:auto"></div>
+      </details>
     </div>
   </div>
 
@@ -554,8 +579,7 @@ table.nc-table.dsc-table{min-width:0}
   <!-- FCPO DELIVERY TAB -->
   <div id="tab-fcpodelivery" class="tab-content">
     <div class="delivery-section">
-      <div class="section-label" style="padding-left:0;margin-bottom:4px">FCPO Delivery Fill-in</div>
-      <div class="fcpo-hint">Upload the order .txt files (DRY, BAK, CHI). Each order fills the Incoming column of its delivery date. <span class="fcpo-status"></span></div>
+      <div class="section-label" style="padding-left:0;margin-bottom:12px">FCPO Delivery Fill-in <span class="fcpo-status" style="margin-left:8px;text-transform:none;letter-spacing:0"></span></div>
       <div id="fcpo-delivery-host"></div>
     </div>
   </div>
@@ -1896,6 +1920,7 @@ function switchTab(name){
   if(name==='pmf'&&typeof pmfOpen==='function')pmfOpen();
   if(name==='discounts'&&typeof dscOpen==='function')dscOpen();
   if(name==='count') refreshCountVariances();
+  if(name==='delivery'){refreshDelSummary();renderDelUnmatched();}
 }
 
 // ── INIT ─────────────────────────────────────────────────────
@@ -2621,50 +2646,123 @@ function takeScreenshot(type){
     status.textContent='Error: '+e.message;
   }
 }
-function extractDel(slot){
-  const raw=document.getElementById('paste-'+slot).value;
-  if(!raw.trim())return;
-  const lines=raw.split('\n').map(l=>l.trim()).filter(Boolean);
-  let matched=0,unmatched=[];
-  lines.forEach(line=>{
+const delUnmatched={del1:{},del2:{},del3:{}}; // name -> qty, per slot (names that matched no product)
+const DEL_SLOT_LABEL={del1:'Delivery 1',del2:'Delivery 2',del3:'Forecast'};
+function delNormName(n){return n.toLowerCase().replace(/\u00a0/g,' ').replace(/\u2013/g,'-').replace(/\u2014/g,'-').replace(/\s+/g,' ').trim();}
+function delFillCell(slot,code,qty){
+  delData[slot][code]=qty;
+  ['cake','bread','polv'].forEach(tid=>{
+    const el=document.getElementById(`${slot}-${tid}-${safeCode(code)}`);
+    if(el){el.textContent=qty;el.style.color=slot==='del3'?'#a78bfa':'#60a5fa';}
+  });
+}
+// Reads pasted/uploaded delivery text into a slot. Returns how many lines matched and the unmatched names.
+function extractDelText(slot,raw){
+  let matched=0;const unmatched=[];
+  raw.split('\n').map(l=>l.trim()).filter(Boolean).forEach(line=>{
     const parts=line.split('\t');
     if(parts.length<4)return;
-
-    // Detect format: new format has numeric product code in parts[0]
-    // New: [code, name, unit, category, qty, price1, price2]
-    // Old: [name, unit, category, qty, ...]
-    const isNewFmt = /^\d{10}$/.test(parts[0].trim());
-    const name = isNewFmt ? parts[1].trim() : parts[0].trim();
-    const qtyCol = isNewFmt ? 4 : 3;
+    // New format: [code, name, unit, category, qty, price1, price2]   Old format: [name, unit, category, qty, ...]
+    const isNewFmt=/^\d{10}$/.test(parts[0].trim());
+    const name=isNewFmt?parts[1].trim():parts[0].trim();
+    const qtyCol=isNewFmt?4:3;
     const qty=parseInt((parts[qtyCol]||'').replace(/,/g,''));
     if(isNaN(qty)||qty===0)return;
-
-    const lower=name.toLowerCase()
-      .replace(/\u00a0/g,' ')
-      .replace(/\u2013/g,'-')
-      .replace(/\u2014/g,'-')
-      .replace(/\s+/g,' ');
+    const lower=delNormName(name);
     let found=null;
     for(const[kw,code] of getDeliveryMappings()){if(lower.includes(kw.toLowerCase())){found=code;break;}}
-    if(found){
-      delData[slot][found]=qty;
-      matched++;
-      ['cake','bread','polv'].forEach(tid=>{
-        const sc=safeCode(found);
-        const el=document.getElementById(`${slot}-${tid}-${sc}`);
-        if(el){el.textContent=qty;el.style.color=slot==='del3'?'#a78bfa':'#60a5fa';}
-      });
-    } else {
-      if(!unmatched.includes(name.substring(0,25)))unmatched.push(name.substring(0,25));
-    }
+    if(found){delFillCell(slot,found,qty);matched++;delete delUnmatched[slot][lower];}
+    else{delUnmatched[slot][lower]=qty;if(!unmatched.includes(lower))unmatched.push(lower);}
   });
-  document.getElementById('result-'+slot).textContent=`✓ ${matched} matched${unmatched.length?` · ${unmatched.length} unmatched`:''}`;
-  autoSaveFirebase(true);
-  // Refresh Yesterday's DIC view if it has been shown
+  return {matched,unmatched};
+}
+function delRefreshYDIC(){
   if(document.getElementById('ydic-result').style.display!=='none'||Object.keys(delData.del1).length||Object.keys(delData.del2).length){
     document.getElementById('ydic-result').style.display='block';
     renderYDICTable();
   }
+}
+function delFinish(slot,matched,unmatchedN,files){
+  document.getElementById('result-'+slot).textContent=(matched||unmatchedN)
+    ?`✓ ${matched} matched${unmatchedN?` · ${unmatchedN} unmatched`:''}${files>1?` (${files} files)`:''}`
+    :'✗ No delivery lines found';
+  refreshDelSummary();renderDelUnmatched();
+  if(unmatchedN){const d=document.getElementById('del-unm-det');if(d)d.open=true;}
+  autoSaveFirebase(true);
+  delRefreshYDIC();
+}
+function extractDel(slot){
+  const ta=document.getElementById('paste-'+slot);
+  const raw=ta.value;
+  if(!raw.trim())return;
+  const r=extractDelText(slot,raw);
+  if(r.matched||r.unmatched.length)ta.value='';
+  delFinish(slot,r.matched,r.unmatched.length,1);
+}
+async function delHandleFiles(slot,files){
+  const list=Array.from(files||[]);let matched=0;const names=new Set();
+  for(const f of list){
+    const r=extractDelText(slot,await f.text());
+    matched+=r.matched;r.unmatched.forEach(n=>names.add(n));
+  }
+  delFinish(slot,matched,names.size,list.length);
+}
+function refreshDelSummary(){
+  ['del1','del2','del3'].forEach(slot=>{
+    const el=document.getElementById(slot+'-loaded');if(!el)return;
+    const vals=Object.values(delData[slot]||{});
+    const tot=vals.reduce((a,b)=>a+(+b||0),0);
+    el.textContent=vals.length?`${vals.length} product${vals.length>1?'s':''} · ${tot} pcs loaded`:'Nothing loaded yet';
+  });
+}
+function clearDel(slot){
+  const n=Object.keys(delData[slot]||{}).length,u=Object.keys(delUnmatched[slot]).length;
+  if(!n&&!u)return;
+  if(!confirm(`Clear everything loaded in ${DEL_SLOT_LABEL[slot]}? (${n} product${n===1?'':'s'})`))return;
+  delData[slot]={};delUnmatched[slot]={};
+  document.querySelectorAll(`[id^="${slot}-cake-"],[id^="${slot}-bread-"],[id^="${slot}-polv-"]`).forEach(el=>{el.textContent='';});
+  document.getElementById('result-'+slot).textContent='';
+  refreshDelSummary();renderDelUnmatched();
+  autoSaveFirebase(true);
+  delRefreshYDIC();
+}
+function delProductOptions(){
+  let h='<option value="">— choose product —</option>';
+  [['Cakes',CAKE_PRODUCTS],['Pastry',BREAD_PRODUCTS],['Polvoron',POLV_PRODUCTS]].forEach(([label,arr])=>{
+    h+=`<optgroup label="${label}">`;
+    arr.filter(p=>p.code).forEach(p=>{h+=`<option value="${escapeHTML(p.code)}">${escapeHTML(p.code)}</option>`;});
+    h+='</optgroup>';
+  });
+  return h;
+}
+function renderDelUnmatched(){
+  const det=document.getElementById('del-unm-det');if(!det)return;
+  const rows=[];
+  ['del1','del2','del3'].forEach(slot=>Object.entries(delUnmatched[slot]).forEach(([name,qty])=>rows.push({slot,name,qty})));
+  if(!rows.length){det.style.display='none';return;}
+  det.style.display='';
+  document.getElementById('del-unm-sum').textContent=`⚠ ${rows.length} unmatched name${rows.length>1?'s':''} — assign a product`;
+  let h='<table class="dic-table fcpo-maptable" style="min-width:420px"><thead><tr><th>Name in report</th><th>In</th><th>Qty</th><th>Product</th></tr></thead><tbody>';
+  rows.forEach(r=>{
+    h+=`<tr><td style="text-align:left;font-size:.62rem">${escapeHTML(r.name)}</td><td>${DEL_SLOT_LABEL[r.slot]}</td><td>${r.qty}</td>`
+      +`<td><select onchange="delAssignUnmatched('${encodeURIComponent(r.name)}',this.value)">${delProductOptions()}</select></td></tr>`;
+  });
+  document.getElementById('del-unm-body').innerHTML=h+'</tbody></table>';
+}
+function delAssignUnmatched(encName,code){
+  if(!code)return;
+  const name=decodeURIComponent(encName);
+  const m=productMappings[code]||{adq:'',delivery:''};
+  const list=(m.delivery||'').split('|').map(x=>x.trim()).filter(Boolean);
+  if(!list.some(x=>x.toLowerCase()===name))list.push(name);
+  productMappings[code]={adq:m.adq||'',delivery:list.join('|')};
+  ['del1','del2','del3'].forEach(slot=>{
+    if(delUnmatched[slot][name]!=null){delFillCell(slot,code,delUnmatched[slot][name]);delete delUnmatched[slot][name];}
+  });
+  persistManagedProducts().catch(err=>console.error('[Products] cloud save failed:',err));
+  refreshDelSummary();renderDelUnmatched();
+  autoSaveFirebase(true);
+  delRefreshYDIC();
 }
 
 // ── PRODUCT SOLD / ADQ ───────────────────────────────────────
@@ -5476,7 +5574,7 @@ function fcpoParseOrder(text){
 }
 function fcpoIngest(text,fname,onlyType){
   const chunks=text.replace(/\r/g,'').split(/(?=^\s*SWSORDERNO,)/m).filter(s=>s.trim());
-  const res={added:0,updated:0,errors:[],warn:[]};
+  const res={added:0,updated:0,errors:[],warn:[],matched:0,unmatchedCodes:new Set()};
   if(!chunks.length)res.errors.push((fname||'Pasted text')+': nothing to read');
   chunks.forEach(ch=>{
     try{
@@ -5484,6 +5582,7 @@ function fcpoIngest(text,fname,onlyType){
       if(onlyType&&r.order.type!==onlyType){res.errors.push((r.order.poid||r.order.no)+' is a '+r.order.type+' order — put it in the '+r.order.type+' box');return;}
       if(fcpoState.orders[r.order.no])res.updated++;else res.added++;
       fcpoState.orders[r.order.no]=r.order;
+      r.order.items.forEach(it=>{if(fcpoState.codeMap[it.c])res.matched++;else res.unmatchedCodes.add(it.c);});
       r.warn.forEach(w=>res.warn.push((r.order.poid||r.order.no)+': '+w));
     }catch(e){res.errors.push((fname?fname+': ':'')+e.message);}
   });
@@ -5491,19 +5590,25 @@ function fcpoIngest(text,fname,onlyType){
 }
 function fcpoShowResult(type,res){
   const el=document.getElementById('fcpo-res-'+type);if(!el)return;
-  const parts=[];
-  if(res.added)parts.push('✓ '+res.added+' new order'+(res.added>1?'s':''));
-  if(res.updated)parts.push('↻ '+res.updated+' replaced (same order no.)');
-  let html='<div style="color:var(--green)">'+escapeHTML(parts.join(' · '))+'</div>';
+  const n=res.added+res.updated;
+  let head='';
+  if(n){
+    head='✓ '+n+' order'+(n>1?'s':'')+' · '+res.matched+' matched'+(res.unmatchedCodes.size?' · '+res.unmatchedCodes.size+' unmatched':'');
+    if(res.updated)head+=' ('+res.updated+' replaced)';
+  }
+  let html=head?'<div>'+escapeHTML(head)+'</div>':'';
   res.warn.forEach(w=>{html+='<div style="color:#f5a623">⚠ '+escapeHTML(w)+'</div>';});
   res.errors.forEach(w=>{html+='<div style="color:#f87171">✗ '+escapeHTML(w)+'</div>';});
-  el.innerHTML=html;
+  el.innerHTML=html;fcpoLastRes[type]=html;
+  if(res.unmatchedCodes.size){fcpoCodesOpen=true;}
 }
 async function fcpoHandleFiles(type,files){
-  const all={added:0,updated:0,errors:[],warn:[]};
+  const all={added:0,updated:0,errors:[],warn:[],matched:0,unmatchedCodes:new Set()};
   for(const f of Array.from(files||[])){
     const t=await f.text();const r=fcpoIngest(t,f.name,type);
-    all.added+=r.added;all.updated+=r.updated;all.errors.push(...r.errors);all.warn.push(...r.warn);
+    all.added+=r.added;all.updated+=r.updated;all.matched+=r.matched;
+    r.unmatchedCodes.forEach(c=>all.unmatchedCodes.add(c));
+    all.errors.push(...r.errors);all.warn.push(...r.warn);
   }
   fcpoShowResult(type,all);fcpoChanged();
 }
@@ -5667,42 +5772,49 @@ function fcpoRenderIncoming(){
 }
 
 // ── RENDER: DELIVERY ─────────────────────────────────────────
+let fcpoCodesOpen=false;
+const fcpoLastRes={};
+function fcpoCardSub(orders){
+  if(!orders.length)return 'No orders loaded yet';
+  const ds=orders.map(o=>o.date).sort();
+  const a=fmtShort(fcpoIsoToDate(ds[0])),z=fmtShort(fcpoIsoToDate(ds[ds.length-1]));
+  return orders.length+' order'+(orders.length>1?'s':'')+' loaded · '+(a===z?a:a+' → '+z);
+}
 function fcpoRenderDelivery(){
   const host=document.getElementById('fcpo-delivery-host');if(!host)return;
   const agg=fcpoAggregate();
   // keep what the user is typing / the last result message while we re-render
-  const keep={};FCPO_TYPES.forEach(t=>{const ta=document.getElementById('fcpo-paste-'+t),rs=document.getElementById('fcpo-res-'+t);keep[t]={paste:ta?ta.value:'',res:rs?rs.innerHTML:''};});
+  const keep={};FCPO_TYPES.forEach(t=>{const ta=document.getElementById('fcpo-paste-'+t),rs=document.getElementById('fcpo-res-'+t),dt=document.getElementById('fcpo-loaded-'+t);keep[t]={paste:ta?ta.value:'',res:rs?rs.innerHTML:'',open:dt?dt.open:false};});
   const lt=document.getElementById('fcpo-learn'),ltVal=lt?lt.value:'',lr=document.getElementById('fcpo-learn-res'),lrHtml=lr?lr.innerHTML:'';
   const bulk=document.getElementById('fcpo-bulkmap'),bulkVal=bulk?bulk.value:'',bulkRes=document.getElementById('fcpo-bulkmap-res'),bulkResHtml=bulkRes?bulkRes.innerHTML:'';
   const inRange=new Set(fcpoDates().map(fcpoDateToIso));
   let html='<div class="delivery-grid">';
   FCPO_TYPES.forEach(t=>{
     const orders=Object.values(fcpoState.orders).filter(o=>o.type===t).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.no<b.no?-1:1));
-    html+='<div class="delivery-card"><h3>'+t+'</h3><div class="delivery-date-sub">'+orders.length+' order'+(orders.length===1?'':'s')+' loaded</div>'
-      +'<label class="fcpo-file"><input type="file" accept=".txt,text/plain" multiple hidden onchange="fcpoHandleFiles(\''+t+'\',this.files);this.value=\'\'">📄 Upload '+t+' .txt file(s)</label>'
-      +'<textarea class="delivery-paste" id="fcpo-paste-'+t+'" placeholder="…or paste the '+t+' order text here"></textarea>'
+    html+='<div class="delivery-card"><h3>'+t+'</h3><div class="delivery-date-sub">'+escapeHTML(fcpoCardSub(orders))+'</div>'
+      +'<label class="fcpo-file fcpo-file-sm"><input type="file" accept=".txt,text/plain" multiple hidden onchange="fcpoHandleFiles(\''+t+'\',this.files);this.value=\'\'">📄 Upload '+t+' .txt file(s)</label>'
+      +'<textarea class="delivery-paste" id="fcpo-paste-'+t+'" placeholder="Paste '+t+' order data here..."></textarea>'
       +'<button class="btn-extract" onclick="fcpoExtractPaste(\''+t+'\')">Extract & Fill</button>'
-      +'<div class="delivery-result" id="fcpo-res-'+t+'"></div>'
-      +'<div class="fcpo-orders">';
-    orders.forEach(o=>{
-      const qty=o.items.reduce((s,x)=>s+x.q,0);
-      html+='<div class="fcpo-order"><div><b>'+escapeHTML(o.poid||o.no)+'</b><br><span>'+fcpoFmtLong(o.date)+' · '+o.items.length+' items · '+qty+' qty'+(inRange.has(o.date)?'':' · <i style="color:#f5a623">outside Incoming range</i>')+'</span></div>'
-        +'<button title="Remove" onclick="fcpoDeleteOrder(\''+escapeHTML(o.no)+'\')">✕</button></div>';
-    });
-    html+='</div></div>';
+      +'<div class="delivery-result" id="fcpo-res-'+t+'"></div>';
+    if(orders.length){
+      html+='<details class="fcpo-loaded" id="fcpo-loaded-'+t+'"><summary>Loaded orders ('+orders.length+')</summary><div class="fcpo-orders">';
+      orders.forEach(o=>{
+        const qty=o.items.reduce((s,x)=>s+x.q,0);
+        html+='<div class="fcpo-order"><div><b>'+escapeHTML(o.poid||o.no)+'</b><br><span>'+fcpoFmtLong(o.date)+' · '+o.items.length+' items · '+qty+' qty'+(inRange.has(o.date)?'':' · <i style="color:#f5a623">outside range</i>')+'</span></div>'
+          +'<button title="Remove" onclick="fcpoDeleteOrder(\''+escapeHTML(o.no)+'\')">✕</button></div>';
+      });
+      html+='</div></details>';
+    }
+    html+='</div>';
   });
   html+='</div>';
-  html+='<div class="section-label" style="padding-left:0;margin-top:18px">Learn item codes from a report</div>'
-    +'<div class="fcpo-hint">Upload or paste any report that lists the item code (10 or 18 digits) next to the delivery name (e.g. the MTD Variance report). The names are matched with the Delivery mapping names (DEL_MAP and Manage Products) and the codes are filled in automatically.</div>'
-    +'<label class="fcpo-file" style="max-width:340px"><input type="file" accept=".pdf,.txt,.csv,text/plain,application/pdf" multiple hidden onchange="fcpoLearnFiles(this.files);this.value=\'\'">📄 Upload report (PDF / text)</label>'
-    +'<textarea class="delivery-paste" id="fcpo-learn" style="height:90px;max-width:560px" placeholder="…or paste lines like: 000000001000001472 PASTRY,ENSAI,IMPRVD,PC 9.0000 PC"></textarea>'
-    +'<button class="btn-extract" style="max-width:240px" onclick="fcpoLearnPaste()">Learn codes</button><div class="delivery-result" id="fcpo-learn-res"></div>';
-  // Unmapped codes
-  const codes=Object.keys(agg.unmapped).sort();
-  html+='<div class="section-label" style="padding-left:0;margin-top:18px">Item codes without a product</div>';
-  if(!codes.length){html+='<div class="fcpo-hint">All item codes in the loaded orders are mapped to a product. ✓</div>';}
-  else{
-    html+='<div class="fcpo-hint">The order files only contain item codes. Pick the product for each code once — it is remembered and applied to every order, now and later.</div>'
+
+  // Item codes (collapsed)
+  const codes=Object.keys(agg.unmapped).sort(),nUn=codes.length;
+  html+='<details class="fcpo-codes" id="fcpo-codes-det"'+(fcpoCodesOpen?' open':'')+' ontoggle="fcpoCodesOpen=this.open">'
+    +'<summary'+(nUn?' class="warn"':'')+'>'+(nUn?'⚠ '+nUn+' item code'+(nUn>1?'s':'')+' need a product':'✓ All item codes matched')+' · manage item codes</summary>';
+  if(nUn){
+    html+='<div class="fcpo-hint">The order files only contain item codes. Pick the product for each code once — it is remembered for every order, now and later.</div>'
       +'<div style="overflow-x:auto"><table class="dic-table fcpo-maptable" style="min-width:420px"><thead><tr><th>Item code</th><th>Name in report</th><th>In</th><th>Total qty</th><th>Product</th></tr></thead><tbody>';
     codes.forEach(c=>{
       const u=agg.unmapped[c];
@@ -5711,19 +5823,24 @@ function fcpoRenderDelivery(){
     });
     html+='</tbody></table></div>';
   }
-  html+='<details class="fcpo-details"><summary>Bulk map / review mapped codes</summary>'
-    +'<div class="fcpo-hint">One per line: <code>item code, PRODUCT</code> (product name exactly as in the Incoming list, e.g. <code>000000001000001472, ENS</code>).</div>'
-    +'<textarea class="delivery-paste" id="fcpo-bulkmap" style="height:90px" placeholder="000000001000001472, ENS"></textarea>'
-    +'<button class="btn-extract" onclick="fcpoBulkMap()">Apply mapping</button><div class="delivery-result" id="fcpo-bulkmap-res"></div>';
+  html+='<div class="fcpo-sub">Learn item codes from a report</div>'
+    +'<div class="fcpo-hint">Upload or paste a report that lists the item code (10 or 18 digits) next to the delivery name. Names are matched with the Delivery mapping names (DEL_MAP and Manage Products).</div>'
+    +'<label class="fcpo-file fcpo-file-sm" style="max-width:300px"><input type="file" accept=".pdf,.txt,.csv,text/plain,application/pdf" multiple hidden onchange="fcpoLearnFiles(this.files);this.value=\'\'">📄 Upload report (PDF / text)</label>'
+    +'<textarea class="delivery-paste" id="fcpo-learn" style="height:80px" placeholder="…or paste lines like: 1000001472 [tab] Pastry,ensai,imprvd,pc [tab] PC [tab] BAK [tab] 180"></textarea>'
+    +'<button class="btn-extract" style="max-width:220px" onclick="fcpoLearnPaste()">Learn codes</button><div class="delivery-result" id="fcpo-learn-res"></div>'
+    +'<div class="fcpo-sub">Bulk map</div>'
+    +'<div class="fcpo-hint">One per line: <code>item code, PRODUCT</code> (e.g. <code>000000001000001472, ENS</code>).</div>'
+    +'<textarea class="delivery-paste" id="fcpo-bulkmap" style="height:70px" placeholder="000000001000001472, ENS"></textarea>'
+    +'<button class="btn-extract" style="max-width:220px" onclick="fcpoBulkMap()">Apply mapping</button><div class="delivery-result" id="fcpo-bulkmap-res"></div>';
   const mapped=Object.keys(fcpoState.codeMap).sort();
   if(mapped.length){
-    html+='<table class="dic-table fcpo-maptable" style="min-width:420px;margin-top:8px"><thead><tr><th>Item code</th><th>Product</th></tr></thead><tbody>';
+    html+='<details class="fcpo-mapped"><summary class="fcpo-sub" style="cursor:pointer">Mapped codes ('+mapped.length+') — review / change</summary><div style="overflow-x:auto"><table class="dic-table fcpo-maptable" style="min-width:420px"><thead><tr><th>Item code</th><th>Product</th></tr></thead><tbody>';
     mapped.forEach(c=>{html+='<tr><td style="font-family:monospace;font-size:.62rem">'+c+'</td><td><select onchange="fcpoAssign(\''+c+'\',this.value)">'+fcpoProductOptions(fcpoState.codeMap[c])+'</select></td></tr>';});
-    html+='</tbody></table>';
+    html+='</tbody></table></div></details>';
   }
   html+='</details>';
   host.innerHTML=html;
-  FCPO_TYPES.forEach(t=>{const ta=document.getElementById('fcpo-paste-'+t),rs=document.getElementById('fcpo-res-'+t);if(ta)ta.value=keep[t].paste;if(rs)rs.innerHTML=keep[t].res;});
+  FCPO_TYPES.forEach(t=>{const ta=document.getElementById('fcpo-paste-'+t),rs=document.getElementById('fcpo-res-'+t),dt=document.getElementById('fcpo-loaded-'+t);if(ta)ta.value=keep[t].paste;if(rs)rs.innerHTML=fcpoLastRes[t]||keep[t].res;if(dt&&keep[t].open)dt.open=true;});
   const l2=document.getElementById('fcpo-learn'),lr2=document.getElementById('fcpo-learn-res');if(l2)l2.value=ltVal;if(lr2)lr2.innerHTML=lrHtml;
   const b2=document.getElementById('fcpo-bulkmap'),r2=document.getElementById('fcpo-bulkmap-res');if(b2)b2.value=bulkVal;if(r2)r2.innerHTML=bulkResHtml;
 }
