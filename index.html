@@ -557,7 +557,7 @@ table.nc-table.dsc-table{min-width:0}
       </div>
       <details class="fcpo-codes" id="del-unm-det" style="display:none">
         <summary class="warn" id="del-unm-sum"></summary>
-        <div class="fcpo-hint">These names matched no product. Pick the product once — it is remembered (as a delivery mapping name in Manage Products) and filled in right away.</div>
+        <div class="fcpo-hint">These names or item codes matched no product. Pick the product once — it is remembered (names as a delivery mapping name in Manage Products, item codes in the FCPO code mapping) and filled in right away.</div>
         <div id="del-unm-body" style="overflow-x:auto"></div>
       </details>
     </div>
@@ -2657,7 +2657,33 @@ function delFillCell(slot,code,qty){
   });
 }
 // Reads pasted/uploaded delivery text into a slot. Returns how many lines matched and the unmatched names.
-function extractDelText(slot,raw){
+function delIsDicProduct(code){return [CAKE_PRODUCTS,BREAD_PRODUCTS,POLV_PRODUCTS].some(arr=>arr.some(p=>p.code===code));}
+// Order files (.txt with SWSORDERNO / item code,qty lines — same files as FCPO › Delivery)
+async function delIngestOrders(slot,raw){
+  if(typeof fcpoEnsureLoaded!=='function')return {matched:0,unmatched:[],skipped:0,warn:['FCPO code mapping is not available'],bad:1};
+  await fcpoEnsureLoaded();
+  const chunks=raw.replace(/\r/g,'').split(/(?=^\s*SWSORDERNO,)/m).filter(x=>x.trim());
+  const slotN={del1:1,del2:2,del3:3}[slot],slotIso=fcpoDateToIso(addDays(TODAY,slotN));
+  const totals={},unmatchedCodes={};let skipped=0,bad=0;const warn=[];
+  chunks.forEach(ch=>{
+    let r;
+    try{r=fcpoParseOrder(ch);}catch(e){bad++;warn.push(e.message);return;}
+    if(r.order.date!==slotIso)warn.push((r.order.poid||r.order.no)+' is for '+fmtShort(fcpoIsoToDate(r.order.date))+', but this card is '+fmtShort(addDays(TODAY,slotN)));
+    r.warn.forEach(w=>warn.push((r.order.poid||r.order.no)+': '+w));
+    r.order.items.forEach(it=>{
+      const prod=fcpoState.codeMap[it.c];
+      if(!prod){unmatchedCodes[it.c]=(unmatchedCodes[it.c]||0)+it.q;}
+      else if(!delIsDicProduct(prod)){skipped++;}
+      else totals[prod]=(totals[prod]||0)+it.q;
+    });
+  });
+  let matched=0;
+  Object.entries(totals).forEach(([prod,q])=>{delFillCell(slot,prod,q);matched++;});
+  Object.entries(unmatchedCodes).forEach(([c,q])=>{delUnmatched[slot][c]=q;});
+  return {matched,unmatched:Object.keys(unmatchedCodes),skipped,warn,bad};
+}
+async function extractDelText(slot,raw){
+  if(/^\s*SWSORDERNO,/m.test(raw))return delIngestOrders(slot,raw);
   let matched=0;const unmatched=[];
   raw.split('\n').map(l=>l.trim()).filter(Boolean).forEach(line=>{
     const parts=line.split('\t');
@@ -2674,7 +2700,7 @@ function extractDelText(slot,raw){
     if(found){delFillCell(slot,found,qty);matched++;delete delUnmatched[slot][lower];}
     else{delUnmatched[slot][lower]=qty;if(!unmatched.includes(lower))unmatched.push(lower);}
   });
-  return {matched,unmatched};
+  return {matched,unmatched,skipped:0,warn:[],bad:0};
 }
 function delRefreshYDIC(){
   if(document.getElementById('ydic-result').style.display!=='none'||Object.keys(delData.del1).length||Object.keys(delData.del2).length){
@@ -2682,30 +2708,35 @@ function delRefreshYDIC(){
     renderYDICTable();
   }
 }
-function delFinish(slot,matched,unmatchedN,files){
-  document.getElementById('result-'+slot).textContent=(matched||unmatchedN)
-    ?`✓ ${matched} matched${unmatchedN?` · ${unmatchedN} unmatched`:''}${files>1?` (${files} files)`:''}`
-    :'✗ No delivery lines found';
+function delFinish(slot,matched,unmatchedN,files,extra){
+  extra=extra||{};
+  const el=document.getElementById('result-'+slot);
+  let h='';
+  if(matched||unmatchedN||extra.skipped){
+    h='<div>✓ '+matched+' matched'+(unmatchedN?' · '+unmatchedN+' unmatched':'')+(extra.skipped?' · '+extra.skipped+' skipped (not DIC)':'')+(files>1?' ('+files+' files)':'')+'</div>';
+  }else h='<div>✗ No delivery lines found</div>';
+  (extra.warn||[]).forEach(w=>{h+='<div style="color:#f5a623">⚠ '+escapeHTML(w)+'</div>';});
+  el.innerHTML=h;
   refreshDelSummary();renderDelUnmatched();
   if(unmatchedN){const d=document.getElementById('del-unm-det');if(d)d.open=true;}
   autoSaveFirebase(true);
   delRefreshYDIC();
 }
-function extractDel(slot){
+async function extractDel(slot){
   const ta=document.getElementById('paste-'+slot);
   const raw=ta.value;
   if(!raw.trim())return;
-  const r=extractDelText(slot,raw);
-  if(r.matched||r.unmatched.length)ta.value='';
-  delFinish(slot,r.matched,r.unmatched.length,1);
+  const r=await extractDelText(slot,raw);
+  if(r.matched||r.unmatched.length||r.skipped)ta.value='';
+  delFinish(slot,r.matched,r.unmatched.length,1,r);
 }
 async function delHandleFiles(slot,files){
-  const list=Array.from(files||[]);let matched=0;const names=new Set();
+  const list=Array.from(files||[]);let matched=0,skipped=0;const names=new Set(),warn=[];
   for(const f of list){
-    const r=extractDelText(slot,await f.text());
-    matched+=r.matched;r.unmatched.forEach(n=>names.add(n));
+    const r=await extractDelText(slot,await f.text());
+    matched+=r.matched;skipped+=r.skipped;r.unmatched.forEach(n=>names.add(n));warn.push(...r.warn);
   }
-  delFinish(slot,matched,names.size,list.length);
+  delFinish(slot,matched,names.size,list.length,{skipped,warn});
 }
 function refreshDelSummary(){
   ['del1','del2','del3'].forEach(slot=>{
@@ -2721,18 +2752,23 @@ function clearDel(slot){
   if(!confirm(`Clear everything loaded in ${DEL_SLOT_LABEL[slot]}? (${n} product${n===1?'':'s'})`))return;
   delData[slot]={};delUnmatched[slot]={};
   document.querySelectorAll(`[id^="${slot}-cake-"],[id^="${slot}-bread-"],[id^="${slot}-polv-"]`).forEach(el=>{el.textContent='';});
-  document.getElementById('result-'+slot).textContent='';
+  document.getElementById('result-'+slot).innerHTML='';
   refreshDelSummary();renderDelUnmatched();
   autoSaveFirebase(true);
   delRefreshYDIC();
 }
-function delProductOptions(){
+function delProductOptions(withDry){
   let h='<option value="">— choose product —</option>';
   [['Cakes',CAKE_PRODUCTS],['Pastry',BREAD_PRODUCTS],['Polvoron',POLV_PRODUCTS]].forEach(([label,arr])=>{
     h+=`<optgroup label="${label}">`;
     arr.filter(p=>p.code).forEach(p=>{h+=`<option value="${escapeHTML(p.code)}">${escapeHTML(p.code)}</option>`;});
     h+='</optgroup>';
   });
+  if(withDry&&typeof fcpoDryList==='function'){
+    h+='<optgroup label="DRY (FCPO only)">';
+    fcpoDryList().forEach(c=>{h+=`<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`;});
+    h+='</optgroup>';
+  }
   return h;
 }
 function renderDelUnmatched(){
@@ -2744,14 +2780,24 @@ function renderDelUnmatched(){
   document.getElementById('del-unm-sum').textContent=`⚠ ${rows.length} unmatched name${rows.length>1?'s':''} — assign a product`;
   let h='<table class="dic-table fcpo-maptable" style="min-width:420px"><thead><tr><th>Name in report</th><th>In</th><th>Qty</th><th>Product</th></tr></thead><tbody>';
   rows.forEach(r=>{
-    h+=`<tr><td style="text-align:left;font-size:.62rem">${escapeHTML(r.name)}</td><td>${DEL_SLOT_LABEL[r.slot]}</td><td>${r.qty}</td>`
-      +`<td><select onchange="delAssignUnmatched('${encodeURIComponent(r.name)}',this.value)">${delProductOptions()}</select></td></tr>`;
+    const isCode=/^\d{18}$/.test(r.name);
+    const label=isCode?`<span style="font-family:monospace">${r.name}</span> <i style="color:var(--muted)">item code</i>`:escapeHTML(r.name);
+    h+=`<tr><td style="text-align:left;font-size:.62rem">${label}</td><td>${DEL_SLOT_LABEL[r.slot]}</td><td>${r.qty}</td>`
+      +`<td><select onchange="delAssignUnmatched('${encodeURIComponent(r.name)}',this.value)">${delProductOptions(isCode)}</select></td></tr>`;
   });
   document.getElementById('del-unm-body').innerHTML=h+'</tbody></table>';
 }
-function delAssignUnmatched(encName,code){
+async function delAssignUnmatched(encName,code){
   if(!code)return;
   const name=decodeURIComponent(encName);
+  if(/^\d{18}$/.test(name)){ // an item code from an order file: remember it in the shared FCPO code mapping
+    await fcpoSetCode(name,code);
+    ['del1','del2','del3'].forEach(slot=>{
+      if(delUnmatched[slot][name]!=null){if(delIsDicProduct(code))delFillCell(slot,code,delUnmatched[slot][name]);delete delUnmatched[slot][name];}
+    });
+    refreshDelSummary();renderDelUnmatched();autoSaveFirebase(true);delRefreshYDIC();
+    return;
+  }
   const m=productMappings[code]||{adq:'',delivery:''};
   const list=(m.delivery||'').split('|').map(x=>x.trim()).filter(Boolean);
   if(!list.some(x=>x.toLowerCase()===name))list.push(name);
