@@ -468,21 +468,25 @@ table.nc-table.dsc-table{min-width:0}
   </div>
   <div class="tabs">
     <button class="tab-btn active" id="main-btn-dic" onclick="switchMain('dic')">DIC</button>
+    <button class="tab-btn" id="main-btn-yoda" onclick="switchMain('yoda')">Yoda</button>
     <button class="tab-btn" id="main-btn-sales" onclick="switchMain('sales')">Sales</button>
     <button class="tab-btn" id="main-btn-fcpo" onclick="switchMain('fcpo')">FCPO</button>
     <button class="tab-btn" id="main-btn-print" onclick="switchMain('print')">Print</button>
-    <button class="tab-btn" id="main-btn-weekly" onclick="switchMain('weekly')">Weekly Schedule</button>
+    <button class="tab-btn" id="main-btn-weekly" onclick="switchMain('weekly')">Schedule</button>
   </div>
   <!-- DIC sub-tabs -->
   <div class="sub-tabs" id="sub-dic">
     <button class="sub-btn active" id="sub-btn-dic" onclick="switchTab('dic')">DIC</button>
     <button class="sub-btn" id="sub-btn-count" onclick="switchTab('count')">Count</button>
-    <button class="sub-btn" id="sub-btn-forecast" onclick="switchTab('forecast')">Forecast</button>
     <button class="sub-btn" id="sub-btn-prodsold" onclick="switchTab('prodsold')">Product Sold</button>
-    <button class="sub-btn" id="sub-btn-delivery" onclick="switchTab('delivery')">Delivery</button>
     <button class="sub-btn" id="sub-btn-products" onclick="switchTab('products')">Manage Products</button>
     <button class="sub-btn" id="sub-btn-mtdvar" onclick="switchTab('mtdvar')">MTD Var</button>
-    <button class="sub-btn" id="sub-btn-ydic" onclick="switchTab('ydic')">Yesterday's DIC</button>
+    <button class="sub-btn" id="sub-btn-ydic" onclick="switchTab('ydic')">Onhand</button>
+  </div>
+  <!-- YODA sub-tabs -->
+  <div class="sub-tabs" id="sub-yoda" style="display:none">
+    <button class="sub-btn active" id="sub-btn-forecast" onclick="switchTab('forecast')">Forecast</button>
+    <button class="sub-btn" id="sub-btn-delivery" onclick="switchTab('delivery')">Delivery</button>
     <button class="sub-btn" id="sub-btn-pmf" onclick="switchTab('pmf')">PMF</button>
   </div>
   <!-- FCPO sub-tabs -->
@@ -1965,44 +1969,22 @@ async function clearDailyCheckerMonth(){
 
 
 // ── TAB SWITCH ───────────────────────────────────────────────
-const DIC_SUBS=['dic','count','forecast','prodsold','delivery','products','mtdvar','ydic','pmf'];
+const DIC_SUBS=['dic','count','prodsold','products','mtdvar','ydic'];
+const YODA_SUBS=['forecast','delivery','pmf'];
 const SALES_SUBS=['sales','dailychecker','noncash','discounts'];
 const FCPO_SUBS=['fcpoincoming','fcpodelivery'];
 function switchMain(main){
-  ['dic','sales','fcpo','print','weekly'].forEach(m=>{
+  ['dic','yoda','sales','fcpo','print','weekly'].forEach(m=>{
     document.getElementById('main-btn-'+m).classList.toggle('active',m===main);
   });
-  const dicBar=document.getElementById('sub-dic');
-  const salesBar=document.getElementById('sub-sales');
-  const fcpoBar=document.getElementById('sub-fcpo');
-  if(main==='dic'){
-    dicBar.style.display='flex';
-    salesBar.style.display='none';
-    fcpoBar.style.display='none';
-    const active=dicBar.querySelector('.sub-btn.active');
-    const tab=active?active.id.replace('sub-btn-',''):'dic';
-    switchTab(tab);
-  } else if(main==='sales'){
-    dicBar.style.display='none';
-    salesBar.style.display='flex';
-    fcpoBar.style.display='none';
-    const active=salesBar.querySelector('.sub-btn.active');
-    const tab=active?active.id.replace('sub-btn-',''):'sales';
-    switchTab(tab);
-  } else if(main==='fcpo'){
-    dicBar.style.display='none';
-    salesBar.style.display='none';
-    fcpoBar.style.display='flex';
-    const active=fcpoBar.querySelector('.sub-btn.active');
-    const tab=active?active.id.replace('sub-btn-',''):'fcpoincoming';
-    switchTab(tab);
-  } else {
-    dicBar.style.display='none';
-    salesBar.style.display='none';
-    fcpoBar.style.display='none';
-    if(main==='weekly'){ document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active')); document.getElementById('tab-weekly').classList.add('active'); renderWeeklySchedule(); }
-    else switchTab(main);
-  }
+  const bars={dic:'sub-dic',yoda:'sub-yoda',sales:'sub-sales',fcpo:'sub-fcpo'};
+  const defaults={dic:'dic',yoda:'forecast',sales:'sales',fcpo:'fcpoincoming'};
+  Object.keys(bars).forEach(m=>{document.getElementById(bars[m]).style.display=(m===main)?'flex':'none';});
+  if(bars[main]){
+    const active=document.getElementById(bars[main]).querySelector('.sub-btn.active');
+    switchTab(active?active.id.replace('sub-btn-',''):defaults[main]);
+  } else if(main==='weekly'){ document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active')); document.getElementById('tab-weekly').classList.add('active'); renderWeeklySchedule(); }
+  else switchTab(main);
 }
 function switchTab(name){
   document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
@@ -2012,6 +1994,12 @@ function switchTab(name){
     DIC_SUBS.forEach(s=>{
       const b=document.getElementById('sub-btn-'+s);
       if(b) b.classList.toggle('active',s===name);
+    });
+  }
+  if(YODA_SUBS.includes(name)){
+    YODA_SUBS.forEach(s=>{
+      const b=document.getElementById('sub-btn-'+s);
+      if(b)b.classList.toggle('active',s===name);
     });
   }
   if(SALES_SUBS.includes(name)){
