@@ -1077,6 +1077,16 @@ table.nc-table.dsc-table{min-width:0}
 </div>
 
 <script>
+// ── Per-DIC browser cache ─────────────────────────────────────
+// Every localStorage key is prefixed with the signed-in user's store, so two people sharing one
+// device/browser never see each other's cached data. (Theme stays global.)
+const LEGACY_STORE='RR7024'; // the original shared store: its old un-prefixed cache is still read once
+const LS={
+  prefix:'',legacy:false,
+  use(storeId){this.prefix='rr:'+storeId+':';this.legacy=(storeId===LEGACY_STORE);},
+  get(k){let v=LS.get(this.prefix+k);if(v===null&&this.legacy)v=LS.get(k);return v;},
+  set(k,v){LS.set(this.prefix+k,v);}
+};
 // ── DATE HELPERS ──────────────────────────────────────────────
 const TODAY = new Date();
 const DAYS_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -1202,13 +1212,15 @@ let managedProductTypes = {};
 let disabledProducts = {cake:[],bread:[],polv:[]};
 let productMappings = {};
 let productConfigLoaded = false;
+function restoreLocalProducts(){
 try{
- const savedProducts=JSON.parse(localStorage.getItem('rr-managed-products')||'null');
+ const savedProducts=JSON.parse(LS.get('rr-managed-products')||'null');
  if(savedProducts){managedProducts=savedProducts.products||managedProducts;managedProductTypes=savedProducts.types||{};disabledProducts=savedProducts.disabled||disabledProducts;productMappings=savedProducts.mappings||{};}
 }catch(e){}
+}
 async function persistManagedProducts(){
  const payload={products:managedProducts,types:managedProductTypes,disabled:disabledProducts,mappings:productMappings};
- try{localStorage.setItem('rr-managed-products',JSON.stringify(payload));}catch(e){console.warn('[Products] local cache unavailable:',e);}
+ try{LS.set('rr-managed-products',JSON.stringify(payload));}catch(e){console.warn('[Products] local cache unavailable:',e);}
  // Treat Firebase as the shared source of truth across devices. Do not silently
  // report success when the cloud save fails; the local cache is only a fallback.
  if(!window.RRFB?.saveProductConfig){
@@ -1378,7 +1390,7 @@ async function loadProductSettings(){
  }
  applyProductSettings();
 }
-function persistLocalProductSettings(){try{localStorage.setItem('rr-managed-products',JSON.stringify({products:managedProducts,types:managedProductTypes,disabled:disabledProducts,mappings:productMappings}));}catch(e){}}
+function persistLocalProductSettings(){try{LS.set('rr-managed-products',JSON.stringify({products:managedProducts,types:managedProductTypes,disabled:disabledProducts,mappings:productMappings}));}catch(e){}}
 
 function clearTodayDIC(){
  if(!confirm("Clear today's encoded DIC quantities (Day 1, Day 2, Day 3, Day 4 and LA), manual Variance values, and uploaded MTD Var values for all products? Sales, deliveries, product settings, and other dates will remain unchanged."))return;
@@ -1733,11 +1745,17 @@ function showGate(){
   document.getElementById('login-fields').style.display='block';
   document.getElementById('pw-input').value='';
 }
-function showApp(user){
+function showApp(user,store){
   document.getElementById('gate').style.display='none';
   document.getElementById('app').style.display='block';
-  document.getElementById('user-badge').textContent='👤 '+(window.RRAUTH?RRAUTH.displayName(user):'');
-  if(!appStarted){appStarted=true;init();}
+  document.getElementById('user-badge').textContent='👤 '+(window.RRAUTH?RRAUTH.displayName(user):'')+' · '+store.name;
+  if(!appStarted){
+    appStarted=true;
+    LS.use(store.id);                       // this user's own cache
+    MAT_STORE.code=store.id;MAT_STORE.name=store.name; // this DIC's code/name on MAT exports
+    restoreLocalProducts();
+    init();
+  }
 }
 async function doLogin(){
   const u=document.getElementById('user-input').value.trim(),p=document.getElementById('pw-input').value;
@@ -1764,10 +1782,14 @@ function authBoot(){
     document.getElementById('gate-checking').textContent='Sign-in is not available: Firebase is not configured.';
     return;
   }
-  RRAUTH.onChange(user=>{
-    if(user){showApp(user);}
+  RRAUTH.onChange((user,store,err)=>{
+    if(user&&store){showApp(user,store);}
     else if(appStarted){location.reload();} // signed out: reload so nothing stays on screen
-    else{showGate();}
+    else{
+      showGate();
+      if(err&&err.code==='rr/no-store')authError('This account has no DIC assigned yet. Ask the admin to set it up.');
+      else if(err)authError('Could not load your DIC. Check your connection and try again.');
+    }
   });
 }
 window.addEventListener('rr-auth-ready',authBoot);
@@ -2897,13 +2919,13 @@ async function delAssignUnmatched(encName,code){
 // ── PRODUCT SOLD / ADQ ───────────────────────────────────────
 function loadADQ(){
   try{
-    const saved=localStorage.getItem('rr_adq');
+    const saved=LS.get('rr_adq');
     if(saved)adqData=JSON.parse(saved);
   }catch(e){}
 }
 
 function saveADQStorage(){
-  try{localStorage.setItem('rr_adq',JSON.stringify(adqData));}catch(e){}
+  try{LS.set('rr_adq',JSON.stringify(adqData));}catch(e){}
 }
 
 function calcADQ(){
@@ -2994,7 +3016,7 @@ function renderPSTable(){
 // ── SALES ────────────────────────────────────────────────────
 function loadSales(){
   try{
-    const saved=localStorage.getItem('rr_sales');
+    const saved=LS.get('rr_sales');
     const all=saved?JSON.parse(saved):{};
     const todayKey=fmtShort(TODAY);
     const todayData=all[todayKey]||{};
@@ -3013,7 +3035,7 @@ function loadSales(){
 
 function saveSales(){
   try{
-    const saved=localStorage.getItem('rr_sales');
+    const saved=LS.get('rr_sales');
     const all=saved?JSON.parse(saved):{};
     const todayKey=fmtShort(TODAY);
     all[todayKey]={};
@@ -3025,7 +3047,7 @@ function saveSales(){
       const v=getSalesVal('s-'+f);
       if(v)all['mtd_'+f]=v;
     });
-    localStorage.setItem('rr_sales',JSON.stringify(all));
+    LS.set('rr_sales',JSON.stringify(all));
     updateMTD();
     autoSaveFirebase(true);
     document.getElementById('sales-save-note').textContent='✓ Saved '+todayKey;
@@ -4159,7 +4181,7 @@ function ncOpen(){
   document.getElementById('nc-month').value=ncMonth;
   ncRender();
 }
-function ncLocal(month){try{var r=localStorage.getItem(NC_LS+month);return r?JSON.parse(r):null;}catch(e){return null;}}
+function ncLocal(month){try{var r=LS.get(NC_LS+month);return r?JSON.parse(r):null;}catch(e){return null;}}
 async function ncLoad(month){
   ncMonth=month;
   var loc=ncLocal(month);
@@ -4191,7 +4213,7 @@ async function ncFlush(){
   clearTimeout(ncSaveTimer);ncSaveTimer=null;
   if(!ncState)return;
   var m=ncMonth,st=ncState;
-  try{localStorage.setItem(NC_LS+m,JSON.stringify(st));}catch(e){}
+  try{LS.set(NC_LS+m,JSON.stringify(st));}catch(e){}
   if(window.RRFB&&window.RRFB.saveNonCash){
     try{await window.RRFB.saveNonCash(m,st);if(m===ncMonth)ncStatus('✓ Saved to Firebase');}
     catch(e){console.warn('[NonCash] cloud save failed',e);if(m===ncMonth)ncStatus('Saved on this device only – publish the updated firestore.rules to sync',false);}
@@ -4475,8 +4497,8 @@ function pmfNextNo(last){
   const m=/^(.*?)(\d+)$/.exec(String(last||'').trim());
   return m?m[1]+String(parseInt(m[2],10)+1).padStart(m[2].length,'0'):'';
 }
-function pmfLoadSaved(){try{return JSON.parse(localStorage.getItem(PMF_LS_SAVED)||'{}')||{};}catch(e){return {};}}
-function pmfStoreSaved(m){try{localStorage.setItem(PMF_LS_SAVED,JSON.stringify(m));}catch(e){}}
+function pmfLoadSaved(){try{return JSON.parse(LS.get(PMF_LS_SAVED)||'{}')||{};}catch(e){return {};}}
+function pmfStoreSaved(m){try{LS.set(PMF_LS_SAVED,JSON.stringify(m));}catch(e){}}
 function pmfLatestNo(){
   const arr=Object.values(pmfLoadSaved()).filter(function(f){return f.no;}).sort(function(a,b){return (b.updatedMs||0)-(a.updatedMs||0);});
   return arr.length?arr[0].no:'';
@@ -4528,7 +4550,7 @@ function pmfInput(el){
   pmfDirty=true;pmfStatus('Unsaved changes');
   clearTimeout(pmfDraftTimer);pmfDraftTimer=setTimeout(pmfSaveDraft,400);
 }
-function pmfSaveDraft(){try{localStorage.setItem(PMF_LS_DRAFT,JSON.stringify({form:pmfForm,dirty:pmfDirty}));}catch(e){}}
+function pmfSaveDraft(){try{LS.set(PMF_LS_DRAFT,JSON.stringify({form:pmfForm,dirty:pmfDirty}));}catch(e){}}
 function pmfHasContent(f){
   return !!(f.to||f.from||f.note||f.items.some(function(i){return i.desc||i.code||i.tr||i.rc||i.rem;}));
 }
@@ -4538,7 +4560,7 @@ function pmfOpen(){
   if(!pmfBooted){
     pmfBooted=true;
     const st=document.createElement('style');st.id='pmf-style';st.textContent=PMF_PAPER_CSS;document.head.appendChild(st);
-    let d=null;try{d=JSON.parse(localStorage.getItem(PMF_LS_DRAFT)||'null');}catch(e){}
+    let d=null;try{d=JSON.parse(LS.get(PMF_LS_DRAFT)||'null');}catch(e){}
     if(d&&d.form){pmfForm=pmfNormalize(d.form);pmfDirty=!!d.dirty;}
     else{pmfForm=pmfBlank();pmfForm.no=pmfNextNo(pmfLatestNo());}
     pmfRenderForm();
@@ -4771,7 +4793,7 @@ function dscOpen(){
   document.getElementById('dsc-month').value=dscMonth;
   dscRender();
 }
-function dscLocal(month){try{var r=localStorage.getItem(DSC_LS+month);return r?JSON.parse(r):null;}catch(e){return null;}}
+function dscLocal(month){try{var r=LS.get(DSC_LS+month);return r?JSON.parse(r):null;}catch(e){return null;}}
 async function dscLoad(month){
   dscMonth=month;dscOpenNames={};
   var loc=dscLocal(month);
@@ -4798,7 +4820,7 @@ async function dscFlush(){
   clearTimeout(dscSaveTimer);dscSaveTimer=null;
   if(!dscState)return;
   var m=dscMonth,st=dscState;
-  try{localStorage.setItem(DSC_LS+m,JSON.stringify(st));}catch(e){}
+  try{LS.set(DSC_LS+m,JSON.stringify(st));}catch(e){}
   if(window.RRFB&&window.RRFB.saveDiscounts){
     try{await window.RRFB.saveDiscounts(m,st);if(m===dscMonth)dscStatus('✓ Saved to Firebase');}
     catch(e){console.warn('[Discounts] cloud save failed',e);if(m===dscMonth)dscStatus('Saved on this device only – publish the updated firestore.rules to sync',false);}
@@ -5028,7 +5050,7 @@ function ossSheetHtml(st,mode){
 }
 
 // ── open / load / save ───────────────────────────────────────
-function ossLastNames(){try{var n=JSON.parse(localStorage.getItem(OSS_NAMES_LS)||'null');if(Array.isArray(n))return n;}catch(e){}return OSS_DEFAULT_NAMES;}
+function ossLastNames(){try{var n=JSON.parse(LS.get(OSS_NAMES_LS)||'null');if(Array.isArray(n))return n;}catch(e){}return OSS_DEFAULT_NAMES;}
 function ossOpen(){
   if(!ossBooted){
     ossBooted=true;
@@ -5037,7 +5059,7 @@ function ossOpen(){
     ossReady=ossLoad();
   }else ossRender();
 }
-function ossLocal(id){try{var r=localStorage.getItem(OSS_LS+id);return r?JSON.parse(r):null;}catch(e){return null;}}
+function ossLocal(id){try{var r=LS.get(OSS_LS+id);return r?JSON.parse(r):null;}catch(e){return null;}}
 async function ossLoad(){
   var month=ossMonth,cut=ossCut,id=month+'-'+cut,loc=ossLocal(id);
   ossState=loc?ossNormalize(loc,month,cut):ossNewState(month,cut,ossLastNames());
@@ -5062,7 +5084,7 @@ async function ossFlush(){
   clearTimeout(ossSaveTimer);ossSaveTimer=null;
   if(!ossState)return;
   var st=ossState,id=st.id;
-  try{localStorage.setItem(OSS_LS+id,JSON.stringify(st));}catch(e){}
+  try{LS.set(OSS_LS+id,JSON.stringify(st));}catch(e){}
   if(window.RRFB&&window.RRFB.saveOss){
     try{await window.RRFB.saveOss(id,st);if(id===ossMonth+'-'+ossCut)ossStatus('✓ Saved to Firebase');}
     catch(e){console.warn('[OSS] cloud save failed',e);if(id===ossMonth+'-'+ossCut)ossStatus('Saved on this device only – publish the updated firestore.rules to sync',false);}
@@ -5094,7 +5116,7 @@ function ossName(el){
   var i=+el.dataset.r;ossState.rows[i].n=el.value;
   if(i===0){var s=document.getElementById('oss-sig');if(s)s.textContent=el.value;}
   ossUpdateTotal(i);
-  try{localStorage.setItem(OSS_NAMES_LS,JSON.stringify(ossState.rows.map(function(r){return r.n;})));}catch(e){}
+  try{LS.set(OSS_NAMES_LS,JSON.stringify(ossState.rows.map(function(r){return r.n;})));}catch(e){}
   ossPersist();
 }
 
@@ -5318,8 +5340,8 @@ function matDelRow(i){
 }
 
 // ── employee list: remembers number → name so you only type the number ──
-function matRoster(){try{return JSON.parse(localStorage.getItem(MAT_ROSTER_LS)||'{}')||{};}catch(e){return {};}}
-function matRosterSave(m){try{localStorage.setItem(MAT_ROSTER_LS,JSON.stringify(m));}catch(e){}}
+function matRoster(){try{return JSON.parse(LS.get(MAT_ROSTER_LS)||'{}')||{};}catch(e){return {};}}
+function matRosterSave(m){try{LS.set(MAT_ROSTER_LS,JSON.stringify(m));}catch(e){}}
 function matRosterAdd(row,map){var e=matTxt(row.e);if(e&&matTxt(row.l)&&matTxt(row.f))map[e]={t:row.t,l:row.l,f:row.f};}
 function matSeedRoster(st){var m=matRoster();st.rows.forEach(function(r){matRosterAdd(r,m);});matRosterSave(m);}
 function matRemember(el){var i=+el.closest('tr').dataset.i,m=matRoster();matRosterAdd(matState.rows[i],m);matRosterSave(m);}
@@ -5341,7 +5363,7 @@ function matOpen(){
     matReady=matLoad();
   }else matRender();
 }
-function matLocal(id){try{var r=localStorage.getItem(MAT_LS+id);return r?JSON.parse(r):null;}catch(e){return null;}}
+function matLocal(id){try{var r=LS.get(MAT_LS+id);return r?JSON.parse(r):null;}catch(e){return null;}}
 async function matLoad(){
   var month=matMonth,cut=matCut,id=month+'-'+cut,loc=matLocal(id);
   matState=loc?matNormalize(loc,month,cut):matNewState(month,cut);
@@ -5366,7 +5388,7 @@ async function matFlush(){
   clearTimeout(matSaveTimer);matSaveTimer=null;
   if(!matState)return;
   var st=matState,id=st.id;
-  try{localStorage.setItem(MAT_LS+id,JSON.stringify(st));}catch(e){}
+  try{LS.set(MAT_LS+id,JSON.stringify(st));}catch(e){}
   if(window.RRFB&&window.RRFB.saveMat){
     try{await window.RRFB.saveMat(id,st);if(id===matMonth+'-'+matCut)matStatus('✓ Saved to Firebase');}
     catch(e){console.warn('[MAT] cloud save failed',e);if(id===matMonth+'-'+matCut)matStatus('Saved on this device only – publish the updated firestore.rules to sync',false);}
@@ -5987,7 +6009,7 @@ function fcpoSetRange(){
 function fcpoChanged(){
   fcpoState.updatedMs=Date.now();
   fcpoRender();
-  try{localStorage.setItem(FCPO_LS,JSON.stringify(fcpoState));}catch(e){}
+  try{LS.set(FCPO_LS,JSON.stringify(fcpoState));}catch(e){}
   fcpoStatus('☁ Saving…');
   clearTimeout(fcpoSaveTimer);
   fcpoSaveTimer=setTimeout(fcpoFlush,500);
@@ -5999,7 +6021,7 @@ async function fcpoFlush(){
   catch(e){console.error('[FCPO] save failed:',e);fcpoStatus('⚠ Cloud save failed — kept on this device. Check Firestore rules.',false);}
 }
 async function fcpoLoad(){
-  let local=null;try{local=JSON.parse(localStorage.getItem(FCPO_LS)||'null');}catch(e){}
+  let local=null;try{local=JSON.parse(LS.get(FCPO_LS)||'null');}catch(e){}
   let remote=null;fcpoRemoteFailed=false;
   if(window.RRFB?.loadFcpo){try{remote=await window.RRFB.loadFcpo();}catch(e){fcpoRemoteFailed=true;console.error('[FCPO] load failed:',e);fcpoStatus('⚠ Could not load from Firebase — showing this device’s copy',false);}}
   const pick=(remote&&(!local||(remote.updatedMs||0)>=(local.updatedMs||0)))?remote:local;
@@ -6155,7 +6177,7 @@ function fcAdd(){
 function fcSaveSoon(rerender){
   fcState.updatedMs=Date.now();
   if(rerender)fcRender();
-  try{localStorage.setItem(FC_LS,JSON.stringify(fcState));}catch(e){}
+  try{LS.set(FC_LS,JSON.stringify(fcState));}catch(e){}
   fcStatus('☁ Saving…');
   clearTimeout(fcSaveTimer);
   fcSaveTimer=setTimeout(fcFlush,600);
@@ -6167,7 +6189,7 @@ async function fcFlush(){
   catch(e){console.error('[Forecast] save failed:',e);fcStatus('⚠ Cloud save failed — kept on this device. Check Firestore rules.',false);}
 }
 async function fcLoad(){
-  let local=null;try{local=JSON.parse(localStorage.getItem(FC_LS)||'null');}catch(e){}
+  let local=null;try{local=JSON.parse(LS.get(FC_LS)||'null');}catch(e){}
   let remote=null;fcRemoteFailed=false;
   if(window.RRFB?.loadForecast){try{remote=await window.RRFB.loadForecast();}catch(e){fcRemoteFailed=true;console.error('[Forecast] load failed:',e);fcStatus('⚠ Could not load from Firebase — showing this device’s copy',false);}}
   const pick=(remote&&(!local||(remote.updatedMs||0)>=(local.updatedMs||0)))?remote:local;

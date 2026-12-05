@@ -17,7 +17,9 @@ import {
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
 import { firebaseConfig } from './firebase-config.js';
 
-const STORE_ID = 'RR7024';
+// The store (DIC) is no longer hardcoded: it is looked up from users/{uid} after sign-in.
+let STORE_ID = null;
+let STORE_NAME = '';
 const CONFIGURED = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes('PASTE_') && firebaseConfig.projectId && !firebaseConfig.projectId.includes('PASTE_');
 
 // Usernames are turned into this fake e-mail domain for Firebase sign-in
@@ -31,14 +33,25 @@ if (CONFIGURED) {
   db = getFirestore(app);
   auth = getAuth(app);
 }
+function sref(...segs) {
+  if (!STORE_ID) throw new Error('No DIC assigned to this account');
+  return doc(db, 'stores', STORE_ID, ...segs);
+}
+function scol(name) {
+  if (!STORE_ID) throw new Error('No DIC assigned to this account');
+  return collection(db, 'stores', STORE_ID, name);
+}
 function toEmail(username) {
   const u = String(username || '').trim().toLowerCase();
   return u.includes('@') ? u : u + '@' + LOGIN_DOMAIN;
 }
+const authSubscribers = [];
+let lastAuthEmit = null;
 window.RRAUTH = (CONFIGURED && auth) ? {
   signIn: (username, password) => signInWithEmailAndPassword(auth, toEmail(username), password),
   signOut: () => signOut(auth),
-  onChange: (cb) => onAuthStateChanged(auth, cb),
+  onChange: (cb) => { authSubscribers.push(cb); if (lastAuthEmit) cb(...lastAuthEmit); },
+  store: () => (STORE_ID ? { id: STORE_ID, name: STORE_NAME } : null),
   displayName: (user) => (user && user.email && user.email.endsWith('@' + LOGIN_DOMAIN)) ? user.email.split('@')[0] : (user && user.email) || ''
 } : null;
 
@@ -49,10 +62,10 @@ function dateKey(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 function dayRef(date = new Date()) {
-  return doc(db, 'stores', STORE_ID, 'daily', dateKey(date));
+  return sref('daily', dateKey(date));
 }
 function weeklyScheduleRef() {
-  return doc(db, 'stores', STORE_ID, 'weeklySchedule', 'current');
+  return sref('weeklySchedule', 'current');
 }
 function clean(value) {
   if (value === undefined || value === null) return null;
@@ -114,7 +127,7 @@ async function saveWeeklySchedule(schedule) {
   }
 }
 function dailyCheckerRef(monthKey) {
-  return doc(db, 'stores', STORE_ID, 'dailyChecker', monthKey);
+  return sref('dailyChecker', monthKey);
 }
 async function loadDailyChecker(monthKey) {
   if (!CONFIGURED || !db) { setStatus('⚠ Firebase config needed', false); throw new Error('Firebase is not configured'); }
@@ -161,7 +174,7 @@ async function clearDailyChecker(monthKey) {
 }
 
 function nonCashRef(month) {
-  return doc(db, 'stores', STORE_ID, 'nonCash', month);
+  return sref('nonCash', month);
 }
 async function loadNonCash(month) {
   if (!CONFIGURED || !db) return null;
@@ -175,51 +188,51 @@ async function saveNonCash(month, state) {
 // PMF – one document per saved Product Movement Form
 async function listPmf() {
   if (!CONFIGURED || !db) return null;
-  const snap = await getDocs(collection(db, 'stores', STORE_ID, 'pmf'));
+  const snap = await getDocs(scol('pmf'));
   return snap.docs.map(d => ({ ...d.data(), id: d.id }));
 }
 async function savePmf(id, form) {
   if (!CONFIGURED || !db) throw new Error('Firebase not configured');
-  await setDoc(doc(db, 'stores', STORE_ID, 'pmf', id), clean(form));
+  await setDoc(sref('pmf', id), clean(form));
 }
 async function deletePmf(id) {
   if (!CONFIGURED || !db) throw new Error('Firebase not configured');
-  await deleteDoc(doc(db, 'stores', STORE_ID, 'pmf', id));
+  await deleteDoc(sref('pmf', id));
 }
 // Discount report – one document per month (e.g. 2026-11)
 async function loadDiscounts(month) {
   if (!CONFIGURED || !db) return null;
-  const snap = await getDoc(doc(db, 'stores', STORE_ID, 'discounts', month));
+  const snap = await getDoc(sref('discounts', month));
   return snap.exists() ? snap.data() : null;
 }
 async function saveDiscounts(month, state) {
   if (!CONFIGURED || !db) throw new Error('Firebase not configured');
-  await setDoc(doc(db, 'stores', STORE_ID, 'discounts', month), clean(state));
+  await setDoc(sref('discounts', month), clean(state));
 }
 // OSS Attendance – one document per month and cut-off (e.g. 2026-11-b)
 async function loadOss(id) {
   if (!CONFIGURED || !db) return null;
-  const snap = await getDoc(doc(db, 'stores', STORE_ID, 'ossAttendance', id));
+  const snap = await getDoc(sref('ossAttendance', id));
   return snap.exists() ? snap.data() : null;
 }
 async function saveOss(id, state) {
   if (!CONFIGURED || !db) throw new Error('Firebase not configured');
-  await setDoc(doc(db, 'stores', STORE_ID, 'ossAttendance', id), clean(state));
+  await setDoc(sref('ossAttendance', id), clean(state));
 }
 // MAT (Summary of Adjustments) – one document per month and cut-off (e.g. 2026-11-b)
 async function loadMat(id) {
   if (!CONFIGURED || !db) return null;
-  const snap = await getDoc(doc(db, 'stores', STORE_ID, 'matAdjustments', id));
+  const snap = await getDoc(sref('matAdjustments', id));
   return snap.exists() ? snap.data() : null;
 }
 async function saveMat(id, state) {
   if (!CONFIGURED || !db) throw new Error('Firebase not configured');
-  await setDoc(doc(db, 'stores', STORE_ID, 'matAdjustments', id), clean(state));
+  await setDoc(sref('matAdjustments', id), clean(state));
 }
 // Manage Products: added/removed products, groups and mapping names live in ONE shared document, so they survive
 // code updates and show up on every device. (index.html already calls these two functions.)
 function productConfigRef() {
-  return doc(db, 'stores', STORE_ID, 'config', 'products');
+  return sref('config', 'products');
 }
 async function loadProductConfig() {
   if (!CONFIGURED || !db) return null;
@@ -234,30 +247,54 @@ async function saveProductConfig(payload) {
 // Forecast – numbered product list, product links and typed order quantities (one shared document)
 async function loadForecast() {
   if (!CONFIGURED || !db) return null;
-  const snap = await getDoc(doc(db, 'stores', STORE_ID, 'forecast', 'state'));
+  const snap = await getDoc(sref('forecast', 'state'));
   return snap.exists() ? snap.data() : null;
 }
 async function saveForecast(state) {
   if (!CONFIGURED || !db) throw new Error('Firebase not configured');
-  await setDoc(doc(db, 'stores', STORE_ID, 'forecast', 'state'), clean(state));
+  await setDoc(sref('forecast', 'state'), clean(state));
 }
 // FCPO – incoming orders (DRY / BAK / CHI) and item-code mapping, one shared document
 async function loadFcpo() {
   if (!CONFIGURED || !db) return null;
-  const snap = await getDoc(doc(db, 'stores', STORE_ID, 'fcpo', 'state'));
+  const snap = await getDoc(sref('fcpo', 'state'));
   return snap.exists() ? snap.data() : null;
 }
 async function saveFcpo(state) {
   if (!CONFIGURED || !db) throw new Error('Firebase not configured');
-  await setDoc(doc(db, 'stores', STORE_ID, 'fcpo', 'state'), clean(state));
+  await setDoc(sref('fcpo', 'state'), clean(state));
 }
 window.RRFB = { loadForecast, saveForecast, loadFcpo, saveFcpo, dateKey, loadDay, saveDay, flushSave, loadWeeklySchedule, saveWeeklySchedule, loadDailyChecker, saveDailyChecker, clearDailyChecker, setStatus, loadNonCash, saveNonCash, listPmf, savePmf, deletePmf, loadDiscounts, saveDiscounts, loadOss, saveOss, loadMat, saveMat, loadProductConfig, saveProductConfig };
-// Tell the page that sign-in is available, and only announce Firebase as "ready" once someone is signed in
-// (the database rules only allow signed-in users, so nothing may read data before that).
+// ── One user = one DIC ───────────────────────────────────────
+// After sign-in we read users/{uid} (only that user can read it, nobody can write it from the app).
+// It says which store the account belongs to, e.g. { storeId: "RR7024", storeName: "RR Waltermart Plaridel" }.
+// The page only starts once this is known, and the database rules enforce the same thing server-side.
+async function resolveStore(user) {
+  const snap = await getDoc(doc(db, 'users', user.uid));
+  const data = snap.exists() ? snap.data() : null;
+  if (!data || !data.storeId) { const e = new Error('No DIC assigned'); e.code = 'rr/no-store'; throw e; }
+  STORE_ID = String(data.storeId);
+  STORE_NAME = String(data.storeName || data.storeId);
+  return { id: STORE_ID, name: STORE_NAME };
+}
+function emitAuth(user, store, err) {
+  lastAuthEmit = [user, store, err];
+  authSubscribers.forEach(cb => { try { cb(user, store, err); } catch (e) { console.error(e); } });
+}
+window.RRFB.storeId = () => STORE_ID;
 window.dispatchEvent(new CustomEvent('rr-auth-ready'));
 if (window.RRAUTH) {
-  let announced = false;
-  window.RRAUTH.onChange((user) => {
-    if (user && !announced) { announced = true; window.dispatchEvent(new CustomEvent('rr-firebase-ready')); }
+  let announced = false, lastFail = null;
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) { STORE_ID = null; STORE_NAME = ''; announced = false; emitAuth(null, null, lastFail); lastFail = null; return; }
+    try {
+      const store = await resolveStore(user);
+      emitAuth(user, store, null);
+      if (!announced) { announced = true; window.dispatchEvent(new CustomEvent('rr-firebase-ready')); }
+    } catch (err) {
+      console.error('[Firebase] store lookup failed:', err);
+      lastFail = err;
+      await signOut(auth); // fires the !user branch above, which reports the error
+    }
   });
 }
