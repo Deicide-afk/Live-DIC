@@ -9,16 +9,38 @@ import {
   getDocs,
   deleteDoc
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+import {
+  getAuth,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut
+} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
 import { firebaseConfig } from './firebase-config.js';
 
 const STORE_ID = 'RR7024';
 const CONFIGURED = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes('PASTE_') && firebaseConfig.projectId && !firebaseConfig.projectId.includes('PASTE_');
 
+// Usernames are turned into this fake e-mail domain for Firebase sign-in
+// (type "jky" on the login screen -> jky@rr7024.app). Typing a full e-mail also works.
+const LOGIN_DOMAIN = 'rr7024.app';
+
 let db = null;
+let auth = null;
 if (CONFIGURED) {
   const app = initializeApp(firebaseConfig);
   db = getFirestore(app);
+  auth = getAuth(app);
 }
+function toEmail(username) {
+  const u = String(username || '').trim().toLowerCase();
+  return u.includes('@') ? u : u + '@' + LOGIN_DOMAIN;
+}
+window.RRAUTH = (CONFIGURED && auth) ? {
+  signIn: (username, password) => signInWithEmailAndPassword(auth, toEmail(username), password),
+  signOut: () => signOut(auth),
+  onChange: (cb) => onAuthStateChanged(auth, cb),
+  displayName: (user) => (user && user.email && user.email.endsWith('@' + LOGIN_DOMAIN)) ? user.email.split('@')[0] : (user && user.email) || ''
+} : null;
 
 function dateKey(date = new Date()) {
   const y = date.getFullYear();
@@ -209,6 +231,16 @@ async function saveProductConfig(payload) {
   await setDoc(productConfigRef(), clean({ ...payload, updatedMs: Date.now() }));
   return true;
 }
+// Forecast – numbered product list, product links and typed order quantities (one shared document)
+async function loadForecast() {
+  if (!CONFIGURED || !db) return null;
+  const snap = await getDoc(doc(db, 'stores', STORE_ID, 'forecast', 'state'));
+  return snap.exists() ? snap.data() : null;
+}
+async function saveForecast(state) {
+  if (!CONFIGURED || !db) throw new Error('Firebase not configured');
+  await setDoc(doc(db, 'stores', STORE_ID, 'forecast', 'state'), clean(state));
+}
 // FCPO – incoming orders (DRY / BAK / CHI) and item-code mapping, one shared document
 async function loadFcpo() {
   if (!CONFIGURED || !db) return null;
@@ -219,5 +251,13 @@ async function saveFcpo(state) {
   if (!CONFIGURED || !db) throw new Error('Firebase not configured');
   await setDoc(doc(db, 'stores', STORE_ID, 'fcpo', 'state'), clean(state));
 }
-window.RRFB = { loadFcpo, saveFcpo, dateKey, loadDay, saveDay, flushSave, loadWeeklySchedule, saveWeeklySchedule, loadDailyChecker, saveDailyChecker, clearDailyChecker, setStatus, loadNonCash, saveNonCash, listPmf, savePmf, deletePmf, loadDiscounts, saveDiscounts, loadOss, saveOss, loadMat, saveMat, loadProductConfig, saveProductConfig };
-window.dispatchEvent(new CustomEvent('rr-firebase-ready'));
+window.RRFB = { loadForecast, saveForecast, loadFcpo, saveFcpo, dateKey, loadDay, saveDay, flushSave, loadWeeklySchedule, saveWeeklySchedule, loadDailyChecker, saveDailyChecker, clearDailyChecker, setStatus, loadNonCash, saveNonCash, listPmf, savePmf, deletePmf, loadDiscounts, saveDiscounts, loadOss, saveOss, loadMat, saveMat, loadProductConfig, saveProductConfig };
+// Tell the page that sign-in is available, and only announce Firebase as "ready" once someone is signed in
+// (the database rules only allow signed-in users, so nothing may read data before that).
+window.dispatchEvent(new CustomEvent('rr-auth-ready'));
+if (window.RRAUTH) {
+  let announced = false;
+  window.RRAUTH.onChange((user) => {
+    if (user && !announced) { announced = true; window.dispatchEvent(new CustomEvent('rr-firebase-ready')); }
+  });
+}

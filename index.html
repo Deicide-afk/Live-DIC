@@ -133,7 +133,8 @@ table.dic-table tr:nth-child(even) td{background:var(--row-even);}
 .fcpo-status{font-size:.65rem;color:var(--muted)}
 .fcpo-notes{font-size:.68rem;color:#f5a623;margin-bottom:8px}
 .fcpo-notes div{margin-bottom:2px}
-.fcpo-scroll{overflow-x:auto;padding-bottom:6px}
+.fcpo-scroll{overflow:auto;max-height:calc(100vh - 215px);padding-bottom:6px}
+.fcpo-scroll .dic-table th{top:0}
 table.fcpo-table{min-width:0;width:auto;table-layout:fixed}
 table.fcpo-table th.fcpo-prodcol,table.fcpo-table td.fcpo-prodcol{position:sticky;left:0;width:118px;min-width:118px;max-width:118px;overflow:hidden;text-overflow:ellipsis;background:var(--surface)!important;z-index:2}
 table.fcpo-table th.fcpo-prodcol{z-index:3;text-align:left;padding-left:8px}
@@ -150,6 +151,16 @@ table.fcpo-table .group-row td{position:static}
 .fcpo-hint code{background:var(--card);padding:1px 4px;border-radius:4px}
 .fcpo-maptable select{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px;font-size:.7rem;max-width:200px}
 table.fcpo-maptable th{position:static}
+.fc-table th.fc-num,.fc-table td.fc-num{width:30px;min-width:30px;text-align:center;color:var(--muted);font-size:.62rem}
+.fc-table td.fc-code{font-family:monospace;font-size:.6rem;color:var(--muted);white-space:nowrap;text-align:left}
+.fc-table td.fc-desc{text-align:left;font-size:.66rem;white-space:normal;line-height:1.25}
+.fc-sub{font-size:.55rem;color:var(--accent2);margin-top:2px}
+.fc-sub.none select{color:var(--muted);border-style:dashed}
+.fc-sub select{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:5px;font-size:.58rem;padding:1px 2px;max-width:150px}
+.fc-order input{width:58px;padding:4px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.75rem;text-align:center}
+.fc-order input:focus{outline:none;border-color:var(--accent)}
+.fc-x{background:none;border:none;color:var(--muted);cursor:pointer;font-size:.75rem}
+.fc-x:hover{color:#f87171}
 .fcpo-file-sm{padding:7px;margin-bottom:8px}
 .delivery-loaded{font-size:.65rem;color:var(--muted);margin:-6px 0 8px}
 .del-clear{width:100%;margin-top:6px;padding:5px;background:none;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:.65rem;cursor:pointer}
@@ -428,10 +439,14 @@ table.nc-table.dsc-table{min-width:0}
 <div id="gate">
   <div class="gate-box">
     <h1>RR Dashboard</h1>
-    <p>Personal inventory & sales tracker</p>
-    <input type="password" id="pw-input" placeholder="••••••••" maxlength="20"/>
-    <button class="btn-primary" onclick="checkPw()">Enter</button>
-    <div class="gate-error" id="gate-error">Incorrect password</div>
+    <p>Sign in to continue</p>
+    <div id="gate-checking" style="font-size:.8rem;color:var(--muted)">Checking sign-in…</div>
+    <div id="login-fields" style="display:none">
+      <input type="text" id="user-input" placeholder="Username" autocomplete="username" autocapitalize="none" spellcheck="false" style="letter-spacing:normal"/>
+      <input type="password" id="pw-input" placeholder="Password" autocomplete="current-password" style="letter-spacing:normal"/>
+      <button class="btn-primary" id="login-btn" onclick="doLogin()">Sign in</button>
+    </div>
+    <div class="gate-error" id="gate-error"></div>
   </div>
 </div>
 
@@ -443,6 +458,8 @@ table.nc-table.dsc-table{min-width:0}
     <span id="firebase-save-status" style="font-size:.62rem;color:var(--muted);margin-left:auto;margin-right:8px;white-space:nowrap">☁ Connecting...</span>
     <button class="theme-toggle" id="clear-dic-btn" onclick="clearTodayDIC()">🧹 Clear DIC</button>
     <button class="theme-toggle" id="theme-toggle-btn" onclick="toggleTheme()">☀️ Light</button>
+    <span id="user-badge" style="font-size:.65rem;color:var(--muted);white-space:nowrap"></span>
+    <button class="theme-toggle" id="logout-btn" onclick="doLogout()">Sign out</button>
   </div>
   <div class="tabs">
     <button class="tab-btn active" id="main-btn-dic" onclick="switchMain('dic')">DIC</button>
@@ -455,6 +472,7 @@ table.nc-table.dsc-table{min-width:0}
   <div class="sub-tabs" id="sub-dic">
     <button class="sub-btn active" id="sub-btn-dic" onclick="switchTab('dic')">DIC</button>
     <button class="sub-btn" id="sub-btn-count" onclick="switchTab('count')">Count</button>
+    <button class="sub-btn" id="sub-btn-forecast" onclick="switchTab('forecast')">Forecast</button>
     <button class="sub-btn" id="sub-btn-prodsold" onclick="switchTab('prodsold')">Product Sold</button>
     <button class="sub-btn" id="sub-btn-delivery" onclick="switchTab('delivery')">Delivery</button>
     <button class="sub-btn" id="sub-btn-products" onclick="switchTab('products')">Manage Products</button>
@@ -560,6 +578,29 @@ table.nc-table.dsc-table{min-width:0}
         <div class="fcpo-hint">These names or item codes matched no product. Pick the product once — it is remembered (names as a delivery mapping name in Manage Products, item codes in the FCPO code mapping) and filled in right away.</div>
         <div id="del-unm-body" style="overflow-x:auto"></div>
       </details>
+    </div>
+  </div>
+
+  <!-- FORECAST TAB -->
+  <div id="tab-forecast" class="tab-content">
+    <div class="fcpo-wrap">
+      <div class="fcpo-toolbar">
+        <b style="color:var(--text)">Forecast</b>
+        <span id="fc-count"></span>
+        <span class="fcpo-status fc-status"></span>
+      </div>
+      <details class="fcpo-codes" style="margin:0 0 10px">
+        <summary>＋ Add product</summary>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px">
+          <label style="font-size:.68rem">Position #<input id="fc-add-pos" type="number" min="1" style="display:block;width:80px;margin-top:4px;padding:7px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text)"></label>
+          <label style="font-size:.68rem">Item code (optional)<input id="fc-add-code" maxlength="18" inputmode="numeric" style="display:block;width:170px;margin-top:4px;padding:7px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text)"></label>
+          <label style="font-size:.68rem">Item description<input id="fc-add-desc" style="display:block;width:260px;margin-top:4px;padding:7px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text)"></label>
+          <label style="font-size:.68rem">Link to product (optional)<select id="fc-add-link" class="fcpo-maptable" style="display:block;margin-top:4px;padding:7px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);max-width:200px"></select></label>
+          <button class="btn-extract" style="width:auto;padding:8px 16px" onclick="fcAdd()">Add</button>
+        </div>
+        <div class="fcpo-hint" id="fc-add-msg" style="margin-top:8px">The new product becomes the number you type; everything below it moves down one. Leave the number empty to add it at the end.</div>
+      </details>
+      <div class="fcpo-scroll" id="fc-host"></div>
     </div>
   </div>
 
@@ -1223,6 +1264,7 @@ function refreshProductTables(){
  buildSoldTable('cake',CAKE_PRODUCTS,CAKE_DAYS,true);buildSoldTable('bread',BREAD_PRODUCTS,BREAD_DAYS,false);buildSoldTable('polv',POLV_PRODUCTS,BREAD_DAYS,false);
  renderManagedProducts();
  if(typeof fcpoRender==='function')fcpoRender(); // keep FCPO product rows in step with Manage Products
+ if(typeof fcRender==='function'&&typeof fcLoaded!=='undefined'&&fcLoaded)fcRender();
 }
 function addManagedProduct(){
  const code=document.getElementById('pm-code').value.trim();const tid=document.getElementById('pm-category').value;
@@ -1680,17 +1722,57 @@ async function loadFirebaseData(){
   }
 }
 
-// ── PASSWORD ─────────────────────────────────────────────────
-function checkPw(){
-  if(document.getElementById('pw-input').value==='RR7024'){
-    document.getElementById('gate').style.display='none';
-    document.getElementById('app').style.display='block';
-    init();
-  } else {
-    document.getElementById('gate-error').style.display='block';
-  }
+// ── SIGN IN (Firebase Authentication) ────────────────────────
+// Usernames and passwords live in Firebase (Authentication > Users), not in this code.
+let appStarted=false,authBooted=false;
+function authError(msg){const e=document.getElementById('gate-error');e.textContent=msg||'';e.style.display=msg?'block':'none';}
+function showGate(){
+  document.getElementById('app').style.display='none';
+  document.getElementById('gate').style.display='flex';
+  document.getElementById('gate-checking').style.display='none';
+  document.getElementById('login-fields').style.display='block';
+  document.getElementById('pw-input').value='';
 }
-document.getElementById('pw-input').addEventListener('keydown',e=>{if(e.key==='Enter')checkPw();});
+function showApp(user){
+  document.getElementById('gate').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('user-badge').textContent='👤 '+(window.RRAUTH?RRAUTH.displayName(user):'');
+  if(!appStarted){appStarted=true;init();}
+}
+async function doLogin(){
+  const u=document.getElementById('user-input').value.trim(),p=document.getElementById('pw-input').value;
+  if(!u||!p){authError('Enter your username and password.');return;}
+  const btn=document.getElementById('login-btn');btn.disabled=true;btn.textContent='Signing in…';authError('');
+  try{await RRAUTH.signIn(u,p);}
+  catch(e){
+    const c=(e&&e.code)||'';
+    authError(
+      c==='auth/too-many-requests'?'Too many attempts. Wait a few minutes and try again.':
+      c==='auth/network-request-failed'?'No connection. Check your internet and try again.':
+      c==='auth/operation-not-allowed'?'Email/password sign-in is not turned on in Firebase yet.':
+      'Wrong username or password.');
+  }
+  btn.disabled=false;btn.textContent='Sign in';
+}
+function doLogout(){
+  if(!confirm('Sign out of RR Dashboard?'))return;
+  if(window.RRAUTH)RRAUTH.signOut();
+}
+function authBoot(){
+  if(authBooted)return;authBooted=true;
+  if(!window.RRAUTH){
+    document.getElementById('gate-checking').textContent='Sign-in is not available: Firebase is not configured.';
+    return;
+  }
+  RRAUTH.onChange(user=>{
+    if(user){showApp(user);}
+    else if(appStarted){location.reload();} // signed out: reload so nothing stays on screen
+    else{showGate();}
+  });
+}
+window.addEventListener('rr-auth-ready',authBoot);
+if('RRAUTH' in window)authBoot();
+['user-input','pw-input'].forEach(id=>document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();}));
 
 // ── DAILY CHECKER ─────────────────────────────────────────────
 const DAILY_CHECKER_FIELDS = [
@@ -1853,7 +1935,7 @@ async function clearDailyCheckerMonth(){
 
 
 // ── TAB SWITCH ───────────────────────────────────────────────
-const DIC_SUBS=['dic','count','prodsold','delivery','products','mtdvar','ydic','pmf'];
+const DIC_SUBS=['dic','count','forecast','prodsold','delivery','products','mtdvar','ydic','pmf'];
 const SALES_SUBS=['sales','dailychecker','noncash','discounts'];
 const FCPO_SUBS=['fcpoincoming','fcpodelivery'];
 function switchMain(main){
@@ -1920,6 +2002,7 @@ function switchTab(name){
   if(name==='pmf'&&typeof pmfOpen==='function')pmfOpen();
   if(name==='discounts'&&typeof dscOpen==='function')dscOpen();
   if(name==='count') refreshCountVariances();
+  if(name==='forecast'&&typeof fcOpen==='function')fcOpen();
   if(name==='delivery'){refreshDelSummary();renderDelUnmatched();}
 }
 
@@ -5935,6 +6018,177 @@ function fcpoOpen(){
   if(!fcpoLoaded){fcpoRender();fcpoEnsureLoaded();}else fcpoRender();
 }
 window.addEventListener('rr-firebase-ready',function(){if(fcpoLoaded)fcpoLoad();});
+</script>
+<script>
+// ── FORECAST (DIC › Forecast) ────────────────────────────────
+// Numbered order sheet laid out like the item list screenshot (CHILLED / BAKERY, item code + description).
+// On hand = Yesterday's DIC upload.  Del = tomorrow's delivery (DIC Delivery card, else FCPO Incoming).  Order = typed by you.
+const FC_LS='rr-forecast-v1';
+const FC_SEED=[["g","CHILLED"],["i","000000001000001691","CAKE,DC,LARGE,2022 CHOCOLATE,12X12,CDC"],["i","000000001000001694","CAKE,DC,MED,2022 CHOCOLATE,8X12,CDC"],["i","000000001000001719","CAKE,DC,MED,2023 MOCHA,8X12,MDC"],["i","000000001000001810","CAKE,DC,ROUND,CHOCOLATE,8DIA,CDC,PC"],["i","000000001000001825","CAKE,DC,ROUND,MOCHA,MDC,8DIA,PC"],["i","000000001000001764","CAKE,JR,BLACK FOREST 2024,PC"],["i","000000001000001721","CAKE,REG,BLACK FOREST 2024,PC"],["i","000000001000001906","CAKE,FULL,MCRL 2024,PC"],["i","000000001000001831","CAKE,JR,CHOCOLATE CAKE,PC"],["i","000000001000001822","CAKE,PETITE,BLACK FOREST,BF,PC"],["i","000000001000001873","CAKE,PETITE,CHOCOLATE BLISS,CBC,PC"],["i","000000001000001826","CAKE,REG,CHOCOLATE CAKE,PC"],["i","000000001000001141","CAKE,FULL,MOCHA ROLL 2017,MOCRL,PC"],["i","000000001000001176","CAKE,FULL,UBE ROLL 2018,UCRL,PC"],["i","000000001000001119","CAKE,REG,CHOCO MOUSSE 2017,PC"],["i","000000001000001590","ACCESSORY,HALF MARASCHINO CHERRIES,PACK"],["i","000000001000002116","CAKE, JR,RED VELVET INDULGENCE,2026,PC"],["i","000000001000002119","CAKE,DC,CHOCO HOLIDAY 2026,8DIA,HCDC,PC"],["i","000000001000002120","CAKE,DC,CHOCO HOLIDAY 2026,8X12,HCDC,PC"],["i","000000001000002048","CAKE,DC,MEDIUM,CARAMELMOCHA,CMDC,8X12,PC"],["i","000000001000002047","CAKE,DC,MEDIUM,CHOCOCARAMEL,CHDC,8X12,PC"],["i","000000001000001956","CAKE,DC,ROUND,CARAMELMOCHA,CMDC,8DIA,PC"],["i","000000001000002046","CAKE,DC,ROUND,CHOCOCARAMEL,CHDC,8DIA,PC"],["i","000000001000002096","CAKE,DC,ROUND,UBE CHEESE,SUCDC,8DIA,PC"],["i","000000001000000613","CAKE,FULL,BRAZO DE MERCEDES, BDM"],["i","000000001000001954","CAKE,FULL,CRL 2025,PC"],["i","000000001000001952","CAKE,FULL,TCRL 2025,PC"],["i","000000001000001953","CAKE,HALF,TCRL 2025,PC"],["i","000000001000002099","CAKE,JR,SALTEDCARAMELBLISS,SCBC,PC"],["i","000000001000002070","CAKE,JR,TIRAMISU CLOUD CAKE,TCC,PC"],["i","000000001000002051","CAKE,JR,UBE BLOOM CAKE 2026,PC"],["i","000000001000002100","CAKE,PET,SALTEDCARAMELBLISS,SCBC,PC"],["i","000000001000001970","CAKE,PETITE,MANGO BLOSSOM CAKE,PC"],["i","000000001000002071","CAKE,PETITE,TIRAMISU CLOUD CAKE,TCC,PC"],["i","000000001000002052","CAKE,PETITE,UBE BLOOM CAKE 2026,PC"],["i","000000001000002117","CAKE,REG,RED VELVET INDULGENCE,2026,PC"],["i","000000001000002098","CAKE,REG,SALTEDCARAMELBLISS,SCBC,PC"],["i","000000001000002069","CAKE,REG,TIRAMISU CLOUD CAKE,TCC,PC"],["i","000000001000002050","CAKE,REG,UBE BLOOM CAKE 2026,PC"],["i","000000001000000454","PASTRY,ICING,BC, LETTERING,BLUE,PK"],["i","000000001000000455","PASTRY,ICING,BC,LETTERING,RED,PK"],["i","000000001000000456","PASTRY,ICING,BC,LETTERING,WHITE,PK"],["i","000000001000000088","PASTRY,BUTTER PUTO,10PC/PACK"],["g","BAKERY"],["i","000000004000012071","GUMPASTE,PETITE,STARGAZER,20PC/BX"],["i","000000004000012072","GUMPASTE,REGULAR,STARGAZER,12PC/BX"],["i","000000004000011187","GUMPASTE,TOPPER,CARS,36PKS/BOX"],["i","000000004000011186","GUMPASTE,TOPPER,PRINCESS,36PKS/BOX"],["i","000000001000002072","PASTRY,CHIFFON CAKE SLICE 2026,PC"],["i","000000001000002076","PASTRY,CHOCO CAKE SLICE 2026,PC"],["i","000000001000002078","PASTRY,CHOCO PEANUT CAKE SLICE 2026,PC"],["i","000000001000002077","PASTRY,DOUBLE DUTCH CAKE SLICE 2026,PC"],["i","000000001000002074","PASTRY,MOCHA MARBLE CAKE SLICE 2026,PC"],["i","000000001000002079","PASTRY,RED VELVET CAKE SLICE 2026,PC"],["i","000000001000002073","PASTRY,UBE MARBLE CAKE SLICE 2026,PC"],["i","000000001000001791","PASTRY, BROWNIES,6PCS/BOX"],["i","000000001000000408","PASTRY, TAISAN, SLICE, IN PILLOW PACK"],["i","000000001000000690","PASTRY,BANANA CRUNCH2014,PILLOWPACK,PC"],["i","000000001000000680","PASTRY,BUTTER MAMON,2014, PILLOWPACK,PC"],["i","000000001000001223","PASTRY,CHEESY MAMON NEW, PC"],["i","000000001000001472","PASTRY,ENSAI,IMPRVD,PC"],["i","000000001000001205","PASTRY,ENSAI,UBE,PC"],["i","000000001000000686","PASTRY,MOCHA MAMON2014,PILLOWPACK,PC"],["i","000000001000000691","PASTRY,MOIST CHOCO SLICE2014,PILLOWPACK"],["i","000000001000000685","PASTRY,UBE MAMON2014,PILLOWPACK,PC"],["i","000000001000001322","PASTRY, BANANA CRUNCH, LOAF, PC"],["i","000000001000001323","PASTRY, MOIST CHOCO, LOAF, PC"],["i","000000001000000693","PASTRY,CHOCO CRINKLES2014,PILLOWPACK,PC"],["i","000000001000000687","PASTRY,MACAROONS2014,PILLOWPACK,PC"],["i","000000001000001249","PASTRY,TAISAN,LOAF,PC"]];
+let fcState={rows:[],orders:{},updatedMs:0};
+let fcLoaded=false,fcLoadP=null,fcRemoteFailed=false,fcSaveTimer=null,fcSeeded=false;
+function fcSeedRows(){return FC_SEED.map((r,i)=>r[0]==='g'?{id:'g'+i,t:'g',label:r[1]}:{id:'s'+i,t:'i',code:r[1],desc:r[2],link:''});}
+function fcStatus(t,ok){document.querySelectorAll('.fc-status').forEach(el=>{el.textContent=t||'';el.style.color=ok===false?'#f87171':'';});}
+function fcTomorrowIso(){return fcpoDateToIso(addDays(TODAY,1));}
+function fcCode18(c){c=String(c||'').replace(/\D/g,'');return /^\d{10}$/.test(c)||/^\d{18}$/.test(c)?c.padStart(18,'0'):'';}
+function fcProductSet(){
+  const s=new Set();
+  [CAKE_PRODUCTS,BREAD_PRODUCTS,POLV_PRODUCTS].forEach(a=>a.forEach(p=>{if(p.code)s.add(p.code);}));
+  if(typeof fcpoDryList==='function')fcpoDryList().forEach(c=>s.add(c));
+  return s;
+}
+// Which product does this row belong to?  1) link you picked  2) item code in the FCPO code mapping  3) the delivery mapping names (DEL_MAP + Manage Products)
+function fcResolve(row,prods,maps){
+  if(row.link&&prods.has(row.link))return row.link;
+  const c18=fcCode18(row.code);
+  if(c18&&typeof fcpoState!=='undefined'){const m=fcpoState.codeMap[c18];if(m&&prods.has(m))return m;}
+  const lower=delNormName(row.desc||'');
+  for(const[kw,code] of maps){if(prods.has(code)&&lower.includes(kw.toLowerCase()))return code;}
+  return '';
+}
+// ── DATA ─────────────────────────────────────────────────────
+function fcFcpoTomorrow(){
+  const byCode={},byProd={},iso=fcTomorrowIso();
+  if(typeof fcpoState==='undefined')return {byCode,byProd};
+  Object.values(fcpoState.orders).forEach(o=>{
+    if(o.date!==iso)return;
+    o.items.forEach(it=>{
+      byCode[it.c]=(byCode[it.c]||0)+it.q;
+      const p=fcpoState.codeMap[it.c];if(p)byProd[p]=(byProd[p]||0)+it.q;
+    });
+  });
+  return {byCode,byProd};
+}
+function fcFmt(v){return v%1===0?v:Math.round(v*100)/100;}
+// ── RENDER ───────────────────────────────────────────────────
+function fcRender(){
+  const host=document.getElementById('fc-host');if(!host)return;
+  const prods=fcProductSet(),maps=getDeliveryMappings(),fp=fcFcpoTomorrow(),iso=fcTomorrowIso();
+  const ord=fcState.orders[iso]||{};
+  const dateTxt=fmtShort(addDays(TODAY,1));
+  let h='<table class="dic-table fc-table"><thead><tr><th class="fc-num">#</th><th style="text-align:left">Item code</th><th style="text-align:left;min-width:230px">Item description</th>'
+    +'<th style="background:#1a3a5c;color:#93c5fd;min-width:52px">On hand</th>'
+    +'<th class="th-del1">Del<br><span style="font-weight:400;font-size:.55rem">'+dateTxt+'</span></th>'
+    +'<th style="min-width:64px">Order</th><th style="width:26px"></th></tr></thead><tbody>';
+  let n=0;
+  fcState.rows.forEach(r=>{
+    if(r.t==='g'){h+='<tr class="group-row"><td colspan="7">'+escapeHTML(r.label)+'</td></tr>';return;}
+    n++;
+    const prod=fcResolve(r,prods,maps),c18=fcCode18(r.code);
+    let oh=prod!==''&&ydicData[prod]!==undefined?ydicData[prod]:undefined;
+    let dl=prod!==''&&delData.del1[prod]?delData.del1[prod]:undefined;
+    if(dl===undefined){const f=(c18&&fp.byCode[c18]!==undefined)?fp.byCode[c18]:(prod?fp.byProd[prod]:undefined);if(f)dl=f;}
+    const dash='<span style="color:var(--muted)">—</span>';
+    let sub='';
+    sub='<div class="fc-sub'+(prod?'':' none')+'"><select onchange="fcSetLink(\''+r.id+'\',this.value)" title="Product this row pulls On hand / Del from">'+fcLinkOptions(prod)+'</select></div>';
+    const ov=ord[r.id]!==undefined?ord[r.id]:'';
+    h+='<tr><td class="fc-num">'+n+'</td><td class="fc-code">'+escapeHTML(r.code||'')+'</td>'
+      +'<td class="fc-desc">'+escapeHTML(r.desc)+sub+'</td>'
+      +'<td style="text-align:center;font-weight:700;color:#93c5fd">'+(oh!==undefined?fcFmt(oh):dash)+'</td>'
+      +'<td style="text-align:center;font-weight:700;color:#86efac">'+(dl!==undefined?fcFmt(dl):dash)+'</td>'
+      +'<td class="fc-order"><input type="number" inputmode="decimal" min="0" step="any" value="'+ov+'" oninput="fcSetOrder(\''+r.id+'\',this.value)"></td>'
+      +'<td><button class="fc-x" title="Remove product" onclick="fcRemove(\''+r.id+'\')">✕</button></td></tr>';
+  });
+  host.innerHTML=h+'</tbody></table>';
+  const cnt=document.getElementById('fc-count');if(cnt)cnt.textContent=n+' products';
+  const pos=document.getElementById('fc-add-pos');if(pos&&!pos.value)pos.placeholder='1–'+(n+1);
+  const sel=document.getElementById('fc-add-link');if(sel&&!sel.dataset.filled){sel.innerHTML=fcLinkOptions('');sel.dataset.filled='1';}
+}
+function fcLinkOptions(selected){
+  let h='<option value="">— link to product —</option>';
+  [['Cakes',CAKE_PRODUCTS],['Pastry',BREAD_PRODUCTS],['Polvoron',POLV_PRODUCTS]].forEach(([label,arr])=>{
+    h+='<optgroup label="'+label+'">';
+    arr.filter(p=>p.code).forEach(p=>{h+='<option value="'+escapeHTML(p.code)+'"'+(p.code===selected?' selected':'')+'>'+escapeHTML(p.code)+'</option>';});
+    h+='</optgroup>';
+  });
+  if(typeof fcpoDryList==='function'){
+    h+='<optgroup label="DRY (FCPO only)">';
+    fcpoDryList().forEach(c=>{h+='<option value="'+escapeHTML(c)+'"'+(c===selected?' selected':'')+'>'+escapeHTML(c)+'</option>';});
+    h+='</optgroup>';
+  }
+  return h;
+}
+// ── EDITS ────────────────────────────────────────────────────
+function fcSetOrder(id,val){
+  const iso=fcTomorrowIso();
+  const o=fcState.orders[iso]=fcState.orders[iso]||{};
+  const v=parseFloat(val);
+  if(isNaN(v))delete o[id];else o[id]=v;
+  fcSaveSoon(false);
+}
+function fcSetLink(id,val){
+  const r=fcState.rows.find(x=>x.id===id);if(!r||!val)return;
+  r.link=val;
+  const c18=fcCode18(r.code);
+  if(c18&&typeof fcpoSetCode==='function')fcpoSetCode(c18,val); // share with FCPO / DIC Delivery
+  fcSaveSoon(true);
+}
+function fcRemove(id){
+  const r=fcState.rows.find(x=>x.id===id);if(!r)return;
+  if(!confirm('Remove "'+r.desc+'" from the Forecast list?'))return;
+  fcState.rows=fcState.rows.filter(x=>x.id!==id);
+  fcSaveSoon(true);
+}
+function fcAdd(){
+  const msg=document.getElementById('fc-add-msg');
+  const desc=document.getElementById('fc-add-desc').value.trim().toUpperCase();
+  const codeRaw=document.getElementById('fc-add-code').value.trim();
+  const link=document.getElementById('fc-add-link').value;
+  let pos=parseInt(document.getElementById('fc-add-pos').value,10);
+  if(!desc){msg.textContent='Type the item description.';return;}
+  if(codeRaw&&!fcCode18(codeRaw)){msg.textContent='Item code must be 10 or 18 digits (or leave it empty).';return;}
+  const items=fcState.rows.filter(r=>r.t==='i');
+  if(isNaN(pos)||pos<1||pos>items.length+1)pos=items.length+1;
+  const row={id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:'i',code:codeRaw?fcCode18(codeRaw):'',desc:desc,link:link};
+  if(pos<=items.length){fcState.rows.splice(fcState.rows.indexOf(items[pos-1]),0,row);}
+  else{ // after the last product (keeps it inside the last group)
+    const last=items[items.length-1];
+    fcState.rows.splice(last?fcState.rows.indexOf(last)+1:fcState.rows.length,0,row);
+  }
+  if(row.code&&link&&typeof fcpoSetCode==='function')fcpoSetCode(row.code,link);
+  ['fc-add-pos','fc-add-code','fc-add-desc'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('fc-add-link').value='';
+  msg.textContent='Added as #'+pos+'.';
+  fcSaveSoon(true);
+}
+// ── SAVE / LOAD ──────────────────────────────────────────────
+function fcSaveSoon(rerender){
+  fcState.updatedMs=Date.now();
+  if(rerender)fcRender();
+  try{localStorage.setItem(FC_LS,JSON.stringify(fcState));}catch(e){}
+  fcStatus('☁ Saving…');
+  clearTimeout(fcSaveTimer);
+  fcSaveTimer=setTimeout(fcFlush,600);
+}
+async function fcFlush(){
+  if(!window.RRFB?.saveForecast){fcStatus('Saved on this device only — Firebase not ready',false);return;}
+  if(fcRemoteFailed){fcStatus('⚠ Kept on this device only — could not read the cloud copy first, so it was not overwritten',false);return;}
+  try{await window.RRFB.saveForecast(fcState);fcStatus('✓ Saved to Firebase');}
+  catch(e){console.error('[Forecast] save failed:',e);fcStatus('⚠ Cloud save failed — kept on this device. Check Firestore rules.',false);}
+}
+async function fcLoad(){
+  let local=null;try{local=JSON.parse(localStorage.getItem(FC_LS)||'null');}catch(e){}
+  let remote=null;fcRemoteFailed=false;
+  if(window.RRFB?.loadForecast){try{remote=await window.RRFB.loadForecast();}catch(e){fcRemoteFailed=true;console.error('[Forecast] load failed:',e);fcStatus('⚠ Could not load from Firebase — showing this device’s copy',false);}}
+  const pick=(remote&&(!local||(remote.updatedMs||0)>=(local.updatedMs||0)))?remote:local;
+  if(pick&&Array.isArray(pick.rows)&&pick.rows.length){fcState={rows:pick.rows,orders:pick.orders||{},updatedMs:pick.updatedMs||0};}
+  else{fcState={rows:fcSeedRows(),orders:{},updatedMs:0};fcSeeded=true;}
+  // forget typed orders older than 14 days
+  const cut=fcpoDateToIso(addDays(TODAY,-14));
+  Object.keys(fcState.orders).forEach(k=>{if(k<cut)delete fcState.orders[k];});
+  fcLoaded=true;fcRender();
+  if(remote)fcStatus('☁ Loaded from Firebase');
+  if(pick&&pick===local&&window.RRFB?.saveForecast&&!fcRemoteFailed&&(!remote||(local.updatedMs||0)>(remote.updatedMs||0)))fcFlush();
+}
+function fcEnsureLoaded(){if(!fcLoadP)fcLoadP=fcLoad();return fcLoadP;}
+async function fcOpen(){
+  fcRender();
+  const jobs=[fcEnsureLoaded()];
+  if(typeof fcpoEnsureLoaded==='function')jobs.push(fcpoEnsureLoaded()); // FCPO orders + item-code mapping
+  await Promise.all(jobs);
+  fcRender();
+}
+window.addEventListener('rr-firebase-ready',function(){if(fcLoaded)fcLoad();});
 </script>
 <script type="module">
   import './firebase-sync.js';

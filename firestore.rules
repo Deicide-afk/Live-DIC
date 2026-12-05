@@ -2,54 +2,65 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Only people who are signed in (Firebase Authentication > Users) can use the data.
+    // Also turn OFF self sign-up in Authentication > Settings > User actions, so nobody can create their own account.
+    function signedIn() {
+      return request.auth != null;
+    }
+
     // Existing RR7024 daily dashboard records.
     match /stores/RR7024/daily/{dayId} {
-      allow read, write: if true;
+      allow read, write: if signedIn();
     }
 
     // One shared, active weekly schedule for the RR7024 dashboard.
     match /stores/RR7024/weeklySchedule/{scheduleId} {
-      allow read, write: if true;
+      allow read, write: if signedIn();
     }
 
     // Monthly Daily Checker records, kept separate from the daily DIC data.
     match /stores/RR7024/dailyChecker/{monthKey} {
-      allow read, write: if true;
+      allow read, write: if signedIn();
     }
 
     // Non Cash monthly reconciliation (one document per month, e.g. 2026-11).
     match /stores/RR7024/nonCash/{monthId} {
-      allow read, write: if true;
+      allow read, write: if signedIn();
     }
 
     // Saved Product Movement Forms (one document per form).
     match /stores/RR7024/pmf/{pmfId} {
-      allow read, write: if true;
+      allow read, write: if signedIn();
     }
 
     // Discount report totals (one document per month).
     match /stores/RR7024/discounts/{monthId} {
-      allow read, write: if true;
+      allow read, write: if signedIn();
     }
 
     // OSS Attendance sheets (one document per month and cut-off).
     match /stores/RR7024/ossAttendance/{docId} {
-      allow read, write: if true;
+      allow read, write: if signedIn();
     }
 
     // MAT – Summary of Adjustments (one document per month and cut-off).
     match /stores/RR7024/matAdjustments/{docId} {
-      allow read, write: if true;
+      allow read, write: if signedIn();
     }
 
     // Shared Manage Products settings (added/removed products, bread groups, report mapping names).
     match /stores/RR7024/config/{docId} {
-      allow read, write: if true;
+      allow read, write: if signedIn();
     }
 
     // FCPO incoming orders and item-code mapping (one shared document).
     match /stores/RR7024/fcpo/{docId} {
-      allow read, write: if true;
+      allow read, write: if signedIn();
+    }
+
+    // Forecast sheet: product list, links and typed order quantities (one shared document).
+    match /stores/RR7024/forecast/{docId} {
+      allow read, write: if signedIn();
     }
 
     match /{document=**} {
