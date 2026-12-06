@@ -424,6 +424,8 @@ table.nc-table.dsc-table{min-width:0}
 .sched-modal select{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px;font-size:.72rem;max-width:104px}
 .sched-modal button{padding:8px 13px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-weight:700;font-size:.76rem;cursor:pointer}
 .sched-modal button.sched-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.sched-modal input[type=text],.sched-modal input[type=time]{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:7px;font-size:.85rem;font-family:inherit;max-width:100%}
+.sched-modal input[type=text]{width:150px}
 .sched-modal button.sched-danger{color:#f87171}
 .sched-modal button.sched-danger.sched-primary{color:#fff;background:#c0392b;border-color:#c0392b}
 .sched-modal-actions{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap;justify-content:flex-end}
@@ -964,6 +966,7 @@ table.nc-table.dsc-table{min-width:0}
           <label>Preset <select id="weekly-preset"><option value="1">Schedule 1</option><option value="2">Schedule 2</option></select></label>
           <button onclick="applySchedulePreset()">Auto-fill</button>
           <button onclick="openPresetEditor()">Edit Presets</button>
+          <button onclick="openShiftEditor()">Edit Shift Times</button>
           <button onclick="clearWeeklySchedule()">Clear Schedule</button>
           <button onclick="addScheduleEmployee()">+ Add Employee</button>
           <button onclick="openRemoveEmployee()">Remove Employee</button>
@@ -1762,6 +1765,7 @@ function showGate(){
 function showApp(user,store){
   document.getElementById('gate').style.display='none';
   document.getElementById('app').style.display='block';
+  document.getElementById('help-fab').style.display='flex';
   const badge=document.getElementById('user-badge');
   badge.textContent='👤 '+(window.RRAUTH?RRAUTH.displayName(user):'');
   badge.title=store.name+' ('+store.id+')';
@@ -3789,6 +3793,10 @@ const WEEKLY_SHIFT_OPTIONS = [
  'RESTDAY','RD','RRD','VL','SL','EL','PL','ML','ML/VL/SL','NO SCHED','ABSENT','MBYN','MBYN Open','MBYN Close','RBN','RBN Open','RBN Close','Borrowed Open','Borrowed Close','Meeting','HOLIDAY'
 ];
 const WEEKLY_SHIFT_TIMES = {'Opening Crew':'7AM-4PM','Opening Mngr':'7AM-5PM','Mid':'10AM-7PM','Closing Crew':'12PM-9PM','Closing Mngr':'11AM-9PM'};
+// The timed shifts are editable (button: Edit Shift Times) and saved in weeklySchedule.shifts.
+// The statuses (RD, VL, SL ...) never change. These two copies are taken before anything is edited.
+const SCHED_STATUS_OPTIONS = WEEKLY_SHIFT_OPTIONS.slice(6);
+const SCHED_DEFAULT_SHIFTS = Object.keys(WEEKLY_SHIFT_TIMES).map(n=>({name:n,time:WEEKLY_SHIFT_TIMES[n]}));
 const WEEKLY_DEFAULT_EMPLOYEES = [
  {name:'CHARLES',company:'Red Ribbon',rd:['Monday','Tuesday']},{name:'JERRYME',company:'Red Ribbon',rd:[]},{name:'RESHELL',company:'Red Ribbon',rd:['Tuesday']},{name:'ROSE',company:'Red Ribbon',rd:['Thursday']},{name:'MARY JANE',company:'Staff Search Asia',rd:['Wednesday']},{name:'JESS',company:'Staff Search Asia',rd:['Monday']}
 ];
@@ -3798,9 +3806,10 @@ function weeklyDateISO(d){return `${d.getFullYear()}-${String(d.getMonth()+1).pa
 function weeklyMonday(date){const d=new Date(date+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return d;}
 function weeklyDays(){const start=weeklyMonday(weeklySchedule.weekStart||weeklyDateISO(new Date()));return Array.from({length:7},(_,i)=>{const d=new Date(start);d.setDate(start.getDate()+i);return d;});}
 function weeklyCellKey(emp,day){return `${emp}__${day}`;}
-function normalizeWeeklyShift(v){const map={'7AM-4PM':'Opening Crew','7AM-5PM':'Opening Mngr','10AM-7PM':'Mid','12PM-9PM':'Closing Crew','11AM-9PM':'Closing Mngr','11:30AM-9:30PM':'Closing Mngr','12:30PM-9:30PM':'Closing Crew'};return map[v]||v;}
+function normalizeWeeklyShift(v){const map={'7AM-4PM':'Opening Crew','7AM-5PM':'Opening Mngr','10AM-7PM':'Mid','12PM-9PM':'Closing Crew','11AM-9PM':'Closing Mngr','11:30AM-9:30PM':'Closing Mngr','12:30PM-9:30PM':'Closing Crew'};const t=map[v];return (t&&WEEKLY_SHIFT_TIMES[t])?t:v;}
 function weeklyClass(v){v=(v||'').toUpperCase();if(v==='RESTDAY'||v==='RD'||v==='RRD')return 'sched-rest';if(['SL','EL','PL','ML','ML/VL/SL'].includes(v))return 'sched-leave';if(v==='VL')return 'sched-vl';if(v==='ABSENT')return 'sched-absent';if(v.includes('MBYN'))return 'sched-mbyn';if(v==='RBN OPEN')return 'sched-rbn-open';if(v==='RBN CLOSE')return 'sched-rbn-close';if(v==='RBN')return 'sched-rbn';if(v==='MEETING')return 'sched-meeting';if(v.includes('BORROWED'))return 'sched-borrowed';if(v==='HOLIDAY')return 'sched-holiday';return '';}
 function renderWeeklySchedule(){
+  if(typeof applyShiftConfig==='function')applyShiftConfig();
  const days=weeklyDays();
  document.getElementById('weekly-start-date').value=weeklyDateISO(days[0]);
  const range=` — ${days[0].toLocaleDateString('en-US',{month:'short',day:'numeric'})}–${days[6].toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}`;
@@ -5537,6 +5546,7 @@ function schedPresetFor(preset,e){
   var hit=list.find(function(x){return String(x.n).toUpperCase()===String(e.name).toUpperCase();});
   if(hit&&Array.isArray(hit.d)&&hit.d.length===7)return hit.d.slice();
   var shift=schedBuiltInPattern(preset)[String(e.name).toUpperCase()]||'Opening Crew';
+  if(!WEEKLY_SHIFT_TIMES[shift])shift=Object.keys(WEEKLY_SHIFT_TIMES)[0]||'';
   return SCHED_DAYS.map(function(d){return (e.rd||[]).indexOf(d)>=0?'RESTDAY':shift;});
 }
 
@@ -5593,6 +5603,104 @@ function schedPresetSave(){
 function schedPresetReset(){
   if(!confirm('Reset both presets back to the original built-in schedules?'))return;
   delete weeklySchedule.presets;weeklyChanged();openPresetEditor();
+}
+
+// ── shift times editor ───────────────────────────────────────
+// Timed shifts (name + start/end) live in weeklySchedule.shifts. Cells store the shift NAME, so changing a
+// time updates every box that uses it. Renaming/removing a shift is carried through the schedule and presets.
+function applyShiftConfig(){
+  var list=(Array.isArray(weeklySchedule.shifts)?weeklySchedule.shifts:SCHED_DEFAULT_SHIFTS).filter(function(s){return s&&s.name&&s.time;});
+  Object.keys(WEEKLY_SHIFT_TIMES).forEach(function(k){delete WEEKLY_SHIFT_TIMES[k];});
+  list.forEach(function(s){WEEKLY_SHIFT_TIMES[s.name]=s.time;});
+  WEEKLY_SHIFT_OPTIONS.length=0;
+  WEEKLY_SHIFT_OPTIONS.push.apply(WEEKLY_SHIFT_OPTIONS,[''].concat(list.map(function(s){return s.name;}),SCHED_STATUS_OPTIONS));
+}
+function schedParseTime(t){            // "7AM" / "7:30PM" -> "07:00" / "19:30"
+  var m=/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/i.exec(String(t||'').trim());
+  if(!m)return '';
+  var h=(+m[1])%12;if(/pm/i.test(m[3]))h+=12;
+  return String(h).padStart(2,'0')+':'+(m[2]||'00');
+}
+function schedFmtTime(v){              // "07:00" -> "7AM", "19:30" -> "7:30PM"
+  var m=/^(\d{2}):(\d{2})/.exec(String(v||''));
+  if(!m)return '';
+  var h=+m[1],ap=h>=12?'PM':'AM';h=h%12||12;
+  return h+(m[2]!=='00'?':'+m[2]:'')+ap;
+}
+var schedShiftDraft=[];
+function openShiftEditor(){
+  applyShiftConfig();
+  schedShiftDraft=Object.keys(WEEKLY_SHIFT_TIMES).map(function(n){
+    var p=String(WEEKLY_SHIFT_TIMES[n]).split('-');
+    return {orig:n,name:n,start:schedParseTime(p[0]),end:schedParseTime(p[1])};
+  });
+  schedShiftRender();
+}
+function schedShiftRender(){
+  var h='<h3>Edit shift times</h3>'+
+    '<p class="sched-modal-note">These are the working shifts in the schedule dropdowns. Change a time and every box using that shift updates. '+
+    'Renaming a shift keeps it everywhere. Deleting a shift blanks the boxes that use it. RD, VL, SL and the other statuses stay as they are. Nothing changes until you tap <b>Save</b>.</p>'+
+    '<div class="sched-modal-scroll"><table><thead><tr><th>Shift name</th><th>Start</th><th>End</th><th></th></tr></thead><tbody>';
+  schedShiftDraft.forEach(function(r,i){
+    h+='<tr><td><input type="text" maxlength="24" value="'+escSched(r.name)+'" placeholder="e.g. Early" oninput="schedShiftSet('+i+',\'name\',this.value)"></td>'+
+       '<td><input type="time" value="'+escSched(r.start)+'" oninput="schedShiftSet('+i+',\'start\',this.value)"></td>'+
+       '<td><input type="time" value="'+escSched(r.end)+'" oninput="schedShiftSet('+i+',\'end\',this.value)"></td>'+
+       '<td><button class="sched-danger" onclick="schedShiftDel('+i+')" aria-label="Delete shift">🗑</button></td></tr>';
+  });
+  h+='</tbody></table></div><div style="margin:10px 0"><button onclick="schedShiftAdd()">＋ Add shift</button></div>'+
+     '<div class="sched-modal-actions"><button onclick="schedShiftReset()" class="sched-danger">Reset to default</button><span style="flex:1"></span>'+
+     '<button onclick="schedModalClose()">Cancel</button><button class="sched-primary" onclick="schedShiftSave()">Save</button></div>';
+  schedModalOpen(h);
+}
+function schedShiftSet(i,field,v){schedShiftDraft[i][field]=v;}
+function schedShiftAdd(){schedShiftDraft.push({orig:null,name:'',start:'08:00',end:'17:00'});schedShiftRender();}
+function schedShiftDel(i){schedShiftDraft.splice(i,1);schedShiftRender();}
+function schedShiftReset(){
+  if(!confirm('Put the shifts back to the original 5? (Tap Save afterwards to apply.)'))return;
+  var cur=Object.keys(WEEKLY_SHIFT_TIMES);
+  schedShiftDraft=SCHED_DEFAULT_SHIFTS.map(function(s){
+    var p=s.time.split('-');
+    return {orig:cur.indexOf(s.name)>=0?s.name:null,name:s.name,start:schedParseTime(p[0]),end:schedParseTime(p[1])};
+  });
+  schedShiftRender();
+}
+function schedShiftSave(){
+  var statuses=SCHED_STATUS_OPTIONS.map(function(s){return s.toLowerCase();}),seen={},rows=[];
+  if(!schedShiftDraft.length){alert('Keep at least one shift.');return;}
+  for(var i=0;i<schedShiftDraft.length;i++){
+    var r=schedShiftDraft[i],name=String(r.name||'').trim(),key=name.toLowerCase();
+    if(!name){alert('Row '+(i+1)+': please type a shift name.');return;}
+    if(statuses.indexOf(key)>=0){alert('“'+name+'” is already a status (like RD or VL). Please use a different shift name.');return;}
+    if(seen[key]){alert('Two shifts are named “'+name+'”. Each name must be different.');return;}
+    var a=schedFmtTime(r.start),b=schedFmtTime(r.end);
+    if(!a||!b){alert('“'+name+'”: please set both a start and an end time.');return;}
+    seen[key]=1;rows.push({orig:r.orig,name:name,time:a+'-'+b});
+  }
+  // what happened to each old shift?
+  var old=Object.keys(WEEKLY_SHIFT_TIMES),keep={},rename={};
+  rows.forEach(function(r){if(r.orig){keep[r.orig]=1;if(r.orig!==r.name)rename[r.orig]=r.name;}});
+  var gone=old.filter(function(n){return !keep[n];});
+  var affected=0;
+  Object.keys(weeklySchedule.cells||{}).forEach(function(k){if(gone.indexOf(normalizeWeeklyShift(weeklySchedule.cells[k]))>=0)affected++;});
+  if(affected&&!confirm(affected+' box'+(affected===1?'':'es')+' in the schedule use a shift you removed. They will be left blank. Continue?'))return;
+  function mapName(v){
+    var n=normalizeWeeklyShift(v||'');
+    if(gone.indexOf(n)>=0)return '';
+    return Object.prototype.hasOwnProperty.call(rename,n)?rename[n]:v;
+  }
+  var cells={};
+  Object.keys(weeklySchedule.cells||{}).forEach(function(k){cells[k]=mapName(weeklySchedule.cells[k]);});
+  weeklySchedule.cells=cells;
+  if(weeklySchedule.presets){
+    ['p1','p2'].forEach(function(p){
+      (weeklySchedule.presets[p]||[]).forEach(function(row){if(row&&Array.isArray(row.d))row.d=row.d.map(mapName);});
+    });
+  }
+  weeklySchedule.shifts=rows.map(function(r){return {name:r.name,time:r.time};});
+  applyShiftConfig();
+  weeklyChanged();
+  renderWeeklySchedule();
+  schedModalClose();
 }
 
 // ── remove employees ─────────────────────────────────────────
@@ -6269,6 +6377,231 @@ async function fcOpen(){
   fcRender();
 }
 window.addEventListener('rr-firebase-ready',function(){if(fcLoaded)fcLoad();});
+</script>
+<!-- ═══════════════ HELP ASSISTANT (video guides) ═══════════════ -->
+<style>
+#help-fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:900;display:none;align-items:center;gap:8px;padding:14px 20px;border-radius:999px;background:var(--accent);color:#fff;border:none;font-size:1.05rem;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;font-family:inherit}
+#help-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1300;display:none}
+#help-overlay.open{display:flex;align-items:flex-end;justify-content:center}
+#help-panel{background:var(--card);color:var(--text);width:100%;max-width:480px;max-height:92vh;max-height:92dvh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -6px 30px rgba(0,0,0,.4)}
+@media(min-width:700px){#help-overlay.open{align-items:center}#help-panel{border-radius:20px;max-height:85vh}}
+.help-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);font-weight:800;font-size:1.15rem}
+.help-x{width:48px;height:48px;border-radius:50%;border:1px solid var(--border);background:transparent;color:var(--text);font-size:1.4rem;cursor:pointer}
+#help-body{padding:14px 16px;overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
+.help-hello{font-size:1.2rem;font-weight:700;margin:2px 0 12px;line-height:1.4}
+.help-card{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;margin:0 0 10px;padding:12px 16px;border-radius:14px;border:2px solid var(--border);background:var(--bg);color:var(--text);font-size:1.12rem;font-weight:700;text-align:left;cursor:pointer;font-family:inherit}
+.help-card .em{font-size:1.7rem;flex:none}
+.help-card.here{border-color:var(--accent);background:rgba(233,69,96,.08)}
+.help-here{font-size:.8rem;color:var(--accent);font-weight:800;display:block;margin-bottom:2px}
+.help-video{width:100%;background:#000;border-radius:12px;max-height:44vh;display:block}
+.help-novideo{padding:22px 14px;border-radius:12px;background:var(--bg);border:2px dashed var(--border);text-align:center;font-size:1.05rem;line-height:1.5}
+.help-steps{margin:14px 0 6px;padding:0;list-style:none;counter-reset:s}
+.help-steps li{counter-increment:s;display:flex;gap:12px;font-size:1.15rem;line-height:1.45;margin-bottom:10px}
+.help-steps li::before{content:counter(s);flex:none;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:1rem}
+.help-btn{display:block;width:100%;min-height:56px;margin:8px 0;padding:12px;border-radius:14px;border:none;font-size:1.1rem;font-weight:800;cursor:pointer;font-family:inherit}
+.help-btn.pri{background:var(--accent);color:#fff}
+.help-btn.sec{background:var(--bg);color:var(--text);border:2px solid var(--border)}
+.help-row{display:flex;gap:10px}
+.help-row .help-btn{flex:1}
+.help-q{font-weight:700;font-size:1.1rem;margin:14px 0 4px;text-align:center}
+.help-note{font-size:1.05rem;line-height:1.5;margin:8px 0;text-align:center}
+.help-foot{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border)}
+.help-foot input{flex:1;min-width:0;height:52px;padding:0 14px;border-radius:12px;border:2px solid var(--border);background:var(--bg);color:var(--text);font-size:1.1rem;font-family:inherit}
+.help-foot button{height:52px;padding:0 18px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-weight:800;font-size:1.05rem;cursor:pointer;font-family:inherit}
+@media print{#help-fab,#help-overlay{display:none!important}}
+</style>
+
+<button id="help-fab" onclick="helpOpen()" aria-label="Help">❓ Help</button>
+<div id="help-overlay" onclick="if(event.target===this)helpClose()">
+  <div id="help-panel" role="dialog" aria-label="Help">
+    <div class="help-head"><span>❓ How can I help?</span><button class="help-x" onclick="helpClose()" aria-label="Close">✕</button></div>
+    <div id="help-body"></div>
+    <div class="help-foot">
+      <input id="help-input" type="text" placeholder="Type your question…" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key==='Enter')helpAsk()">
+      <button onclick="helpAsk()">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══ HELP ASSISTANT ═══════════════════════════════════════════
+// To add a new guide: drop the MP4 in the "videos" folder and add ONE entry to HELP_TOPICS below.
+//  id      short unique name        title   what the big button says
+//  emoji   icon on the button       video   file name inside /videos (can be missing: steps still show)
+//  words   words people might type (typos are handled automatically; Taglish words are welcome)
+//  steps   the numbered instructions shown under the video
+//  go      which tab "Take me there" opens
+const HELP_VIDEO_DIR='videos/';
+const HELP_TOPICS=[
+  {id:'dic',emoji:'🎂',title:'How to fill in the DIC',video:'dic.mp4',
+   words:'dic count counts counting daily encode enter input type fill stock stocks inventory cake cakes bread breads polvoron pbd quantity bilang numero numbers day la save',
+   steps:['Tap the DIC tab at the top.','Choose Cakes, Breads or Polvoron.','Tap the product you want to count.','Type the number for each day, then tap Save.'],
+   go:()=>{switchMain('dic');}},
+  {id:'prodsold',emoji:'📈',title:'How to upload Product Sold',video:'product-sold.mp4',
+   words:'product sold sales report upload txt adq min max benta ulat pos file sold',
+   steps:['Tap DIC, then tap Product Sold.','Tap “Upload sales report (.txt)”.','Pick the sales report file from your phone.','Wait for the green check mark. It saves by itself.'],
+   go:()=>{switchMain('dic');switchTab('prodsold');}},
+  {id:'mtdvar',emoji:'📊',title:'How to upload MTD Var',video:'mtd-var.mp4',
+   words:'mtd var variance report pdf upload physical month difference',
+   steps:['Tap DIC, then tap MTD Var.','Tap “Upload Variance Report PDF”.','Choose the PDF from your phone.','The numbers appear beside each product.'],
+   go:()=>{switchMain('dic');switchTab('mtdvar');}},
+  {id:'noncash',emoji:'💳',title:'How to do Non Cash',video:'non-cash.mp4',
+   words:'non cash noncash grab grabfood food panda foodpanda fpanda tiktok export exports workbook online delivery app',
+   steps:['Tap Sales, then tap Non Cash.','Check the Month at the top.','Tap “Upload exports”.','Choose the files (POS, GrabFood, Foodpanda, TikTok). The app knows which is which.'],
+   go:()=>{switchMain('sales');switchTab('noncash');}},
+  {id:'discounts',emoji:'🏷️',title:'How to do Discounts',video:'discounts.mp4',
+   words:'discount discounts senior pwd promo report pdf upload print save form',
+   steps:['Tap Sales, then tap Discounts.','Check the Month at the top.','Tap “Upload Discount Report” and choose the PDF.','Tap Save. Tap Print / PDF if you need a copy.'],
+   go:()=>{switchMain('sales');switchTab('discounts');}},
+  {id:'fcpodelivery',emoji:'🚚',title:'How to fill in FCPO Delivery',video:'fcpo-delivery.mp4',
+   words:'fcpo delivery deliver order orders incoming dry bak chi extract fill paste truck dineliver padala',
+   steps:['Tap FCPO, then tap Delivery.','Find the card you need: DRY, BAK or CHI.','Tap “Upload .txt file(s)” and choose the file. Or paste the order text in the box and tap “Extract & Fill”.','Check the orders listed under “Loaded orders”.'],
+   go:()=>{switchMain('fcpo');switchTab('fcpodelivery');}}
+];
+const HELP_TAB_TO_TOPIC={'tab-dic':'dic','tab-prodsold':'prodsold','tab-mtdvar':'mtdvar','tab-noncash':'noncash','tab-discounts':'discounts','tab-fcpodelivery':'fcpodelivery'};
+const HELP_STOP=new Set('how do i to the a an in on of for my me can you please where what is are paano ano saan ba po ng sa ang mag para pano pwede help use using want need gusto and or it this that with'.split(' '));
+
+// ── typo-tolerant matching ──
+function helpNorm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();}
+function helpDist(a,b){ // edit distance where swapping two neighbouring letters counts as 1 mistake
+  const m=a.length,n=b.length,d=[];
+  for(let i=0;i<=m;i++){d[i]=[i];}
+  for(let j=0;j<=n;j++){d[0][j]=j;}
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){
+    const c=a[i-1]===b[j-1]?0:1;
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+  }
+  return d[m][n];
+}
+function helpTok(q,t){
+  if(q===t)return 1;
+  if(q.length>=3&&t.startsWith(q))return .85;           // "disc" -> discount
+  const max=t.length<=3?0:t.length<=6?1:2;               // longer words forgive more typos
+  if(!max)return 0;
+  const d=helpDist(q,t);
+  return d<=max?1-d*.2:0;
+}
+let HELP_INDEX=null;
+function helpBuildIndex(){
+  const df={};
+  HELP_INDEX=HELP_TOPICS.map(t=>{
+    const set=new Set(helpNorm(t.words+' '+t.title).split(' ').filter(w=>w&&!HELP_STOP.has(w)));
+    set.forEach(w=>{df[w]=(df[w]||0)+1;});
+    return {t,set};
+  });
+  HELP_INDEX.forEach(x=>{x.df=df;});
+}
+function helpMatch(query){
+  if(!HELP_INDEX)helpBuildIndex();
+  const toks=helpNorm(query).split(' ').filter(w=>w.length>=2&&!HELP_STOP.has(w));
+  if(!toks.length)return [];
+  const res=HELP_INDEX.map(x=>{
+    let score=0;
+    toks.forEach(q=>{
+      let best=0,bw=null;
+      x.set.forEach(w=>{const s=helpTok(q,w);if(s>best){best=s;bw=w;}});
+      if(best)score+=best*(x.df[bw]===1?1.5:1);
+    });
+    return {t:x.t,score};
+  }).filter(r=>r.score>=.8).sort((a,b)=>b.score-a.score);
+  return res;
+}
+
+// ── screens ──
+let helpCurrent=null;
+function helpEl(id){return document.getElementById(id);}
+function helpEsc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function helpCurrentTab(){
+  const a=document.querySelector('.tab-content.active');
+  return a?HELP_TAB_TO_TOPIC[a.id]||null:null;
+}
+function helpOpen(){
+  helpEl('help-overlay').classList.add('open');
+  helpHome();
+}
+function helpClose(){
+  const v=helpEl('help-video');if(v)v.pause();
+  helpEl('help-overlay').classList.remove('open');
+}
+function helpHome(greeting){
+  helpCurrent=null;
+  const here=helpCurrentTab();
+  let html='<div class="help-hello">'+(greeting||'Hello! 👋 Tap what you need help with.')+'</div>';
+  const order=HELP_TOPICS.slice().sort((a,b)=>(b.id===here)-(a.id===here));
+  order.forEach(t=>{
+    html+='<button class="help-card'+(t.id===here?' here':'')+'" onclick="helpShow(\''+t.id+'\')"><span class="em">'+t.emoji+'</span><span>'+(t.id===here?'<span class="help-here">📍 HELP FOR THIS PAGE</span>':'')+helpEsc(t.title)+'</span></button>';
+  });
+  helpEl('help-body').innerHTML=html;
+  helpEl('help-body').scrollTop=0;
+}
+function helpShow(id,fromQuery){
+  const t=HELP_TOPICS.find(x=>x.id===id);if(!t)return helpHome();
+  helpCurrent=t;
+  let html='<div class="help-hello">'+t.emoji+' '+helpEsc(t.title)+'</div>';
+  html+='<div id="help-media"><video id="help-video" class="help-video" src="'+HELP_VIDEO_DIR+t.video+'" muted autoplay loop playsinline controls preload="auto"></video></div>';
+  html+='<ol class="help-steps">'+t.steps.map(s=>'<li><span>'+helpEsc(s)+'</span></li>').join('')+'</ol>';
+  html+='<button class="help-btn pri" onclick="helpGo(\''+t.id+'\')">👉 Take me there</button>';
+  html+='<button class="help-btn sec" id="help-replay" onclick="helpReplay()">🔁 Play the video again</button>';
+  html+='<div class="help-q">Did this help?</div><div class="help-row" id="help-vote"><button class="help-btn sec" onclick="helpVote(true)">👍 Yes</button><button class="help-btn sec" onclick="helpVote(false)">👎 No</button></div>';
+  html+='<button class="help-btn sec" onclick="helpHome()">⬅ Back to all topics</button>';
+  helpEl('help-body').innerHTML=html;
+  helpEl('help-body').scrollTop=0;
+  const v=helpEl('help-video');
+  // No video file yet? Say so kindly and keep the steps visible.
+  v.addEventListener('error',()=>{
+    helpEl('help-media').innerHTML='<div class="help-novideo">🎬 The video for this is coming soon.<br>Please follow the steps below.</div>';
+    const r=helpEl('help-replay');if(r)r.style.display='none';
+  });
+  const p=v.play();if(p&&p.catch)p.catch(()=>{});
+}
+function helpReplay(){const v=helpEl('help-video');if(v){v.currentTime=0;const p=v.play();if(p&&p.catch)p.catch(()=>{});}}
+function helpGo(id){
+  const t=HELP_TOPICS.find(x=>x.id===id);
+  helpClose();
+  try{t.go();}catch(e){console.error(e);}
+  window.scrollTo(0,0);
+}
+function helpVote(yes){
+  const box=helpEl('help-vote');
+  if(yes){
+    box.outerHTML='<div class="help-note">Glad it helped! 😊</div>';
+  }else{
+    box.outerHTML='<div class="help-note">Sorry about that. 😔 Please ask your manager or supervisor for help. We will try to make this video better.</div>';
+    helpLog('not_helpful',helpCurrent?helpCurrent.id:'');
+  }
+}
+function helpAsk(){
+  const inp=helpEl('help-input');
+  const q=inp.value.trim();
+  if(!q)return;
+  inp.value='';
+  if(!helpEl('help-overlay').classList.contains('open'))helpEl('help-overlay').classList.add('open');
+  if(/^(hi|hello|hey|helo|good (morning|afternoon|evening)|kumusta|musta)\b/i.test(q)&&helpNorm(q).split(' ').length<=3){return helpHome('Hello! 😊 Tap what you need help with.');}
+  const r=helpMatch(q);
+  if(!r.length){
+    helpLog('unanswered','',q);
+    let html='<div class="help-note">Sorry, I don’t have a guide for that yet. 🙏<br>Please tap one of these, or ask your manager.</div>';
+    HELP_TOPICS.forEach(t=>{html+='<button class="help-card" onclick="helpShow(\''+t.id+'\')"><span class="em">'+t.emoji+'</span><span>'+helpEsc(t.title)+'</span></button>';});
+    helpEl('help-body').innerHTML=html;helpEl('help-body').scrollTop=0;
+    return;
+  }
+  const close=r.filter(x=>x.score>=r[0].score*.75).slice(0,3);
+  if(close.length===1||r[0].score>=r[1]?.score*1.4){return helpShow(r[0].t.id,true);}
+  let html='<div class="help-hello">Which one do you mean?</div>';
+  close.forEach(x=>{html+='<button class="help-card" onclick="helpShow(\''+x.t.id+'\')"><span class="em">'+x.t.emoji+'</span><span>'+helpEsc(x.t.title)+'</span></button>';});
+  html+='<button class="help-btn sec" onclick="helpHome()">⬅ Show all topics</button>';
+  helpEl('help-body').innerHTML=html;helpEl('help-body').scrollTop=0;
+}
+// Saved to Firebase (stores/<your DIC>/helpLog) so you can see what people ask and which videos didn't help.
+function helpLog(kind,topic,text){
+  try{
+    if(window.RRFB&&window.RRFB.logHelp){
+      window.RRFB.logHelp({kind:kind,topic:topic||'',text:text||'',tab:helpCurrentTab()||'',user:(window.RRAUTH&&window.RRAUTH.currentName)?window.RRAUTH.currentName():''});
+    }
+  }catch(e){}
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&helpEl('help-overlay').classList.contains('open'))helpClose();});
 </script>
 <script type="module">
   import './firebase-sync.js';
