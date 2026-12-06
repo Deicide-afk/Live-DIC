@@ -6381,18 +6381,23 @@ window.addEventListener('rr-firebase-ready',function(){if(fcLoaded)fcLoad();});
 <!-- ═══════════════ HELP ASSISTANT (video guides) ═══════════════ -->
 <style>
 #help-fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:900;display:none;align-items:center;gap:8px;padding:14px 20px;border-radius:999px;background:var(--accent);color:#fff;border:none;font-size:1.05rem;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;font-family:inherit}
-#help-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1300;display:none}
-#help-overlay.open{display:flex;align-items:flex-end;justify-content:center}
-#help-panel{background:var(--card);color:var(--text);width:100%;max-width:480px;max-height:92vh;max-height:92dvh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -6px 30px rgba(0,0,0,.4)}
-@media(min-width:700px){#help-overlay.open{align-items:center}#help-panel{border-radius:20px;max-height:85vh}}
-.help-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);font-weight:800;font-size:1.15rem}
-.help-x{width:48px;height:48px;border-radius:50%;border:1px solid var(--border);background:transparent;color:var(--text);font-size:1.4rem;cursor:pointer}
-#help-body{padding:14px 16px;overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
+#help-overlay,#help-sub-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1300;display:none}
+#help-sub-overlay{z-index:1400;background:rgba(0,0,0,.7)}
+#help-overlay.open,#help-sub-overlay.open{display:flex;align-items:flex-end;justify-content:center}
+#help-panel,#help-sub-panel{background:var(--card);color:var(--text);width:100%;max-width:480px;max-height:92vh;max-height:92dvh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -6px 30px rgba(0,0,0,.4)}
+@media(min-width:700px){#help-overlay.open,#help-sub-overlay.open{align-items:center}#help-panel,#help-sub-panel{border-radius:20px;max-height:85vh}}
+.help-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);font-weight:800;font-size:1.15rem}
+.help-x{flex:none;width:48px;height:48px;border-radius:50%;border:1px solid var(--border);background:transparent;color:var(--text);font-size:1.4rem;cursor:pointer}
+#help-body,#help-sub-body{padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
 .help-hello{font-size:1.2rem;font-weight:700;margin:2px 0 12px;line-height:1.4}
+.help-intro{font-size:1.05rem;line-height:1.5;margin:0 0 12px;color:var(--muted)}
 .help-card{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;margin:0 0 10px;padding:12px 16px;border-radius:14px;border:2px solid var(--border);background:var(--bg);color:var(--text);font-size:1.12rem;font-weight:700;text-align:left;cursor:pointer;font-family:inherit}
 .help-card .em{font-size:1.7rem;flex:none}
 .help-card.here{border-color:var(--accent);background:rgba(233,69,96,.08)}
+.help-card.help-sub{min-height:58px;font-size:1.05rem;border-style:dashed}
+.help-card.help-sub .arrow{margin-left:auto;font-size:1.3rem;color:var(--accent)}
 .help-here{font-size:.8rem;color:var(--accent);font-weight:800;display:block;margin-bottom:2px}
+.help-sublabel{font-weight:800;font-size:1.05rem;margin:16px 0 8px}
 .help-video{width:100%;background:#000;border-radius:12px;max-height:44vh;display:block}
 .help-novideo{padding:22px 14px;border-radius:12px;background:var(--bg);border:2px dashed var(--border);text-align:center;font-size:1.05rem;line-height:1.5}
 .help-steps{margin:14px 0 6px;padding:0;list-style:none;counter-reset:s}
@@ -6408,7 +6413,7 @@ window.addEventListener('rr-firebase-ready',function(){if(fcLoaded)fcLoad();});
 .help-foot{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border)}
 .help-foot input{flex:1;min-width:0;height:52px;padding:0 14px;border-radius:12px;border:2px solid var(--border);background:var(--bg);color:var(--text);font-size:1.1rem;font-family:inherit}
 .help-foot button{height:52px;padding:0 18px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-weight:800;font-size:1.05rem;cursor:pointer;font-family:inherit}
-@media print{#help-fab,#help-overlay{display:none!important}}
+@media print{#help-fab,#help-overlay,#help-sub-overlay{display:none!important}}
 </style>
 
 <button id="help-fab" onclick="helpOpen()" aria-label="Help">❓ Help</button>
@@ -6422,15 +6427,22 @@ window.addEventListener('rr-firebase-ready',function(){if(fcLoaded)fcLoad();});
     </div>
   </div>
 </div>
+<!-- Pop-up tutorial ("how do I get this file / name?") that opens on top of a guide -->
+<div id="help-sub-overlay" onclick="if(event.target===this)helpCloseSub()">
+  <div id="help-sub-panel" role="dialog" aria-label="Tutorial"></div>
+</div>
 
 <script>
 // ══ HELP ASSISTANT ═══════════════════════════════════════════
-// To add a new guide: drop the MP4 in the "videos" folder and add ONE entry to HELP_TOPICS below.
+// To add a guide: drop the MP4 in the "videos" folder and add ONE entry to HELP_TOPICS below.
 //  id      short unique name        title   what the big button says
 //  emoji   icon on the button       video   file name inside /videos (can be missing: steps still show)
 //  words   words people might type (typos are handled automatically; Taglish words are welcome)
 //  steps   the numbered instructions shown under the video
 //  go      which tab "Take me there" opens
+//  subs    (optional) extra buttons under "Take me there". Each one opens a pop-up tutorial with its own
+//          video + steps, e.g. "how to get the Grab file". Same fields: id, title, emoji, video, words, intro, steps
+//  subLabel (optional) the small heading above the sub buttons
 const HELP_VIDEO_DIR='videos/';
 const HELP_TOPICS=[
   {id:'dic',emoji:'🎂',title:'How to fill in the DIC',video:'dic.mp4',
@@ -6445,21 +6457,70 @@ const HELP_TOPICS=[
    words:'mtd var variance report pdf upload physical month difference',
    steps:['Tap DIC, then tap MTD Var.','Tap “Upload Variance Report PDF”.','Choose the PDF from your phone.','The numbers appear beside each product.'],
    go:()=>{switchMain('dic');switchTab('mtdvar');}},
+  {id:'products',emoji:'🧁',title:'How to use Manage Products',video:'manage-products.mp4',
+   words:'manage products product add new remove delete mapping map names name category settings',
+   steps:['Tap DIC, then tap Manage Products.','Type the product name and choose its Category.','Fill in its names and code using the buttons below (ADQ, Delivery, FCPO).','Tap “＋ Add Product”. To change an existing product, tap “Save Mapping for Existing Product”.'],
+   go:()=>{switchMain('dic');switchTab('products');},
+   subLabel:'Where do I find these?',
+   subs:[
+    {id:'adq',emoji:'1️⃣',title:'ADQ Mapping Name',video:'adq-mapping-name.mp4',
+     words:'adq mapping name sales report product name copy',
+     intro:'This is the product name exactly as it is printed in the Product Sales Report (.txt).',
+     steps:['Open the Product Sales Report (.txt) that you upload in Product Sold.','Find the product’s line and copy its name, for example BUTTER MAMON PACK 5S.','In Manage Products, paste it in the box “ADQ / sales report mapping name”.','More than one name? Put a | between them. Then tap “＋ Add Product” or “Save Mapping for Existing Product”.']},
+    {id:'delmap',emoji:'2️⃣',title:'Delivery Mapping Name',video:'delivery-mapping-name.mp4',
+     words:'delivery mapping name words copy',
+     intro:'These are the words that appear on that product’s line in the delivery data.',
+     steps:['Open the delivery file (the one you load in Yoda › Delivery).','Find the product’s line and note the words on it, for example: pastry, butter mamon, 5s.','In Manage Products, type them in the box “Delivery mapping name”.','Tap “＋ Add Product” or “Save Mapping for Existing Product”.']},
+    {id:'fcpocode',emoji:'3️⃣',title:'FCPO Item Code',video:'fcpo-item-code.mp4',
+     words:'fcpo item code number sku',
+     intro:'This is the number that identifies the product in the FCPO orders, for example 3000001046.',
+     steps:['Open the FCPO order file (DRY, BAK or CHI).','Find the product and copy the item code number beside it.','In Manage Products, paste it in the box “FCPO item code (optional)”.','Tap “＋ Add Product” or “Save Mapping for Existing Product”.']}
+   ]},
   {id:'noncash',emoji:'💳',title:'How to do Non Cash',video:'non-cash.mp4',
-   words:'non cash noncash grab grabfood food panda foodpanda fpanda tiktok export exports workbook online delivery app',
-   steps:['Tap Sales, then tap Non Cash.','Check the Month at the top.','Tap “Upload exports”.','Choose the files (POS, GrabFood, Foodpanda, TikTok). The app knows which is which.'],
-   go:()=>{switchMain('sales');switchTab('noncash');}},
+   words:'non cash noncash export exports workbook online app',
+   steps:['Tap Sales, then tap Non Cash.','Check the Month at the top.','Tap “Upload exports”.','Choose the files (Tenders, Grab, Foodpanda, TikTok). The app knows which is which.'],
+   go:()=>{switchMain('sales');switchTab('noncash');},
+   subLabel:'Need help getting a file?',
+   subs:[
+    {id:'tenders',emoji:'🧾',title:'Tenders',video:'non-cash-tenders.mp4',
+     words:'tenders tender pos summary report',
+     intro:'The Tenders tab uses the POS Non Cash Summary Report.',
+     steps:['Open the POS and go to the Non Cash Summary Report.','Choose the dates you need (the days of the month).','Save or export the report as a file (.xlsx, .csv or .txt) on your phone.','In the app: Sales › Non Cash › “Upload exports”, then pick the file.']},
+    {id:'grab',emoji:'🟢',title:'Grab',video:'non-cash-grab.mp4',
+     words:'grab grabfood gao advance orders',
+     intro:'The Grab tabs use the export from the GrabFood portal.',
+     steps:['Open the GrabFood portal and sign in.','Find the orders export and choose the dates you need.','Download the file to your phone.','In the app: Sales › Non Cash › “Upload exports”, then pick the file.']},
+    {id:'foodpanda',emoji:'🐼',title:'Foodpanda',video:'non-cash-foodpanda.mp4',
+     words:'foodpanda food panda fpanda fpao order details daily report',
+     intro:'Foodpanda needs two files: the order details, and the daily report (Date / Orders / Cancelled / Sales) for FPAO.',
+     steps:['Open the Foodpanda portal and sign in.','Download the order details for the dates you need.','Download the daily report too (this one is for FPAO).','In the app: Sales › Non Cash › “Upload exports”, then pick both files.']},
+    {id:'tiktok',emoji:'🎵',title:'TikTok',video:'non-cash-tiktok.mp4',
+     words:'tiktok tik tok shop orders delivered',
+     intro:'TikTok uses the orders export from the TikTok portal. Only DELIVERED orders are counted.',
+     steps:['Open the TikTok portal and sign in.','Find the orders export and choose the dates you need.','Download the file to your phone.','In the app: Sales › Non Cash › “Upload exports”, then pick the file.']}
+   ]},
   {id:'discounts',emoji:'🏷️',title:'How to do Discounts',video:'discounts.mp4',
    words:'discount discounts senior pwd promo report pdf upload print save form',
    steps:['Tap Sales, then tap Discounts.','Check the Month at the top.','Tap “Upload Discount Report” and choose the PDF.','Tap Save. Tap Print / PDF if you need a copy.'],
    go:()=>{switchMain('sales');switchTab('discounts');}},
+  {id:'delivery',emoji:'📦',title:'How to do Delivery',video:'delivery.mp4',
+   words:'delivery deliver delivered received padala yoda tab fill extract paste load',
+   steps:['Tap Yoda, then tap Delivery.','There are three boxes. Find the one you need.','Tap “Upload file(s)” and choose the file. Or paste the data in the box and tap “Extract & Fill”.','Check the numbers that were filled in.'],
+   go:()=>{switchMain('yoda');switchTab('delivery');},
+   subLabel:'Need help getting the file?',
+   subs:[
+    {id:'yoda',emoji:'📄',title:'Yoda',video:'delivery-yoda.mp4',
+     words:'yoda file get download export txt',
+     intro:'The Delivery boxes read a .txt, .csv or .tsv file from Yoda.',
+     steps:['Open Yoda and sign in.','Find the delivery you need and choose the date.','Save or export it as a file (.txt) on your phone. You can also copy the data.','In the app: Yoda › Delivery, tap “Upload file(s)” (or paste the data), then tap “Extract & Fill”.']}
+   ]},
   {id:'fcpodelivery',emoji:'🚚',title:'How to fill in FCPO Delivery',video:'fcpo-delivery.mp4',
-   words:'fcpo delivery deliver order orders incoming dry bak chi extract fill paste truck dineliver padala',
+   words:'fcpo deliver orders order incoming dry bak chi extract fill paste truck dineliver padala',
    steps:['Tap FCPO, then tap Delivery.','Find the card you need: DRY, BAK or CHI.','Tap “Upload .txt file(s)” and choose the file. Or paste the order text in the box and tap “Extract & Fill”.','Check the orders listed under “Loaded orders”.'],
    go:()=>{switchMain('fcpo');switchTab('fcpodelivery');}}
 ];
-const HELP_TAB_TO_TOPIC={'tab-dic':'dic','tab-prodsold':'prodsold','tab-mtdvar':'mtdvar','tab-noncash':'noncash','tab-discounts':'discounts','tab-fcpodelivery':'fcpodelivery'};
-const HELP_STOP=new Set('how do i to the a an in on of for my me can you please where what is are paano ano saan ba po ng sa ang mag para pano pwede help use using want need gusto and or it this that with'.split(' '));
+const HELP_TAB_TO_TOPIC={'tab-dic':'dic','tab-prodsold':'prodsold','tab-mtdvar':'mtdvar','tab-products':'products','tab-noncash':'noncash','tab-discounts':'discounts','tab-delivery':'delivery','tab-fcpodelivery':'fcpodelivery'};
+const HELP_STOP=new Set('how do i to the a an in on of for my me can you please where what is are paano ano saan ba po ng sa ang mag para pano pwede help use using want need gusto and or it this that with get getting file files'.split(' '));
 
 // ── typo-tolerant matching ──
 function helpNorm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();}
@@ -6484,11 +6545,15 @@ function helpTok(q,t){
 }
 let HELP_INDEX=null;
 function helpBuildIndex(){
-  const df={};
-  HELP_INDEX=HELP_TOPICS.map(t=>{
-    const set=new Set(helpNorm(t.words+' '+t.title).split(' ').filter(w=>w&&!HELP_STOP.has(w)));
+  const df={},entries=[];
+  HELP_TOPICS.forEach(t=>{
+    entries.push({t:t,s:null,words:t.words+' '+t.title});
+    (t.subs||[]).forEach(s=>entries.push({t:t,s:s,words:(s.words||'')+' '+s.title}));
+  });
+  HELP_INDEX=entries.map(e=>{
+    const set=new Set(helpNorm(e.words).split(' ').filter(w=>w&&!HELP_STOP.has(w)));
     set.forEach(w=>{df[w]=(df[w]||0)+1;});
-    return {t,set};
+    return {t:e.t,s:e.s,set:set};
   });
   HELP_INDEX.forEach(x=>{x.df=df;});
 }
@@ -6496,20 +6561,21 @@ function helpMatch(query){
   if(!HELP_INDEX)helpBuildIndex();
   const toks=helpNorm(query).split(' ').filter(w=>w.length>=2&&!HELP_STOP.has(w));
   if(!toks.length)return [];
-  const res=HELP_INDEX.map(x=>{
+  const own=HELP_INDEX.map(x=>{
     let score=0;
     toks.forEach(q=>{
       let best=0,bw=null;
       x.set.forEach(w=>{const s=helpTok(q,w);if(s>best){best=s;bw=w;}});
       if(best)score+=best*(x.df[bw]===1?1.5:1);
     });
-    return {t:x.t,score};
-  }).filter(r=>r.score>=.8).sort((a,b)=>b.score-a.score);
-  return res;
+    return {t:x.t,s:x.s,score:score};
+  });
+  // equal scores: a whole guide comes before one of its tutorials
+  return own.filter(r=>r.score>=.8).sort((a,b)=>(b.score-a.score)||((a.s?1:0)-(b.s?1:0)));
 }
 
 // ── screens ──
-let helpCurrent=null;
+let helpCurrent=null,helpSubCur=null;
 function helpEl(id){return document.getElementById(id);}
 function helpEsc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function helpCurrentTab(){
@@ -6521,6 +6587,7 @@ function helpOpen(){
   helpHome();
 }
 function helpClose(){
+  helpCloseSub();
   const v=helpEl('help-video');if(v)v.pause();
   helpEl('help-overlay').classList.remove('open');
 }
@@ -6535,47 +6602,91 @@ function helpHome(greeting){
   helpEl('help-body').innerHTML=html;
   helpEl('help-body').scrollTop=0;
 }
-function helpShow(id,fromQuery){
+// A video block that says "coming soon" (instead of a broken player) when the MP4 isn't uploaded yet.
+function helpVideoHtml(id,file){
+  return '<div id="'+id+'-media"><video id="'+id+'" class="help-video" src="'+HELP_VIDEO_DIR+file+'" muted autoplay loop playsinline controls preload="auto"></video></div>';
+}
+function helpVideoWire(id,replayId){
+  const v=helpEl(id);if(!v)return;
+  v.addEventListener('error',()=>{
+    helpEl(id+'-media').innerHTML='<div class="help-novideo">🎬 The video for this is coming soon.<br>Please follow the steps below.</div>';
+    const r=helpEl(replayId);if(r)r.style.display='none';
+  });
+  const p=v.play();if(p&&p.catch)p.catch(()=>{});
+}
+function helpStepsHtml(steps){return '<ol class="help-steps">'+steps.map(s=>'<li><span>'+helpEsc(s)+'</span></li>').join('')+'</ol>';}
+function helpShow(id){
   const t=HELP_TOPICS.find(x=>x.id===id);if(!t)return helpHome();
   helpCurrent=t;
   let html='<div class="help-hello">'+t.emoji+' '+helpEsc(t.title)+'</div>';
-  html+='<div id="help-media"><video id="help-video" class="help-video" src="'+HELP_VIDEO_DIR+t.video+'" muted autoplay loop playsinline controls preload="auto"></video></div>';
-  html+='<ol class="help-steps">'+t.steps.map(s=>'<li><span>'+helpEsc(s)+'</span></li>').join('')+'</ol>';
+  html+=helpVideoHtml('help-video',t.video);
+  html+=helpStepsHtml(t.steps);
   html+='<button class="help-btn pri" onclick="helpGo(\''+t.id+'\')">👉 Take me there</button>';
-  html+='<button class="help-btn sec" id="help-replay" onclick="helpReplay()">🔁 Play the video again</button>';
+  if(t.subs&&t.subs.length){
+    html+='<div class="help-sublabel">'+helpEsc(t.subLabel||'Need help getting the file?')+'</div>';
+    t.subs.forEach(s=>{
+      html+='<button class="help-card help-sub" onclick="helpSub(\''+t.id+'\',\''+s.id+'\')"><span class="em">'+(s.emoji||'📘')+'</span><span>'+helpEsc(s.title)+'</span><span class="arrow">›</span></button>';
+    });
+  }
+  html+='<button class="help-btn sec" id="help-replay" onclick="helpReplay(\'help-video\')">🔁 Play the video again</button>';
   html+='<div class="help-q">Did this help?</div><div class="help-row" id="help-vote"><button class="help-btn sec" onclick="helpVote(true)">👍 Yes</button><button class="help-btn sec" onclick="helpVote(false)">👎 No</button></div>';
   html+='<button class="help-btn sec" onclick="helpHome()">⬅ Back to all topics</button>';
   helpEl('help-body').innerHTML=html;
   helpEl('help-body').scrollTop=0;
-  const v=helpEl('help-video');
-  // No video file yet? Say so kindly and keep the steps visible.
-  v.addEventListener('error',()=>{
-    helpEl('help-media').innerHTML='<div class="help-novideo">🎬 The video for this is coming soon.<br>Please follow the steps below.</div>';
-    const r=helpEl('help-replay');if(r)r.style.display='none';
-  });
-  const p=v.play();if(p&&p.catch)p.catch(()=>{});
+  helpVideoWire('help-video','help-replay');
 }
-function helpReplay(){const v=helpEl('help-video');if(v){v.currentTime=0;const p=v.play();if(p&&p.catch)p.catch(()=>{});}}
+// Pop-up tutorial on top of the guide
+function helpSub(tid,sid){
+  const t=HELP_TOPICS.find(x=>x.id===tid),s=t&&(t.subs||[]).find(x=>x.id===sid);
+  if(!s)return;
+  helpCurrent=t;helpSubCur={t:t,s:s};
+  const pv=helpEl('help-video');if(pv)pv.pause();
+  let html='<div class="help-head"><span>'+(s.emoji||'📘')+' '+helpEsc(s.title)+'</span><button class="help-x" onclick="helpCloseSub()" aria-label="Close">✕</button></div><div id="help-sub-body">';
+  if(s.intro)html+='<p class="help-intro">'+helpEsc(s.intro)+'</p>';
+  html+=helpVideoHtml('help-sub-video',s.video);
+  html+=helpStepsHtml(s.steps);
+  html+='<button class="help-btn sec" id="help-sub-replay" onclick="helpReplay(\'help-sub-video\')">🔁 Play the video again</button>';
+  html+='<div class="help-q">Did this help?</div><div class="help-row" id="help-sub-vote"><button class="help-btn sec" onclick="helpSubVote(true)">👍 Yes</button><button class="help-btn sec" onclick="helpSubVote(false)">👎 No</button></div>';
+  html+='<button class="help-btn pri" onclick="helpCloseSub()">✔ Close</button></div>';
+  helpEl('help-sub-panel').innerHTML=html;
+  helpEl('help-sub-overlay').classList.add('open');
+  helpEl('help-sub-body').scrollTop=0;
+  helpVideoWire('help-sub-video','help-sub-replay');
+}
+function helpCloseSub(){
+  const ov=helpEl('help-sub-overlay');if(!ov)return;
+  const v=helpEl('help-sub-video');if(v)v.pause();
+  ov.classList.remove('open');
+  helpSubCur=null;
+}
+function helpReplay(id){const v=helpEl(id);if(v){v.currentTime=0;const p=v.play();if(p&&p.catch)p.catch(()=>{});}}
 function helpGo(id){
   const t=HELP_TOPICS.find(x=>x.id===id);
   helpClose();
   try{t.go();}catch(e){console.error(e);}
   window.scrollTo(0,0);
 }
-function helpVote(yes){
-  const box=helpEl('help-vote');
+function helpVoteBox(boxId,yes,topicKey){
+  const box=helpEl(boxId);if(!box)return;
   if(yes){
     box.outerHTML='<div class="help-note">Glad it helped! 😊</div>';
   }else{
     box.outerHTML='<div class="help-note">Sorry about that. 😔 Please ask your manager or supervisor for help. We will try to make this video better.</div>';
-    helpLog('not_helpful',helpCurrent?helpCurrent.id:'');
+    helpLog('not_helpful',topicKey);
   }
+}
+function helpVote(yes){helpVoteBox('help-vote',yes,helpCurrent?helpCurrent.id:'');}
+function helpSubVote(yes){helpVoteBox('help-sub-vote',yes,helpSubCur?helpSubCur.t.id+'/'+helpSubCur.s.id:'');}
+function helpPick(tid,sid){
+  helpShow(tid);
+  if(sid)helpSub(tid,sid);
 }
 function helpAsk(){
   const inp=helpEl('help-input');
   const q=inp.value.trim();
   if(!q)return;
   inp.value='';
+  helpCloseSub();
   if(!helpEl('help-overlay').classList.contains('open'))helpEl('help-overlay').classList.add('open');
   if(/^(hi|hello|hey|helo|good (morning|afternoon|evening)|kumusta|musta)\b/i.test(q)&&helpNorm(q).split(' ').length<=3){return helpHome('Hello! 😊 Tap what you need help with.');}
   const r=helpMatch(q);
@@ -6586,10 +6697,15 @@ function helpAsk(){
     helpEl('help-body').innerHTML=html;helpEl('help-body').scrollTop=0;
     return;
   }
-  const close=r.filter(x=>x.score>=r[0].score*.75).slice(0,3);
-  if(close.length===1||r[0].score>=r[1]?.score*1.4){return helpShow(r[0].t.id,true);}
+  let close=r.filter(x=>x.score>=r[0].score*.75);
+  if(close.filter(x=>!x.s).length>=2)close=close.filter(x=>!x.s);
+  close=close.slice(0,3);
+  if(close.length===1||(r[1]&&r[0].score>=r[1].score*1.4)||!r[1]){return helpPick(r[0].t.id,r[0].s?r[0].s.id:null);}
   let html='<div class="help-hello">Which one do you mean?</div>';
-  close.forEach(x=>{html+='<button class="help-card" onclick="helpShow(\''+x.t.id+'\')"><span class="em">'+x.t.emoji+'</span><span>'+helpEsc(x.t.title)+'</span></button>';});
+  close.forEach(x=>{
+    const label=x.s?x.t.title+' › '+x.s.title:x.t.title;
+    html+='<button class="help-card" onclick="helpPick(\''+x.t.id+'\','+(x.s?'\''+x.s.id+'\'':'null')+')"><span class="em">'+(x.s?(x.s.emoji||x.t.emoji):x.t.emoji)+'</span><span>'+helpEsc(label)+'</span></button>';
+  });
   html+='<button class="help-btn sec" onclick="helpHome()">⬅ Show all topics</button>';
   helpEl('help-body').innerHTML=html;helpEl('help-body').scrollTop=0;
 }
@@ -6601,7 +6717,11 @@ function helpLog(kind,topic,text){
     }
   }catch(e){}
 }
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&helpEl('help-overlay').classList.contains('open'))helpClose();});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  if(helpEl('help-sub-overlay').classList.contains('open'))helpCloseSub();
+  else if(helpEl('help-overlay').classList.contains('open'))helpClose();
+});
 </script>
 <script type="module">
   import './firebase-sync.js';
