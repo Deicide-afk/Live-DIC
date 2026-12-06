@@ -7,7 +7,8 @@ import {
   serverTimestamp,
   collection,
   getDocs,
-  deleteDoc
+  deleteDoc,
+  addDoc
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 import {
   getAuth,
@@ -52,6 +53,7 @@ window.RRAUTH = (CONFIGURED && auth) ? {
   signOut: () => signOut(auth),
   onChange: (cb) => { authSubscribers.push(cb); if (lastAuthEmit) cb(...lastAuthEmit); },
   store: () => (STORE_ID ? { id: STORE_ID, name: STORE_NAME } : null),
+  currentName: () => { const u = auth.currentUser; return (u && u.email && u.email.endsWith('@' + LOGIN_DOMAIN)) ? u.email.split('@')[0] : (u && u.email) || ''; },
   displayName: (user) => (user && user.email && user.email.endsWith('@' + LOGIN_DOMAIN)) ? user.email.split('@')[0] : (user && user.email) || ''
 } : null;
 
@@ -264,7 +266,13 @@ async function saveFcpo(state) {
   if (!CONFIGURED || !db) throw new Error('Firebase not configured');
   await setDoc(sref('fcpo', 'state'), clean(state));
 }
-window.RRFB = { loadForecast, saveForecast, loadFcpo, saveFcpo, dateKey, loadDay, saveDay, flushSave, loadWeeklySchedule, saveWeeklySchedule, loadDailyChecker, saveDailyChecker, clearDailyChecker, setStatus, loadNonCash, saveNonCash, listPmf, savePmf, deletePmf, loadDiscounts, saveDiscounts, loadOss, saveOss, loadMat, saveMat, loadProductConfig, saveProductConfig };
+// Help assistant: remember questions it could not answer and videos that did not help (stores/<DIC>/helpLog)
+async function logHelp(entry) {
+  if (!CONFIGURED || !db || !STORE_ID) return;
+  try { await addDoc(scol('helpLog'), { ...clean(entry), at: serverTimestamp() }); }
+  catch (err) { console.warn('[Firebase] help log failed:', err); }
+}
+window.RRFB = { logHelp, loadForecast, saveForecast, loadFcpo, saveFcpo, dateKey, loadDay, saveDay, flushSave, loadWeeklySchedule, saveWeeklySchedule, loadDailyChecker, saveDailyChecker, clearDailyChecker, setStatus, loadNonCash, saveNonCash, listPmf, savePmf, deletePmf, loadDiscounts, saveDiscounts, loadOss, saveOss, loadMat, saveMat, loadProductConfig, saveProductConfig };
 // ── One user = one DIC ───────────────────────────────────────
 // After sign-in we read users/{uid} (only that user can read it, nobody can write it from the app).
 // It says which store the account belongs to, e.g. { storeId: "RR7024", storeName: "RR Waltermart Plaridel" }.
