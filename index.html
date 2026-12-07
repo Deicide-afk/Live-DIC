@@ -2,8 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#171e28">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
 <title>RR Dashboard</title>
 <style>
 :root {
@@ -49,10 +48,52 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:1
 .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
 .topbar h1{font-size:1rem;font-weight:700;color:var(--accent);}
 .topbar .date-display{font-size:.75rem;color:var(--muted);}
-@media(max-width:700px){
+.th-short,.cut-short{display:none;}
+@media screen and (max-width:700px){
   #user-badge .store-name{display:none;}
   .topbar{flex-wrap:wrap;row-gap:6px;column-gap:6px;padding:8px 10px;}
   .topbar .theme-toggle{padding:5px 10px;}
+  /* main tabs live at the bottom of the screen on phones */
+  body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:200;padding:0 0 env(safe-area-inset-bottom,0px);overflow:visible;border-bottom:none;border-top:1px solid var(--border);box-shadow:0 -2px 10px rgba(0,0,0,.3);}
+  .tabs .tab-btn{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 7px;font-size:.62rem;border-bottom:none;border-top:3px solid transparent;}
+  .tabs .tab-btn::before{content:attr(data-icon);font-size:1.2rem;line-height:1;}
+  .tabs .tab-btn.active{border-top-color:var(--accent);}
+  /* product tables shrink to fit the screen (no sideways scrolling); pinch to zoom if you need bigger */
+  body .dic-container{padding:4px 2px;}
+  body .dic-container.dic-fit{overflow-x:clip;}
+  .dic-container table.dic-table{min-width:0!important;width:100%;font-size:.55rem;touch-action:manipulation;}
+  .dic-container table.dic-table th{padding:3px 1px;font-size:.46rem!important;white-space:normal;min-width:0!important;line-height:1.15;}
+  .dic-container table.dic-table th.day-header{padding:3px 0!important;}
+  .dic-container table.dic-table th span{font-size:.44rem!important;}
+  .dic-container table.dic-table th .th-full,.cut-full{display:none;}
+  .dic-container table.dic-table th .th-short,.cut-short{display:inline;}
+  .dic-container table.dic-table td{padding:3px 1px;font-size:.55rem;overflow:hidden;}
+  .dic-container table.dic-table .product-name{font-size:.55rem;padding-left:3px!important;white-space:normal;word-break:break-word;line-height:1.15;}
+  .dic-container table.dic-table .count-cell{min-width:0;}
+  .dic-container table.dic-table .mtdvar-cell{min-width:0;font-size:.55rem;}
+  .dic-container table.dic-table .var-cell,.dic-container table.dic-table .cutoff{font-size:.46rem;}
+  .dic-container table.dic-table .group-row td{font-size:.6rem;}
+  /* the main DIC tables: every column gets a fixed share of the width so all 16 fit */
+  #cake-table,#bread-table,#polv-table{table-layout:fixed!important;}
+  #cake-table th:nth-child(1),#bread-table th:nth-child(1),#polv-table th:nth-child(1){width:12.5%!important;}
+  #cake-table th:nth-child(2),#bread-table th:nth-child(2),#polv-table th:nth-child(2){width:5.5%!important;}
+  #cake-table th:nth-child(n+3):nth-child(-n+5),#bread-table th:nth-child(n+3):nth-child(-n+5),#polv-table th:nth-child(n+3):nth-child(-n+5){width:5.5%!important;max-width:none!important;}
+  #cake-table th:nth-child(n+6):nth-child(-n+10),#bread-table th:nth-child(n+6):nth-child(-n+10),#polv-table th:nth-child(n+6):nth-child(-n+10){width:5.5%!important;}
+  #cake-table th:nth-child(11),#bread-table th:nth-child(11),#polv-table th:nth-child(11){width:5%!important;}
+  #cake-table th:nth-child(12),#bread-table th:nth-child(12),#polv-table th:nth-child(12){width:6.5%!important;}
+  #cake-table th:nth-child(13),#bread-table th:nth-child(13),#polv-table th:nth-child(13){width:7.5%!important;}
+  #cake-table th:nth-child(n+14),#bread-table th:nth-child(n+14),#polv-table th:nth-child(n+14){width:6%!important;}
+  #cnt-cake-table,#cnt-bread-table,#cnt-polv-table{table-layout:fixed!important;}
+  #cnt-cake-table th:nth-child(1),#cnt-bread-table th:nth-child(1),#cnt-polv-table th:nth-child(1){width:15%!important;}
+  #cnt-cake-table th:nth-child(n+2):nth-child(-n+4),#cnt-bread-table th:nth-child(n+2):nth-child(-n+4),#cnt-polv-table th:nth-child(n+2):nth-child(-n+4){width:5.5%!important;}
+  #cnt-cake-table th:nth-child(n+5):nth-child(-n+9),#cnt-bread-table th:nth-child(n+5):nth-child(-n+9),#cnt-polv-table th:nth-child(n+5):nth-child(-n+9){width:6.5%!important;}
+  #cnt-cake-table th:nth-child(10),#cnt-bread-table th:nth-child(10),#cnt-polv-table th:nth-child(10){width:8%!important;}
+  #cnt-cake-table th:nth-child(11),#cnt-bread-table th:nth-child(11),#cnt-polv-table th:nth-child(11){width:7.5%!important;}
+  #cnt-cake-table th:nth-child(12),#cnt-bread-table th:nth-child(12),#cnt-polv-table th:nth-child(12){width:7%!important;}
+  #cnt-cake-table th:nth-child(n+13),#cnt-bread-table th:nth-child(n+13),#cnt-polv-table th:nth-child(n+13){width:6.5%!important;}
+  #cake-table th:nth-child(16),#bread-table th:nth-child(16),#polv-table th:nth-child(16){width:7%!important;}
+  body #help-fab{bottom:calc(76px + env(safe-area-inset-bottom,0px));}
 }
 .tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--border);padding:0 8px;overflow-x:auto;}
 .tab-btn{padding:10px 14px;background:none;border:none;color:var(--muted);font-size:.8rem;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;}
@@ -441,149 +482,6 @@ table.nc-table.dsc-table{min-width:0}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style id="pro-theme">
-/* ===== Professional theme + responsive layer (design only; no logic changed) ===== */
-:root{
-  --bg:#10151c;--surface:#171e28;--card:#212a37;--accent:#f0525c;--accent2:#8ab8ea;
-  --text:#e8ecf2;--muted:#9aa5b5;--border:#2c3646;--green:#3fb97f;
-  --font:'IBM Plex Sans','Segoe UI',system-ui,-apple-system,sans-serif;--mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;
-  --mon:#2f6fb0;--tue:#7a5444;--wed:#e9edf2;--thu:#e8b92e;--fri:#7b4aa8;--sat:#2e8b57;--sun:#d9731f;
-  --col-adq-bg:#12301f;--col-adq-text:#7fe0a8;--col-total-bg:#1c2736;--col-total-text:#d8e2f0;
-  --col-del1-text:#8cc0f5;--col-del2-text:#6aa6ec;--col-del3-text:#b59cf5;
-  --col-group-bg:#1d3249;--col-group-text:#9cc4ee;--row-even:rgba(255,255,255,.025);
-  --topbar-h:56px;--radius:10px;--shadow:0 1px 2px rgba(0,0,0,.25),0 4px 14px rgba(0,0,0,.18);
-}
-[data-theme="light"]{
-  --bg:#f2f4f7;--surface:#ffffff;--card:#e9edf3;--accent:#b3202a;--accent2:#1d5b8f;
-  --text:#19212e;--muted:#596579;--border:#d3d9e2;--green:#12805c;
-  --col-adq-bg:#dcf2e6;--col-adq-text:#0f5c3f;--col-total-bg:#e9edf3;--col-total-text:#2c3a50;
-  --col-del1-bg:#fdf1f1;--col-del1-text:#a82a33;--col-del2-bg:#fbe3e5;--col-del2-text:#8f1f28;--col-del3-bg:#f7d0d4;--col-del3-text:#701820;
-  --col-group-bg:#e3edf7;--col-group-text:#1d4a73;--row-even:rgba(25,33,46,.028);
-  --shadow:0 1px 2px rgba(20,30,50,.08),0 4px 14px rgba(20,30,50,.07);
-}
-html{-webkit-text-size-adjust:100%}
-body{font-family:var(--font);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
-table,input,select,textarea,button{font-family:inherit}
-table{font-variant-numeric:tabular-nums}
-:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
-button{touch-action:manipulation}
-
-/* sign-in */
-#gate{background:radial-gradient(900px 500px at 50% -10%,color-mix(in srgb,var(--accent) 14%,transparent),transparent),var(--bg);padding:16px}
-.gate-box{width:100%;max-width:380px;padding:36px 32px;border-radius:16px;box-shadow:var(--shadow);text-align:left}
-.gate-box h1{font-size:1.5rem;font-weight:700;color:var(--text);letter-spacing:-.01em;margin-bottom:4px}
-.gate-box h1::before{content:"";display:block;width:34px;height:6px;border-radius:3px;background:var(--accent);margin-bottom:18px}
-.gate-box p{font-size:.92rem;margin-bottom:22px}
-.gate-box input{text-align:left;letter-spacing:normal;padding:13px 14px;font-size:16px;border-radius:10px}
-.gate-box input:focus{border-color:var(--accent2);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent2) 25%,transparent)}
-.btn-primary{padding:13px;border-radius:10px;font-size:1rem;transition:filter .15s}
-.btn-primary:hover{filter:brightness(1.08)}
-
-/* top bar */
-.topbar{height:var(--topbar-h);padding:0 20px;gap:12px;background:var(--surface);box-shadow:0 1px 0 var(--border)}
-.topbar h1{display:flex;align-items:center;gap:10px;font-size:1.05rem;font-weight:700;color:var(--text);letter-spacing:-.01em;white-space:nowrap}
-.topbar h1::before{content:"";width:8px;height:22px;border-radius:2px;background:var(--accent)}
-.topbar .date-display{font-size:.85rem;color:var(--muted);white-space:nowrap}
-#firebase-save-status{font-size:.78rem!important;color:var(--muted)!important}
-.theme-toggle{min-height:36px;padding:6px 12px;border-radius:8px;font-size:.85rem;font-weight:600;background:transparent;border:1px solid var(--border)}
-.theme-toggle:hover{background:var(--card);color:var(--text);border-color:var(--muted)}
-#user-badge{font-size:.8rem!important}
-
-/* navigation */
-.tabs{padding:0 20px;gap:4px;background:var(--surface);scrollbar-width:none}
-.tabs::-webkit-scrollbar,.sub-tabs::-webkit-scrollbar{display:none}
-.tab-btn{padding:14px 16px;font-size:.95rem;font-weight:600;border-bottom-width:3px;color:var(--muted)}
-.tab-btn:hover{color:var(--text)}
-.tab-btn.active{color:var(--text);border-bottom-color:var(--accent)}
-.sub-tabs{padding:10px 20px;gap:6px;background:var(--bg);border-bottom:1px solid var(--border)}
-.sub-btn{padding:8px 16px;font-size:.88rem;border:1px solid transparent;border-radius:999px;margin:0;color:var(--muted)}
-.sub-btn:hover{background:var(--card);color:var(--text)}
-.sub-btn.active{background:var(--card);color:var(--text);border-color:var(--border);box-shadow:inset 0 -2px 0 var(--accent)}
-.section-label{font-size:.95rem;font-weight:700;letter-spacing:0;text-transform:none;color:var(--text);padding:14px 4px 8px}
-
-/* tables */
-.dic-container{padding:12px 16px 24px;overflow:auto;max-height:calc(100vh - 170px);max-height:calc(100dvh - 170px)}
-table.dic-table{font-size:.86rem;min-width:760px;border-collapse:separate;border-spacing:0;border:1px solid var(--border);border-radius:var(--radius)}
-table.dic-table th{top:0;z-index:3;font-size:.72rem;font-weight:600;padding:9px 6px;background:var(--card);border:0;border-bottom:1px solid var(--border);border-right:1px solid var(--border)}
-table.dic-table td{padding:8px 6px;border:0;border-bottom:1px solid var(--border);border-right:1px solid color-mix(in srgb,var(--border) 55%,transparent)}
-table.dic-table tr:last-child td{border-bottom:0}
-.product-name{position:sticky;left:0;z-index:2;background-color:var(--surface);background-image:linear-gradient(var(--row-even),var(--row-even));font-weight:600;white-space:nowrap}
-table.dic-table th:first-child{position:sticky;left:0;z-index:4}
-.group-row td{font-size:.78rem;padding:7px 10px!important;font-weight:700}
-.cutoff,.day-header{font-size:.7rem}
-.count-cell{min-width:34px;font-weight:600}
-.var-cell{font-size:.8rem}
-.mtdvar-cell{font-size:.9rem}
-.dic-container,.fcpo-scroll,.nc-scroll,.daily-checker-table-scroll,.pmf-scroll,.schedule-table-scroll{scrollbar-width:thin;overscroll-behavior:contain}
-
-/* cards, forms, buttons */
-.delivery-card,.sales-card,.fcpo-codes,.pmf-item,.nc-summary{border-radius:12px;box-shadow:var(--shadow)}
-.delivery-card h3{font-size:.95rem;color:var(--text)}
-.sales-card label,.nc-month{font-size:.75rem;letter-spacing:.02em;text-transform:none;font-weight:600}
-.btn-save,.btn-save-sales,.btn-calc,.pmf-btn.primary,.sched-modal button.sched-primary{background:var(--accent);color:#fff;border-radius:10px;min-height:44px;transition:filter .15s}
-.btn-save:hover,.btn-save-sales:hover,.btn-calc:hover{filter:brightness(1.08)}
-.btn-cancel,.btn-clear-ps,.btn-extract{min-height:44px;border-radius:10px}
-.pmf-btn,.nc-vbtn,.schedule-toolbar button,.schedule-subtabs button{min-height:40px;border-radius:9px}
-.nc-vbtn.active,.schedule-subtabs button.active{background:var(--accent);border-color:var(--accent)}
-.nc-drop,.fcpo-file{border-radius:12px;padding:18px}
-.ps-info,.fcpo-hint,.nc-notes,.nc-drop-sub{font-size:.85rem}
-.fcpo-toolbar,.fcpo-status,.nc-save,.ps-meta,.ps-result-info{font-size:.82rem}
-.nc-table,table.ps-table,.request-table{font-size:.84rem}
-.nc-table th{font-size:.7rem;text-transform:none;letter-spacing:0}
-table.ps-table th,table.ps-table td,.nc-table td{padding:8px 10px}
-.sched-modal-card,.modal-box{border-radius:16px}
-.modal-overlay{align-items:center;padding:12px;backdrop-filter:blur(2px)}
-.modal-box{border-radius:16px;max-width:420px;transform:translateY(24px)}
-.key{padding:16px;font-size:1.25rem;border-radius:12px}
-.day-input-field{font-size:1.2rem;min-height:44px}
-
-/* wide screens */
-@media(min-width:1100px){
-  .dic-container,.delivery-section,.ps-section,.sales-section{max-width:1500px;margin:0 auto}
-  .sales-grid{grid-template-columns:repeat(4,1fr)}
-}
-
-/* tablet + phone */
-@media(max-width:900px){
-  .topbar{padding:0 12px}.tabs{padding:0 8px}.sub-tabs{padding:8px 12px;overflow-x:auto}
-  .dic-container{padding:8px 8px 20px}
-}
-@media(max-width:700px){
-  :root{--topbar-h:52px}
-  #app{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
-  .topbar{flex-wrap:nowrap;padding:0 12px;gap:8px;row-gap:0}
-  .topbar h1{font-size:.98rem}
-  .topbar .date-display{font-size:.74rem;margin-left:auto}
-  #firebase-save-status{display:none}
-  #user-badge{display:none}
-  .theme-toggle{min-width:40px;min-height:40px;padding:6px 10px}
-  #logout-btn{font-size:.78rem}
-  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:150;padding:0 0 env(safe-area-inset-bottom,0px);gap:0;justify-content:stretch;overflow:visible;border-top:1px solid var(--border);border-bottom:0;box-shadow:0 -4px 16px rgba(0,0,0,.18)}
-  .tab-btn{flex:1;min-width:0;padding:15px 2px 14px;font-size:.78rem;border-bottom:0;border-top:3px solid transparent;text-align:center}
-  .tab-btn.active{border-top-color:var(--accent)}
-  .sub-btn{padding:9px 14px;font-size:.86rem;flex:0 0 auto}
-  .dic-container{max-height:calc(100vh - 190px);max-height:calc(100dvh - 190px)}
-  table.dic-table{font-size:.82rem;min-width:700px}
-  .gate-box{padding:28px 22px}
-  .delivery-section,.ps-section,.sales-section,.fcpo-wrap,.schedule-wrap,.daily-checker-wrap{padding:12px}
-  .sales-grid{grid-template-columns:1fr 1fr}
-  .ps-actions{flex-direction:column}
-  .request-form{grid-template-columns:1fr 1fr}
-  .modal-overlay{align-items:flex-end;padding:0}
-  .modal-box{max-width:none;border-radius:20px 20px 0 0;transform:translateY(100%);padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
-  .fcpo-scroll{max-height:calc(100vh - 260px);max-height:calc(100dvh - 260px)}
-  .gate-box input,.modal-box input,.fcpo-toolbar input,.schedule-toolbar input,.schedule-toolbar select,.nc-month input,.pmf-search input,.request-form input,.request-form select,.request-form textarea,.daily-checker-toolbar input,.delivery-paste,.ps-paste{font-size:16px}
-  html #help-fab{bottom:calc(76px + env(safe-area-inset-bottom,0px));right:12px;padding:12px 16px}
-  .nc-wrap,.pmf-wrap{padding-bottom:110px}
-}
-@media(max-width:380px){.tab-btn{font-size:.7rem}.sales-grid{grid-template-columns:1fr}.request-form{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-@media print{.tabs,.topbar,.sub-tabs{display:none!important}#app{padding:0!important}.dic-container{max-height:none!important}}
-html #help-fab{width:62px;height:62px;padding:0;gap:0;border-radius:50%;background:var(--surface);border:2px solid var(--accent);box-shadow:var(--shadow);justify-content:center;align-items:center;transition:transform .15s}
-html #help-fab:hover{transform:scale(1.06)}html #help-fab svg{width:42px;height:42px;display:block}
-html .help-card .em{display:none}html .help-card{gap:0}
-</style>
 </head>
 <body>
 
@@ -607,19 +505,19 @@ html .help-card .em{display:none}html .help-card{gap:0}
   <div class="topbar">
     <h1>RR Dashboard</h1>
     <span class="date-display" id="today-display"></span>
-    <span id="firebase-save-status" style="font-size:.62rem;color:var(--muted);margin-left:auto;margin-right:8px;white-space:nowrap">Connecting...</span>
+    <span id="firebase-save-status" style="font-size:.62rem;color:var(--muted);margin-left:auto;margin-right:8px;white-space:nowrap">☁ Connecting...</span>
     <button class="theme-toggle" id="clear-dic-btn" onclick="clearTodayDIC()" title="Clear DIC" aria-label="Clear DIC">🧹</button>
     <button class="theme-toggle" id="theme-toggle-btn" onclick="toggleTheme()" title="Switch to light mode" aria-label="Switch to light mode">☀️</button>
     <span id="user-badge" style="font-size:.65rem;color:var(--muted);white-space:nowrap"></span>
     <button class="theme-toggle" id="logout-btn" onclick="doLogout()">Sign out</button>
   </div>
   <div class="tabs">
-    <button class="tab-btn active" id="main-btn-dic" onclick="switchMain('dic')">DIC</button>
-    <button class="tab-btn" id="main-btn-yoda" onclick="switchMain('yoda')">Yoda</button>
-    <button class="tab-btn" id="main-btn-sales" onclick="switchMain('sales')">Sales</button>
-    <button class="tab-btn" id="main-btn-fcpo" onclick="switchMain('fcpo')">FCPO</button>
-    <button class="tab-btn" id="main-btn-print" onclick="switchMain('print')">Print</button>
-    <button class="tab-btn" id="main-btn-weekly" onclick="switchMain('weekly')">Schedule</button>
+    <button class="tab-btn active" id="main-btn-dic" data-icon="📋" onclick="switchMain('dic')">DIC</button>
+    <button class="tab-btn" id="main-btn-yoda" data-icon="📦" onclick="switchMain('yoda')">Yoda</button>
+    <button class="tab-btn" id="main-btn-sales" data-icon="💰" onclick="switchMain('sales')">Sales</button>
+    <button class="tab-btn" id="main-btn-fcpo" data-icon="🚚" onclick="switchMain('fcpo')">FCPO</button>
+    <button class="tab-btn" id="main-btn-print" data-icon="🖨️" onclick="switchMain('print')">Print</button>
+    <button class="tab-btn" id="main-btn-weekly" data-icon="📅" onclick="switchMain('weekly')">Schedule</button>
   </div>
   <!-- DIC sub-tabs -->
   <div class="sub-tabs" id="sub-dic">
@@ -651,24 +549,24 @@ html .help-card .em{display:none}html .help-card{gap:0}
 
   <!-- DIC TAB -->
   <div id="tab-dic" class="tab-content active">
-    <div class="dic-container">
-      <div class="section-label">Cakes</div>
+    <div class="dic-fit dic-container">
+      <div class="section-label">🎂 Cakes</div>
       <table class="dic-table" id="cake-table"><thead id="cake-thead"></thead><tbody id="cake-tbody"></tbody></table>
-      <div class="section-label" style="margin-top:16px">Breads & PBDs</div>
+      <div class="section-label" style="margin-top:16px">🍞 Breads & PBDs</div>
       <table class="dic-table" id="bread-table"><thead id="bread-thead"></thead><tbody id="bread-tbody"></tbody></table>
-      <div class="section-label" style="margin-top:16px">Polvoron</div>
+      <div class="section-label" style="margin-top:16px">🍬 Polvoron</div>
       <table class="dic-table" id="polv-table"><thead id="polv-thead"></thead><tbody id="polv-tbody"></tbody></table>
     </div>
   </div>
 
   <!-- COUNT TAB -->
   <div id="tab-count" class="tab-content">
-    <div class="dic-container">
-      <div class="section-label">Cakes</div>
+    <div class="dic-fit dic-container">
+      <div class="section-label">🎂 Cakes</div>
       <table class="dic-table" style="table-layout:auto" id="cnt-cake-table"><thead id="cnt-cake-thead"></thead><tbody id="cnt-cake-tbody"></tbody></table>
-      <div class="section-label" style="margin-top:16px">Breads & PBDs</div>
+      <div class="section-label" style="margin-top:16px">🍞 Breads & PBDs</div>
       <table class="dic-table" style="table-layout:auto" id="cnt-bread-table"><thead id="cnt-bread-thead"></thead><tbody id="cnt-bread-tbody"></tbody></table>
-      <div class="section-label" style="margin-top:16px">Polvoron</div>
+      <div class="section-label" style="margin-top:16px">🍬 Polvoron</div>
       <table class="dic-table" style="table-layout:auto" id="cnt-polv-table"><thead id="cnt-polv-thead"></thead><tbody id="cnt-polv-tbody"></tbody></table>
     </div>
   </div>
@@ -680,7 +578,7 @@ html .help-card .em{display:none}html .help-card{gap:0}
       <p class="ps-info">Upload the Product Sales Report (.txt) exported from the POS. ADQ = Qty &divide; days in the report period &nbsp;|&nbsp; MIN = ADQ &times; 120% (best sellers 150%) &nbsp;|&nbsp; MAX = ADQ &times; 150% (best sellers 170%)<br>Calculated and saved automatically after upload.</p>
       <input type="file" id="ps-file" accept=".txt,text/plain" style="display:none" onchange="psFileChosen(this)">
       <div class="ps-actions">
-        <button class="btn-calc" onclick="document.getElementById('ps-file').click()">Upload sales report (.txt)</button>
+        <button class="btn-calc" onclick="document.getElementById('ps-file').click()">📂 Upload sales report (.txt)</button>
         <button class="btn-clear-ps" onclick="clearPS()">Clear</button>
       </div>
       <div class="ps-meta" id="ps-meta"></div>
@@ -703,7 +601,7 @@ html .help-card .em{display:none}html .help-card{gap:0}
           <h3>Delivery</h3>
           <div class="delivery-date-sub" id="del1-date"></div>
           <div class="delivery-loaded" id="del1-loaded"></div>
-          <label class="fcpo-file fcpo-file-sm"><input type="file" accept=".txt,.csv,.tsv,text/plain" multiple hidden onchange="delHandleFiles('del1',this.files);this.value=''">Upload file(s)</label>
+          <label class="fcpo-file fcpo-file-sm"><input type="file" accept=".txt,.csv,.tsv,text/plain" multiple hidden onchange="delHandleFiles('del1',this.files);this.value=''">📄 Upload file(s)</label>
           <textarea class="delivery-paste" id="paste-del1" placeholder="Paste delivery data here..."></textarea>
           <button class="btn-extract" onclick="extractDel('del1')">Extract & Fill</button>
           <div class="delivery-result" id="result-del1"></div>
@@ -713,7 +611,7 @@ html .help-card .em{display:none}html .help-card{gap:0}
           <h3>Delivery</h3>
           <div class="delivery-date-sub" id="del2-date"></div>
           <div class="delivery-loaded" id="del2-loaded"></div>
-          <label class="fcpo-file fcpo-file-sm"><input type="file" accept=".txt,.csv,.tsv,text/plain" multiple hidden onchange="delHandleFiles('del2',this.files);this.value=''">Upload file(s)</label>
+          <label class="fcpo-file fcpo-file-sm"><input type="file" accept=".txt,.csv,.tsv,text/plain" multiple hidden onchange="delHandleFiles('del2',this.files);this.value=''">📄 Upload file(s)</label>
           <textarea class="delivery-paste" id="paste-del2" placeholder="Paste delivery data here..."></textarea>
           <button class="btn-extract" onclick="extractDel('del2')">Extract & Fill</button>
           <div class="delivery-result" id="result-del2"></div>
@@ -723,7 +621,7 @@ html .help-card .em{display:none}html .help-card{gap:0}
           <h3>Forecast</h3>
           <div class="delivery-date-sub" id="del3-date"></div>
           <div class="delivery-loaded" id="del3-loaded"></div>
-          <label class="fcpo-file fcpo-file-sm"><input type="file" accept=".txt,.csv,.tsv,text/plain" multiple hidden onchange="delHandleFiles('del3',this.files);this.value=''">Upload file(s)</label>
+          <label class="fcpo-file fcpo-file-sm"><input type="file" accept=".txt,.csv,.tsv,text/plain" multiple hidden onchange="delHandleFiles('del3',this.files);this.value=''">📄 Upload file(s)</label>
           <textarea class="delivery-paste" id="paste-del3" placeholder="Paste delivery data here..."></textarea>
           <button class="btn-extract" onclick="extractDel('del3')">Extract & Fill</button>
           <div class="delivery-result" id="result-del3"></div>
@@ -895,7 +793,7 @@ html .help-card .em{display:none}html .help-card{gap:0}
       </div>
       <label class="nc-drop" id="dsc-drop" for="dsc-files">
         <input type="file" id="dsc-files" accept=".pdf,application/pdf" multiple hidden onchange="dscHandleFiles(this.files);this.value=''">
-        <div class="nc-drop-title">Upload Discount Report</div>
+        <div class="nc-drop-title">📄 Upload Discount Report</div>
         <div class="nc-drop-sub">POS “Discount Report – Group By Name” (PDF). Days inside the report’s period are updated and other days are kept, so you can re-upload as the month goes.</div>
       </label>
       <div class="nc-notes" id="dsc-notes"></div>
@@ -910,8 +808,8 @@ html .help-card .em{display:none}html .help-card{gap:0}
     <div class="pmf-wrap">
       <div class="pmf-toolbar">
         <button class="pmf-btn" onclick="pmfNew()">＋ New</button>
-        <button class="pmf-btn primary" onclick="pmfSave()">Save</button>
-        <button class="pmf-btn" onclick="pmfPrint()">Print / PDF</button>
+        <button class="pmf-btn primary" onclick="pmfSave()">💾 Save</button>
+        <button class="pmf-btn" onclick="pmfPrint()">🖨 Print / PDF</button>
         <span id="pmf-status"></span>
       </div>
       <div class="pmf-scroll"><div id="pmf-paper-host"></div></div>
@@ -930,7 +828,7 @@ html .help-card .em{display:none}html .help-card{gap:0}
       </div>
       <label class="nc-drop" id="nc-drop" for="nc-files">
         <input type="file" id="nc-files" multiple accept=".xlsx,.xls,.csv,.txt,.tsv" hidden onchange="ncHandleFiles(this.files);this.value=''">
-        <div class="nc-drop-title">Upload exports</div>
+        <div class="nc-drop-title">📥 Upload exports</div>
         <div class="nc-drop-sub">POS Non Cash Summary Report · GrabFood · Foodpanda order details (+ daily report for FPAO) · TikTok — or your whole monthly workbook. Files are recognised automatically and only the days they contain get updated.</div>
       </label>
       <div class="nc-chips" id="nc-chips"></div>
@@ -945,11 +843,11 @@ html .help-card .em{display:none}html .help-card{gap:0}
   <div id="tab-dicsold" class="tab-content">
     <div class="dic-container">
       <div style="padding:4px 4px 8px;font-size:.72rem;color:var(--muted);">Encode sold quantities here — they will be subtracted from DIC counts per day.</div>
-      <div class="section-label">Cakes</div>
+      <div class="section-label">🎂 Cakes</div>
       <table class="dic-table"><thead id="cakes-sold-thead"></thead><tbody id="cakes-sold-tbody"></tbody></table>
-      <div class="section-label" style="margin-top:16px">Breads & PBDs</div>
+      <div class="section-label" style="margin-top:16px">🍞 Breads & PBDs</div>
       <table class="dic-table"><thead id="bread-sold-thead"></thead><tbody id="bread-sold-tbody"></tbody></table>
-      <div class="section-label" style="margin-top:16px">Polvoron</div>
+      <div class="section-label" style="margin-top:16px">🍬 Polvoron</div>
       <table class="dic-table"><thead id="polv-sold-thead"></thead><tbody id="polv-sold-tbody"></tbody></table>
     </div>
   </div>
@@ -982,6 +880,7 @@ html .help-card .em{display:none}html .help-card{gap:0}
         Upload the Variance Report PDF — positive and negative values will be mapped to each product's MTD Var column in DIC. Uploading a new file replaces previous values.
       </div>
       <label for="mtdvar-file" style="display:flex;align-items:center;gap:10px;border:2px dashed var(--border);border-radius:10px;padding:16px;cursor:pointer;transition:border-color .2s;margin-bottom:12px">
+        <span style="font-size:1.6rem">📊</span>
         <div>
           <div style="font-size:.78rem;font-weight:700;color:var(--accent2)">Upload Variance Report PDF</div>
           <div style="font-size:.66rem;color:var(--muted)" id="mtdvar-fname">No file chosen</div>
@@ -1013,6 +912,7 @@ html .help-card .em{display:none}html .help-card{gap:0}
 
       <!-- Upload area -->
       <label id="ydic-drop" for="ydic-file" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:2px dashed var(--border);border-radius:12px;padding:22px 16px;cursor:pointer;transition:border-color .2s;margin-bottom:10px">
+        <span style="font-size:1.8rem">📄</span>
         <span style="font-size:.8rem;font-weight:600;color:var(--accent2)">Tap to upload Physical Count PDF</span>
         <span style="font-size:.7rem;color:var(--muted)" id="ydic-fname">No file chosen</span>
         <input type="file" id="ydic-file" accept=".pdf,.PDF,application/pdf" style="display:none" onchange="loadYDIC(this)"/>
@@ -1024,7 +924,7 @@ html .help-card .em{display:none}html .help-card{gap:0}
       <div id="ydic-result" style="display:none">
         <div style="font-size:.68rem;color:var(--muted);margin-bottom:6px" id="ydic-summary"></div>
 
-        <div class="section-label">Cakes</div>
+        <div class="section-label">🎂 Cakes</div>
         <div style="overflow-x:auto">
         <table class="dic-table" style="width:100%">
           <thead><tr style="background:var(--card)">
@@ -1037,7 +937,7 @@ html .help-card .em{display:none}html .help-card{gap:0}
           <tbody id="ydic-cake-tbody"></tbody>
         </table></div>
 
-        <div class="section-label" style="margin-top:14px">Breads & PBDs</div>
+        <div class="section-label" style="margin-top:14px">🍞 Breads & PBDs</div>
         <div style="overflow-x:auto">
         <table class="dic-table" style="width:100%">
           <thead><tr style="background:var(--card)">
@@ -1050,7 +950,7 @@ html .help-card .em{display:none}html .help-card{gap:0}
           <tbody id="ydic-bread-tbody"></tbody>
         </table></div>
 
-        <div class="section-label" style="margin-top:14px">Polvoron</div>
+        <div class="section-label" style="margin-top:14px">🍬 Polvoron</div>
         <div style="overflow-x:auto">
         <table class="dic-table" style="width:100%">
           <thead><tr style="background:var(--card)">
@@ -1074,18 +974,18 @@ html .help-card .em{display:none}html .help-card{gap:0}
       <div class="section-label" style="padding-left:0;margin-bottom:8px">Save as PNG</div>
       <p style="font-size:.78rem;color:var(--muted);margin-bottom:14px;line-height:1.6">Captures a PNG using the current theme.</p>
       <div style="display:flex;flex-direction:column;gap:14px;max-width:340px">
-        <button class="btn-screenshot" onclick="takeScreenshot('cakes')">Save Cakes + Icing (PNG)</button>
-        <button class="btn-screenshot" onclick="takeScreenshot('breads')">Save Breads + Polvoron (PNG)</button>
-        <button class="btn-screenshot" onclick="takeScreenshot('sales')">Save Sales (PNG)</button>
+        <button class="btn-screenshot" onclick="takeScreenshot('cakes')">🎂&nbsp; Save Cakes + Icing (PNG)</button>
+        <button class="btn-screenshot" onclick="takeScreenshot('breads')">🍞&nbsp; Save Breads + Polvoron (PNG)</button>
+        <button class="btn-screenshot" onclick="takeScreenshot('sales')">📊&nbsp; Save Sales (PNG)</button>
       </div>
 
       <div class="section-label" style="padding-left:0;margin-top:24px;margin-bottom:8px">Save as PDF</div>
       <p style="font-size:.78rem;color:var(--muted);margin-bottom:14px;line-height:1.6">Exports a clean PDF with a white &amp; green color scheme — great for printing or sharing.</p>
       <div style="display:flex;flex-direction:column;gap:14px;max-width:340px">
-        <button class="btn-screenshot" style="border-color:#27ae60;color:#27ae60;" onclick="savePDF('cakes')">Save Cakes + Icing (PDF)</button>
-        <button class="btn-screenshot" style="border-color:#27ae60;color:#27ae60;" onclick="savePDF('breads')">Save Breads + Polvoron (PDF)</button>
-        <button class="btn-screenshot" style="border-color:#27ae60;color:#27ae60;" onclick="savePDF('all')">Save All Tables (PDF)</button>
-        <button class="btn-screenshot" style="border-color:#27ae60;color:#27ae60;" onclick="saveSalesPDF()">Save Sales (PDF)</button>
+        <button class="btn-screenshot" style="border-color:#27ae60;color:#27ae60;" onclick="savePDF('cakes')">🎂&nbsp; Save Cakes + Icing (PDF)</button>
+        <button class="btn-screenshot" style="border-color:#27ae60;color:#27ae60;" onclick="savePDF('breads')">🍞&nbsp; Save Breads + Polvoron (PDF)</button>
+        <button class="btn-screenshot" style="border-color:#27ae60;color:#27ae60;" onclick="savePDF('all')">📄&nbsp; Save All Tables (PDF)</button>
+        <button class="btn-screenshot" style="border-color:#27ae60;color:#27ae60;" onclick="saveSalesPDF()">📊&nbsp; Save Sales (PDF)</button>
       </div>
       <div id="screenshot-status" style="margin-top:16px;font-size:.75rem;color:var(--green);min-height:20px"></div>
     </div>
@@ -1162,7 +1062,7 @@ html .help-card .em{display:none}html .help-card{gap:0}
           <button id="mat-cut-a" class="mat-cut" onclick="matSetCut('a')">25 - 9</button>
           <button id="mat-cut-b" class="mat-cut" onclick="matSetCut('b')">10 - 24</button>
           <button onclick="matAddRow()">＋ Add rows</button>
-          <button class="mat-dl" onclick="matDownload()">Download .xlsx</button>
+          <button class="mat-dl" onclick="matDownload()">⬇ Download .xlsx</button>
           <span id="mat-count" class="oss-status"></span>
           <span id="mat-status" class="oss-status"></span>
         </div>
@@ -1843,7 +1743,7 @@ function autoSaveFirebase(immediate=false){
 async function loadFirebaseData(){
   if(!window.RRFB?.loadDay) return;
   await loadProductSettings();
-  if(window.RRFB.setStatus) window.RRFB.setStatus('Loading...');
+  if(window.RRFB.setStatus) window.RRFB.setStatus('☁ Loading...');
   try{
     const data=await window.RRFB.loadDay();
     if(data){
@@ -1884,12 +1784,12 @@ async function loadFirebaseData(){
     ['cake','bread','polv'].forEach(tid=>{ const ps=tid==='cake'?CAKE_PRODUCTS:tid==='bread'?BREAD_PRODUCTS:POLV_PRODUCTS; ps.forEach(p=>{if(p.code)recalcWithPacks(tid,p.code);}); });
     updateMTD();
     refreshCountVariances();
-    if(window.RRFB.setStatus) window.RRFB.setStatus('Firebase synced');
+    if(window.RRFB.setStatus) window.RRFB.setStatus('✓ Firebase synced');
     // Migrate existing browser data only when this date had no Firebase document.
     if(!data) autoSaveFirebase(true);
   }catch(e){
     console.error('[Firebase] load failed:',e);
-    if(window.RRFB.setStatus) window.RRFB.setStatus('Firebase error',false);
+    if(window.RRFB.setStatus) window.RRFB.setStatus('⚠ Firebase error',false);
   }
 }
 
@@ -1909,7 +1809,7 @@ function showApp(user,store){
   document.getElementById('app').style.display='block';
   document.getElementById('help-fab').style.display='flex';
   const badge=document.getElementById('user-badge');
-  badge.textContent=''+(window.RRAUTH?RRAUTH.displayName(user):'');
+  badge.textContent='👤 '+(window.RRAUTH?RRAUTH.displayName(user):'');
   badge.title=store.name+' ('+store.id+')';
   const sn=document.createElement('span');sn.className='store-name';sn.textContent=' · '+store.name;badge.appendChild(sn);
   if(!appStarted){
@@ -2212,6 +2112,7 @@ function getADQ(code){
 const COLOR_OFFSETS={la:0,d4:1,d3:2,d2:3,d1:4};
 function dayColor(key){return addDays(TODAY,COLOR_OFFSETS[key]||0);}
 
+function cutHtml(c){const s=String(c==null?'':c);const m=/^(-?\d+)\s*days?$/i.exec(s.trim());return m?`<span class="cut-full">${s}</span><span class="cut-short">${m[1]}d</span>`:s;}
 function buildTable(tid,products,days,colorDays){
   const thead=document.getElementById(tid+'-thead');
   const tbody=document.getElementById(tid+'-tbody');
@@ -2222,7 +2123,7 @@ function buildTable(tid,products,days,colorDays){
     const cls=colorDays?dowClass(colorDt):'';
     th+=`<th class="day-header ${cls}">${day.label}<br><span style="font-weight:400;font-size:.56rem">${fmtShort(dt)}</span></th>`;
   });
-  th+=`<th>Variance</th><th style="background:#1a2a3a;color:#f5a623;min-width:38px;font-size:.62rem">MTD<br>Var</th><th class="th-total">TOTAL</th><th class="th-del1">Del<br><span style="font-weight:400;font-size:.55rem">${fmtShort(addDays(TODAY,1))}</span></th><th class="th-del2">Del<br><span style="font-weight:400;font-size:.55rem">${fmtShort(addDays(TODAY,2))}</span></th><th class="th-del3">Forecast<br><span style="font-weight:400;font-size:.55rem">${fmtShort(addDays(TODAY,3))}</span></th></tr>`;
+  th+=`<th><span class="th-full">Variance</span><span class="th-short">Var</span></th><th style="background:#1a2a3a;color:#f5a623;min-width:38px;font-size:.62rem">MTD<br>Var</th><th class="th-total">TOTAL</th><th class="th-del1">Del<br><span style="font-weight:400;font-size:.55rem">${fmtShort(addDays(TODAY,1))}</span></th><th class="th-del2">Del<br><span style="font-weight:400;font-size:.55rem">${fmtShort(addDays(TODAY,2))}</span></th><th class="th-del3"><span class="th-full">Forecast</span><span class="th-short">Fcast</span><br><span style="font-weight:400;font-size:.55rem">${fmtShort(addDays(TODAY,3))}</span></th></tr>`;
   thead.innerHTML=th;
   let html='';
   products.forEach(p=>{
@@ -2233,7 +2134,7 @@ function buildTable(tid,products,days,colorDays){
       const sc=safeCode(p.code);
       html+=`<tr id="row-${tid}-${sc}" style="background:rgba(245,166,35,.04)">
         <td class="product-name" style="padding-left:20px!important;font-size:.65rem;color:var(--accent2)" onclick="openPackModal('${tid}','${p.code.replace(/'/g,"\\'")}','${p.mult}','${(p.targets||[]).join(',')}','${(p.targetMult||[]).join(',')}')">&nbsp;↳ ${p.code}</td>
-        <td class="cutoff">${p.cutoff||''}</td>
+        <td class="cutoff">${cutHtml(p.cutoff)}</td>
         <td colspan="3" style="font-size:.6rem;color:var(--muted)">×${p.mult} → ${(p.targets||[]).join(', ')}</td>`;
       ['d1','d2','d3','d4','la'].forEach(key=>{
         const raw=c[key]!==undefined&&c[key]!==''?c[key]:'';
@@ -2253,7 +2154,7 @@ function buildTable(tid,products,days,colorDays){
     const sc=safeCode(p.code);
     html+=`<tr id="row-${tid}-${sc}">
       <td class="product-name" onclick="openModal('${tid}','${p.code.replace(/'/g,"\\'")}','${p.cutoff}')">${p.code}</td>
-      <td class="cutoff">${p.cutoff}</td>
+      <td class="cutoff">${cutHtml(p.cutoff)}</td>
       <td class="adq-cell" id="adq-${tid}-${sc}">${adq?adq.toFixed(1):''}</td>
       <td class="min-cell" id="min-${tid}-${sc}">${min?min.toFixed(1):''}</td>
       <td class="max-cell" id="max-${tid}-${sc}">${max?max.toFixed(1):''}</td>`;
@@ -2409,7 +2310,7 @@ function buildSoldTable(tid,products,days,colorDays){
     const sv=sold[tid][p.code];
     const sc=safeCode(p.code);
     html+=`<tr><td class="product-name" onclick="openSoldModal('${tid}','${p.code.replace(/'/g,"\\'")}','${p.cutoff}')">${p.code}</td>
-      <td class="cutoff">${p.cutoff}</td>`;
+      <td class="cutoff">${cutHtml(p.cutoff)}</td>`;
     ['d1','d2','d3','d4','la'].forEach(key=>{
       const val=sv[key]!==undefined&&sv[key]!==''?sv[key]:'';
       html+=`<td class="count-cell${val!==''&&val!==0?' has-value':''}" id="sold-cell-${tid}-${sc}-${key}" style="color:#fb923c">${val}</td>`;
@@ -2827,11 +2728,11 @@ function takeScreenshot(type){
       const imgSrc=canvas.toDataURL('image/png');
       const preview=document.createElement('div');
       preview.id='ss-preview-wrap'; preview.style.cssText='margin-top:16px;';
-      preview.innerHTML=`<p style="font-size:.72rem;color:#f5a623;margin-bottom:8px;">Long-press or download:</p>
+      preview.innerHTML=`<p style="font-size:.72rem;color:#f5a623;margin-bottom:8px;">⬇ Long-press or download:</p>
         <img src="${imgSrc}" style="width:100%;border-radius:8px;border:1px solid #2a3a5c;"/>
-        <a href="${imgSrc}" download="Sales_${fmtShort(TODAY).replace('.','')}.png" style="display:block;text-align:center;margin-top:10px;padding:10px;background:#e94560;color:#fff;border-radius:8px;text-decoration:none;font-size:.8rem;font-weight:600;">Download PNG</a>`;
+        <a href="${imgSrc}" download="Sales_${fmtShort(TODAY).replace('.','')}.png" style="display:block;text-align:center;margin-top:10px;padding:10px;background:#e94560;color:#fff;border-radius:8px;text-decoration:none;font-size:.8rem;font-weight:600;">⬇ Download PNG</a>`;
       document.getElementById('screenshot-status').after(preview);
-      status.textContent='Sales image ready';
+      status.textContent='✓ Sales image ready';
     }catch(e){ status.textContent='Error: '+e.message; console.error(e); }
     return;
   }
@@ -2843,8 +2744,8 @@ function takeScreenshot(type){
 
     // Gather data first to compute total height
     const tablesToRender=type==='cakes'
-      ? [{label:'CAKES + ICING',id:'cake-table'}]
-      : [{label:'BREADS & PBDs',id:'bread-table'},{label:'POLVORON',id:'polv-table'}];
+      ? [{label:'🎂 CAKES + ICING',id:'cake-table'}]
+      : [{label:'🍞 BREADS & PBDs',id:'bread-table'},{label:'🍬 POLVORON',id:'polv-table'}];
 
     let totalRows=0;
     const allRowData=tablesToRender.map(t=>{
@@ -2889,11 +2790,11 @@ function takeScreenshot(type){
     preview.id='ss-preview-wrap';
     preview.style.cssText='margin-top:16px;';
     preview.innerHTML=`
-      <p style="font-size:.72rem;color:${theme.groupText};margin-bottom:8px;">Long-press the image (mobile) or tap the button below:</p>
+      <p style="font-size:.72rem;color:${theme.groupText};margin-bottom:8px;">⬇ Long-press the image (mobile) or tap the button below:</p>
       <img src="${imgSrc}" style="width:100%;border-radius:8px;border:1px solid ${theme.border};" />
-      <a href="${imgSrc}" download="DIC_${type}_${fmtShort(TODAY).replace('.','')}.png" style="display:block;text-align:center;margin-top:10px;padding:10px;background:#e94560;color:#fff;border-radius:8px;text-decoration:none;font-size:.8rem;font-weight:600;">Download PNG</a>`;
+      <a href="${imgSrc}" download="DIC_${type}_${fmtShort(TODAY).replace('.','')}.png" style="display:block;text-align:center;margin-top:10px;padding:10px;background:#e94560;color:#fff;border-radius:8px;text-decoration:none;font-size:.8rem;font-weight:600;">⬇ Download PNG</a>`;
     document.getElementById('screenshot-status').after(preview);
-    status.textContent='Image ready';
+    status.textContent='✓ Image ready';
   } catch(e){
     status.textContent='Error: '+e.message;
   }
@@ -2965,9 +2866,9 @@ function delFinish(slot,matched,unmatchedN,files,extra){
   const el=document.getElementById('result-'+slot);
   let h='';
   if(matched||unmatchedN||extra.skipped){
-    h='<div>'+matched+' matched'+(unmatchedN?' · '+unmatchedN+' unmatched':'')+(extra.skipped?' · '+extra.skipped+' skipped (not DIC)':'')+(files>1?' ('+files+' files)':'')+'</div>';
-  }else h='<div>No delivery lines found</div>';
-  (extra.warn||[]).forEach(w=>{h+='<div style="color:#f5a623">'+escapeHTML(w)+'</div>';});
+    h='<div>✓ '+matched+' matched'+(unmatchedN?' · '+unmatchedN+' unmatched':'')+(extra.skipped?' · '+extra.skipped+' skipped (not DIC)':'')+(files>1?' ('+files+' files)':'')+'</div>';
+  }else h='<div>✗ No delivery lines found</div>';
+  (extra.warn||[]).forEach(w=>{h+='<div style="color:#f5a623">⚠ '+escapeHTML(w)+'</div>';});
   el.innerHTML=h;
   refreshDelSummary();renderDelUnmatched();
   if(unmatchedN){const d=document.getElementById('del-unm-det');if(d)d.open=true;}
@@ -3029,7 +2930,7 @@ function renderDelUnmatched(){
   ['del1','del2','del3'].forEach(slot=>Object.entries(delUnmatched[slot]).forEach(([name,qty])=>rows.push({slot,name,qty})));
   if(!rows.length){det.style.display='none';return;}
   det.style.display='';
-  document.getElementById('del-unm-sum').textContent=`${rows.length} unmatched name${rows.length>1?'s':''} — assign a product`;
+  document.getElementById('del-unm-sum').textContent=`⚠ ${rows.length} unmatched name${rows.length>1?'s':''} — assign a product`;
   let h='<table class="dic-table fcpo-maptable" style="min-width:420px"><thead><tr><th>Name in report</th><th>In</th><th>Qty</th><th>Product</th></tr></thead><tbody>';
   rows.forEach(r=>{
     const isCode=/^\d{18}$/.test(r.name);
@@ -3178,7 +3079,7 @@ function calcADQ(raw,fileName){
       const mae=document.getElementById(`max-${tid}-${sc}`);if(mae)mae.textContent=max?max.toFixed(1):'';
     });
   });
-  info.textContent=`${matched} products calculated and saved.`+(rep.days?'':' (No period found in the file, so 15 days was assumed.)');
+  info.textContent=`✓ ${matched} products calculated and saved.`+(rep.days?'':' (No period found in the file, so 15 days was assumed.)');
 }
 
 function clearPS(){
@@ -3249,7 +3150,7 @@ function saveSales(){
     LS.set('rr_sales',JSON.stringify(all));
     updateMTD();
     autoSaveFirebase(true);
-    document.getElementById('sales-save-note').textContent='Saved '+todayKey;
+    document.getElementById('sales-save-note').textContent='✓ Saved '+todayKey;
   }catch(e){}
 }
 
@@ -3272,7 +3173,7 @@ function updateMTD(){
   const adsTarget = left>0&&tgt>0 ? Math.round((tgt-mtd)/left) : 0;
   const adsTEl = document.getElementById('ads-target-computed');
   if(tgt>0&&left>0){
-    adsTEl.textContent = adsTarget>0 ? adsTarget.toLocaleString() : (mtd>=tgt?'Hit!':'—');
+    adsTEl.textContent = adsTarget>0 ? adsTarget.toLocaleString() : (mtd>=tgt?'✓ Hit!':'—');
     adsTEl.style.color = adsTarget<=ads ? 'var(--green)' : '#f39c12';
   } else {
     adsTEl.textContent = '—';
@@ -3289,9 +3190,9 @@ function updateMTD(){
 
   document.getElementById('mtd-pct-label').textContent = Math.round(pct*100)+'%';
   document.getElementById('mtd-chart-actual').textContent = mtd.toLocaleString();
-  document.getElementById('mtd-chart-remain').textContent = remain>0 ? remain.toLocaleString() : 'Achieved';
+  document.getElementById('mtd-chart-remain').textContent = remain>0 ? remain.toLocaleString() : '✓ Achieved';
   document.getElementById('mtd-days-left').textContent = left+' / '+total+' days';
-  document.getElementById('mtd-need-per-day').textContent = adsTarget>0 ? adsTarget.toLocaleString()+'/day' : (mtd>=tgt?'Hit!':'—');
+  document.getElementById('mtd-need-per-day').textContent = adsTarget>0 ? adsTarget.toLocaleString()+'/day' : (mtd>=tgt?'✓ Hit!':'—');
 
   // Draw donut
   const canvas = document.getElementById('mtd-pie');
@@ -3487,7 +3388,7 @@ function savePDF(type){
 
     const fname=`DIC_${type}_${fmtShort(TODAY).replace('.','')}.pdf`;
     doc.save(fname);
-    status.textContent='PDF saved: '+fname;
+    status.textContent='✓ PDF saved: '+fname;
   } catch(e){
     status.textContent='PDF Error: '+e.message;
     console.error(e);
@@ -3532,7 +3433,7 @@ function saveSalesPDF(){
       columnStyles:{0:{fontStyle:'bold',cellWidth:50},1:{halign:'right'}},
     });
     doc.save(`Sales_${fmtShort(TODAY).replace('.','')}.pdf`);
-    status.textContent='Sales PDF saved';
+    status.textContent='✓ Sales PDF saved';
   }catch(e){ status.textContent='PDF Error: '+e.message; console.error(e); }
 }
 // ── COUNT TAB ─────────────────────────────────────────────────
@@ -3550,7 +3451,7 @@ function buildCountTable(tid, products, days, colorDays){
     const cls = colorDays ? dowClass(dayColor(day.key)) : '';
     th += `<th class="day-header ${cls}">${day.label}<br><span style="font-weight:400;font-size:.56rem">${fmtShort(dt)}</span></th>`;
   });
-  th += `<th style="background:#1a3a5c;color:#93c5fd;min-width:36px">Yesterday</th><th>Variance</th><th class="th-total">TOTAL</th>`;
+  th += `<th style="background:#1a3a5c;color:#93c5fd;min-width:36px"><span class="th-full">Yesterday</span><span class="th-short">Yest</span></th><th><span class="th-full">Variance</span><span class="th-short">Var</span></th><th class="th-total">TOTAL</th>`;
   th += `<th class="th-del1">Del<br><span style="font-weight:400;font-size:.55rem">${fmtShort(addDays(TODAY,1))}</span></th>`;
   th += `<th class="th-del2">Del<br><span style="font-weight:400;font-size:.55rem">${fmtShort(addDays(TODAY,2))}</span></th></tr>`;
   thead.innerHTML = th;
@@ -3771,7 +3672,7 @@ async function loadMTDVar(input){
     document.getElementById('mtdvar-unmatched').innerHTML = unmatched.length
       ? '<b>No DIC mapping:</b><br>'+unmatched.map(u=>`${u.name.substring(0,45)} (${u.qty})`).join('<br>') : '';
     document.getElementById('mtdvar-result').style.display = 'block';
-    document.getElementById('mtdvar-status').textContent = `Loaded — ${matched.length} products updated in DIC`;
+    document.getElementById('mtdvar-status').textContent = `✓ Loaded — ${matched.length} products updated in DIC`;
     autoSaveFirebase(true);
 
   } catch(e){
@@ -3912,7 +3813,7 @@ async function loadYDIC(input){
     document.getElementById('ydic-unmatched').innerHTML=unmatched.length
       ?'<b>No DIC mapping:</b><br>'+unmatched.map(u=>`${u.name.substring(0,45)} (${u.qty})`).join('<br>'):'';
     document.getElementById('ydic-result').style.display='block';
-    document.getElementById('ydic-status').textContent=`PDF parsed — ${matched.length} matched`;
+    document.getElementById('ydic-status').textContent=`✓ PDF parsed — ${matched.length} matched`;
     renderYDICTable();
     refreshCountVariances();
     console.log('[YDIC] ydicData after PDF parse:', Object.keys(ydicData).length, 'products', ydicData);
@@ -4100,9 +4001,9 @@ function saveWeeklyPNG(){
   const box=document.getElementById('weekly-save-preview');
   try{
     const src=weeklyCanvas().toDataURL('image/png');
-    box.innerHTML=`<p style="font-size:.72rem;color:var(--muted);margin:14px 0 8px">Long-press the image (mobile) or tap the button below:</p>
+    box.innerHTML=`<p style="font-size:.72rem;color:var(--muted);margin:14px 0 8px">⬇ Long-press the image (mobile) or tap the button below:</p>
       <img src="${src}" style="width:100%;max-width:1100px;border-radius:8px;border:1px solid var(--border);background:#fff">
-      <a href="${src}" download="Weekly_Schedule_${weeklyFileStamp()}.png" style="display:block;max-width:1100px;text-align:center;margin-top:10px;padding:10px;background:#e94560;color:#fff;border-radius:8px;text-decoration:none;font-weight:700">Download PNG</a>`;
+      <a href="${src}" download="Weekly_Schedule_${weeklyFileStamp()}.png" style="display:block;max-width:1100px;text-align:center;margin-top:10px;padding:10px;background:#e94560;color:#fff;border-radius:8px;text-decoration:none;font-weight:700">⬇ Download PNG</a>`;
     box.scrollIntoView({behavior:'smooth',block:'nearest'});
   }catch(e){box.innerHTML='<p style="color:#e94560">Error: '+escSched(e.message)+'</p>';}
 }
@@ -4402,7 +4303,7 @@ async function ncLoad(month){
       var remote=await window.RRFB.loadNonCash(month);
       if(month!==ncMonth)return;
       if(remote&&remote.days&&(remote.updatedMs||0)>=(ncState.updatedMs||0)){
-        ncState=Object.assign(ncNewState(month),remote);ncRender();ncStatus('Loaded from Firebase');
+        ncState=Object.assign(ncNewState(month),remote);ncRender();ncStatus('☁ Loaded from Firebase');
       }else ncStatus(loc?'Loaded':'');
     }catch(e){console.warn('[NonCash] cloud load failed',e);ncStatus('Cloud unavailable – showing data saved on this device',false);}
   }
@@ -4424,7 +4325,7 @@ async function ncFlush(){
   var m=ncMonth,st=ncState;
   try{LS.set(NC_LS+m,JSON.stringify(st));}catch(e){}
   if(window.RRFB&&window.RRFB.saveNonCash){
-    try{await window.RRFB.saveNonCash(m,st);if(m===ncMonth)ncStatus('Saved to Firebase');}
+    try{await window.RRFB.saveNonCash(m,st);if(m===ncMonth)ncStatus('✓ Saved to Firebase');}
     catch(e){console.warn('[NonCash] cloud save failed',e);if(m===ncMonth)ncStatus('Saved on this device only – publish the updated firestore.rules to sync',false);}
   }else ncStatus('Saved on this device');
 }
@@ -4459,7 +4360,7 @@ async function ncReadFile(f){
 }
 async function ncIngest(kind,rows,fname,notes){
   var counts=ncMonthCounts(kind,rows),keys=Object.keys(counts);
-  if(!keys.length){notes.push(''+fname+': no dated rows found');return;}
+  if(!keys.length){notes.push('⚠ '+fname+': no dated rows found');return;}
   if(!counts[ncMonth]){
     var best=keys.sort(function(a,b){return counts[b]-counts[a];})[0];
     ncFlush();await ncLoad(best);
@@ -4470,7 +4371,7 @@ async function ncIngest(kind,rows,fname,notes){
   ncApply(ncState,res,ncMonth);
   ncState.src[kind]={name:fname,maxDay:res.maxDay,rows:res.used,ms:Date.now()};
   var skipped=res.total-res.used;
-  notes.push(''+NC_KINDS[kind]+': '+res.used+' rows · days 1–'+res.maxDay+(skipped>0?' ('+skipped+' rows from other months ignored)':''));
+  notes.push('✓ '+NC_KINDS[kind]+': '+res.used+' rows · days 1–'+res.maxDay+(skipped>0?' ('+skipped+' rows from other months ignored)':''));
 }
 async function ncHandleFiles(list){
   var files=Array.prototype.slice.call(list||[]),notes=[];
@@ -4485,8 +4386,8 @@ async function ncHandleFiles(list){
         var kind=ncDetect(sheets[j].rows);if(!kind)continue;
         found++;await ncIngest(kind,sheets[j].rows,sheets.length>1?f.name+' › '+sheets[j].name:f.name,notes);
       }
-      if(!found)notes.push(''+f.name+': no POS / GrabFood / Foodpanda (order details or daily report) / TikTok table recognised');
-    }catch(e){console.error(e);notes.push(''+f.name+': '+e.message);}
+      if(!found)notes.push('⚠ '+f.name+': no POS / GrabFood / Foodpanda (order details or daily report) / TikTok table recognised');
+    }catch(e){console.error(e);notes.push('⚠ '+f.name+': '+e.message);}
   }
   ncPersist();ncRender();ncShowNotes(notes);
 }
@@ -4538,7 +4439,7 @@ function ncRender(){
   // source chips
   document.getElementById('nc-chips').innerHTML=Object.keys(NC_KINDS).map(function(k){
     var s=ncState.src&&ncState.src[k];
-    return '<span class="nc-chip'+(s?' on':'')+'" title="'+ncEsc(s?s.name:'Not loaded for this month')+'">'+(s?'':'○ ')+NC_KINDS[k]+(s?' · to '+NC_MON[+ncMonth.slice(5)-1]+' '+s.maxDay:'')+'</span>';
+    return '<span class="nc-chip'+(s?' on':'')+'" title="'+ncEsc(s?s.name:'Not loaded for this month')+'">'+(s?'✓ ':'○ ')+NC_KINDS[k]+(s?' · to '+NC_MON[+ncMonth.slice(5)-1]+' '+s.maxDay:'')+'</span>';
   }).join('');
   // view switcher
   var views=[['tenders','Tenders'],['grab','GrabFood'],['gao','GAO'],['panda','Foodpanda'],['fpao','FPAO'],['tt','TikTok']];
@@ -4789,11 +4690,11 @@ async function pmfSave(){
   m[copy.id]=Object.assign({},copy,{_u:1});pmfStoreSaved(m);
   pmfDirty=false;pmfSaveDraft();pmfRenderList();
   if(window.RRFB&&window.RRFB.savePmf){
-    pmfStatus('Saving…');
+    pmfStatus('☁ Saving…');
     try{
       await window.RRFB.savePmf(copy.id,copy);
       const m2=pmfLoadSaved();if(m2[copy.id]){delete m2[copy.id]._u;pmfStoreSaved(m2);}
-      pmfRenderList();pmfStatus('Saved to Firebase');
+      pmfRenderList();pmfStatus('✓ Saved to Firebase');
     }catch(e){console.warn('[PMF] cloud save failed',e);pmfStatus('Saved on this device only – publish the updated firestore.rules to sync',false);}
   }else pmfStatus('Saved on this device');
 }
@@ -5014,7 +4915,7 @@ async function dscLoad(month){
       var remote=await window.RRFB.loadDiscounts(month);
       if(month!==dscMonth)return;
       if(remote&&remote.names&&(remote.updatedMs||0)>=(dscState.updatedMs||0)){
-        dscState=Object.assign(dscNewState(month),remote);dscRender();dscStatus('Loaded from Firebase');
+        dscState=Object.assign(dscNewState(month),remote);dscRender();dscStatus('☁ Loaded from Firebase');
       }else dscStatus(loc?'Loaded':'');
     }catch(e){console.warn('[Discounts] cloud load failed',e);dscStatus('Cloud unavailable – showing data saved on this device',false);}
   }
@@ -5031,7 +4932,7 @@ async function dscFlush(){
   var m=dscMonth,st=dscState;
   try{LS.set(DSC_LS+m,JSON.stringify(st));}catch(e){}
   if(window.RRFB&&window.RRFB.saveDiscounts){
-    try{await window.RRFB.saveDiscounts(m,st);if(m===dscMonth)dscStatus('Saved to Firebase');}
+    try{await window.RRFB.saveDiscounts(m,st);if(m===dscMonth)dscStatus('✓ Saved to Firebase');}
     catch(e){console.warn('[Discounts] cloud save failed',e);if(m===dscMonth)dscStatus('Saved on this device only – publish the updated firestore.rules to sync',false);}
   }else dscStatus('Saved on this device');
 }
@@ -5061,7 +4962,7 @@ async function dscHandleFiles(list){
     var f=files[i];
     try{
       var parsed=dscParseLines(dscBuildLines(await dscReadPdf(f)));
-      if(!parsed.rows.length){notes.push(''+f.name+': no discount rows recognised – is this the “Discount Report – Group By Name”?');continue;}
+      if(!parsed.rows.length){notes.push('⚠ '+f.name+': no discount rows recognised – is this the “Discount Report – Group By Name”?');continue;}
       var counts=dscMonthCounts(parsed.rows),keys=Object.keys(counts);
       if(!counts[dscMonth]){
         var best=keys.sort(function(a,b){return counts[b]-counts[a];})[0];
@@ -5070,10 +4971,10 @@ async function dscHandleFiles(list){
       dscApply(dscState,parsed,dscMonth,f.name);
       var other=parsed.rows.filter(function(r){return r.d.slice(0,7)!==dscMonth;}).length;
       var bad=dscState.rep.filter(function(r){return !r.ok;});
-      notes.push(''+f.name+': '+parsed.rows.length+' receipts · '+parsed.order.length+' discount types · '+dscShort(dscState.src.from)+' – '+dscShort(dscState.src.to)+(other?' ('+other+' receipts from other months ignored)':''));
-      notes.push(bad.length?''+bad.length+' total'+(bad.length>1?'s don’t':' doesn’t')+' match the report’s own sub-totals – check '+bad.map(function(b){return b.n;}).join(', ')
-                           :'All '+dscState.rep.length+' totals match the report’s own sub-totals');
-    }catch(e){console.error(e);notes.push(''+f.name+': '+e.message);}
+      notes.push('✓ '+f.name+': '+parsed.rows.length+' receipts · '+parsed.order.length+' discount types · '+dscShort(dscState.src.from)+' – '+dscShort(dscState.src.to)+(other?' ('+other+' receipts from other months ignored)':''));
+      notes.push(bad.length?'⚠ '+bad.length+' total'+(bad.length>1?'s don’t':' doesn’t')+' match the report’s own sub-totals – check '+bad.map(function(b){return b.n;}).join(', ')
+                           :'✓ All '+dscState.rep.length+' totals match the report’s own sub-totals');
+    }catch(e){console.error(e);notes.push('⚠ '+f.name+': '+e.message);}
   }
   dscPersist();dscRender();dscNotes(notes);
 }
@@ -5098,13 +4999,13 @@ function dscRender(){
   var bad=st.rep.filter(function(r){return !r.ok;});
   sum.innerHTML='<div class="nc-summary"><b>'+dscEsc(dscMonthLabel(dscMonth))+'</b> · '+tCnt+' receipts · total discounts <b>₱'+dscFmt(tAmt)+'</b>'+
     (st.src?' · last report '+dscShort(st.src.from)+' – '+dscShort(st.src.to)+' <span class="nc-dim">('+dscEsc(st.src.file)+')</span>':'')+'</div>'+
-    (bad.length?'<div class="dsc-warn">'+bad.map(function(b){return dscEsc(b.n);}).join(', ')+' did not match the report’s own sub-total, so the PDF may not have been read correctly. Please compare those rows with the report.</div>':'');
+    (bad.length?'<div class="dsc-warn">⚠ '+bad.map(function(b){return dscEsc(b.n);}).join(', ')+' did not match the report’s own sub-total, so the PDF may not have been read correctly. Please compare those rows with the report.</div>':'');
   var h='<div class="nc-scroll"><table class="nc-table dsc-table"><thead><tr><th class="nc-date">Discount</th><th>Receipts</th><th>Amount</th><th>Share</th><th>Report check</th></tr></thead><tbody>';
   rows.forEach(function(r,i){
     var open=!!dscOpenNames[r.x.n],share=tAmt?r.t.amt/tAmt*100:0,c=null;
     st.rep.forEach(function(q){if(q.n===r.x.n)c=q;});
     var chk=!c?'<span class="nc-dim">—</span>':c.ok?'<span class="nc-ok" title="Matches the report sub-total ('+dscFmt(c.rep)+')">✓</span>'
-      :'<span class="nc-neg" title="Report sub-total '+dscFmt(c.rep)+' but '+dscFmt(c.calc)+' was read">'+dscFmt(c.rep)+'</span>';
+      :'<span class="nc-neg" title="Report sub-total '+dscFmt(c.rep)+' but '+dscFmt(c.calc)+' was read">⚠ '+dscFmt(c.rep)+'</span>';
     h+='<tr class="dsc-row'+(open?' open':'')+'" onclick="dscToggle('+i+')"><td class="nc-date"><span class="dsc-caret">'+(open?'▾':'▸')+'</span>'+dscEsc(r.x.n)+'</td>'+
        '<td>'+r.t.cnt+'</td><td><b>'+dscFmt(r.t.amt)+'</b></td><td>'+share.toFixed(1)+'%</td><td>'+chk+'</td></tr>';
     if(open){
@@ -5115,7 +5016,7 @@ function dscRender(){
     }
   });
   h+='<tr class="nc-total"><td class="nc-date">Total</td><td>'+tCnt+'</td><td>'+dscFmt(tAmt)+'</td><td>100%</td><td></td></tr></tbody></table></div>'+
-     '<div class="nc-notes">Click a discount name to see the amount per day. means what was read from the last uploaded report matches that report’s own sub-total.</div>';
+     '<div class="nc-notes">Click a discount name to see the amount per day. ✓ means what was read from the last uploaded report matches that report’s own sub-total.</div>';
   host.innerHTML=h;
 }
 
@@ -5277,7 +5178,7 @@ async function ossLoad(){
     try{
       var remote=await window.RRFB.loadOss(id);
       if(id!==ossMonth+'-'+ossCut)return;
-      if(remote&&remote.rows&&(remote.updatedMs||0)>=(ossState.updatedMs||0)){ossState=ossNormalize(remote,month,cut);ossRender();ossStatus('Loaded from Firebase');}
+      if(remote&&remote.rows&&(remote.updatedMs||0)>=(ossState.updatedMs||0)){ossState=ossNormalize(remote,month,cut);ossRender();ossStatus('☁ Loaded from Firebase');}
       else ossStatus(loc?'Loaded':'');
     }catch(e){console.warn('[OSS] cloud load failed',e);ossStatus('Cloud unavailable – showing data saved on this device',false);}
   }
@@ -5295,7 +5196,7 @@ async function ossFlush(){
   var st=ossState,id=st.id;
   try{LS.set(OSS_LS+id,JSON.stringify(st));}catch(e){}
   if(window.RRFB&&window.RRFB.saveOss){
-    try{await window.RRFB.saveOss(id,st);if(id===ossMonth+'-'+ossCut)ossStatus('Saved to Firebase');}
+    try{await window.RRFB.saveOss(id,st);if(id===ossMonth+'-'+ossCut)ossStatus('✓ Saved to Firebase');}
     catch(e){console.warn('[OSS] cloud save failed',e);if(id===ossMonth+'-'+ossCut)ossStatus('Saved on this device only – publish the updated firestore.rules to sync',false);}
   }else ossStatus('Saved on this device');
 }
@@ -5581,7 +5482,7 @@ async function matLoad(){
     try{
       var remote=await window.RRFB.loadMat(id);
       if(id!==matMonth+'-'+matCut)return;
-      if(remote&&remote.rows&&(remote.updatedMs||0)>=(matState.updatedMs||0)){matState=matNormalize(remote,month,cut);matSeedRoster(matState);matRender();matStatus('Loaded from Firebase');}
+      if(remote&&remote.rows&&(remote.updatedMs||0)>=(matState.updatedMs||0)){matState=matNormalize(remote,month,cut);matSeedRoster(matState);matRender();matStatus('☁ Loaded from Firebase');}
       else matStatus(loc?'Loaded':'');
     }catch(e){console.warn('[MAT] cloud load failed',e);matStatus('Cloud unavailable – showing data saved on this device',false);}
   }
@@ -5599,7 +5500,7 @@ async function matFlush(){
   var st=matState,id=st.id;
   try{LS.set(MAT_LS+id,JSON.stringify(st));}catch(e){}
   if(window.RRFB&&window.RRFB.saveMat){
-    try{await window.RRFB.saveMat(id,st);if(id===matMonth+'-'+matCut)matStatus('Saved to Firebase');}
+    try{await window.RRFB.saveMat(id,st);if(id===matMonth+'-'+matCut)matStatus('✓ Saved to Firebase');}
     catch(e){console.warn('[MAT] cloud save failed',e);if(id===matMonth+'-'+matCut)matStatus('Saved on this device only – publish the updated firestore.rules to sync',false);}
   }else matStatus('Saved on this device');
 }
@@ -5662,7 +5563,7 @@ async function matDownload(){
     var blob=await matBuildXlsx(rows,matPeriod().text),url=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=url;a.download=matFileName();document.body.appendChild(a);a.click();
     setTimeout(function(){URL.revokeObjectURL(url);a.remove();},4000);
-    matStatus('Downloaded '+matFileName());
+    matStatus('✓ Downloaded '+matFileName());
   }catch(e){console.error(e);matStatus('Could not build the Excel file: '+e.message,false);}
 }
 window.addEventListener('rr-firebase-ready',function(){if(matBooted&&!matSaveTimer)matReady=matLoad();});
@@ -5787,7 +5688,7 @@ function schedShiftRender(){
     h+='<tr><td><input type="text" maxlength="24" value="'+escSched(r.name)+'" placeholder="e.g. Early" oninput="schedShiftSet('+i+',\'name\',this.value)"></td>'+
        '<td><input type="time" value="'+escSched(r.start)+'" oninput="schedShiftSet('+i+',\'start\',this.value)"></td>'+
        '<td><input type="time" value="'+escSched(r.end)+'" oninput="schedShiftSet('+i+',\'end\',this.value)"></td>'+
-       '<td><button class="sched-danger" onclick="schedShiftDel('+i+')" aria-label="Delete shift">Delete</button></td></tr>';
+       '<td><button class="sched-danger" onclick="schedShiftDel('+i+')" aria-label="Delete shift">🗑</button></td></tr>';
   });
   h+='</tbody></table></div><div style="margin:10px 0"><button onclick="schedShiftAdd()">＋ Add shift</button></div>'+
      '<div class="sched-modal-actions"><button onclick="schedShiftReset()" class="sched-danger">Reset to default</button><span style="flex:1"></span>'+
@@ -5990,7 +5891,7 @@ async function fcpoSetCode(code,product){
 }
 function fcpoSections(){
   const secs=[];
-  [['Cakes',CAKE_PRODUCTS],['Breads & PBDs',BREAD_PRODUCTS],['Polvoron',POLV_PRODUCTS]].forEach(([label,arr])=>{
+  [['🎂 Cakes',CAKE_PRODUCTS],['🍞 Breads & PBDs',BREAD_PRODUCTS],['🍬 Polvoron',POLV_PRODUCTS]].forEach(([label,arr])=>{
     const rows=[];
     arr.forEach(p=>{
       if(p.group){rows.push({group:p.group});return;}
@@ -6000,7 +5901,7 @@ function fcpoSections(){
     const clean=rows.filter((r,i)=>!r.group||(rows[i+1]&&!rows[i+1].group));
     secs.push({label,rows:clean});
   });
-  secs.push({label:'DRY',rows:fcpoDryList().map(c=>({code:c}))});
+  secs.push({label:'📦 DRY',rows:fcpoDryList().map(c=>({code:c}))});
   return secs;
 }
 function fcpoAllProducts(){const out=[];fcpoSections().forEach(s=>s.rows.forEach(r=>{if(r.code)out.push(r.code);}));return out;}
@@ -6052,12 +5953,12 @@ function fcpoShowResult(type,res){
   const n=res.added+res.updated;
   let head='';
   if(n){
-    head=''+n+' order'+(n>1?'s':'')+' · '+res.matched+' matched'+(res.unmatchedCodes.size?' · '+res.unmatchedCodes.size+' unmatched':'');
+    head='✓ '+n+' order'+(n>1?'s':'')+' · '+res.matched+' matched'+(res.unmatchedCodes.size?' · '+res.unmatchedCodes.size+' unmatched':'');
     if(res.updated)head+=' ('+res.updated+' replaced)';
   }
   let html=head?'<div>'+escapeHTML(head)+'</div>':'';
-  res.warn.forEach(w=>{html+='<div style="color:#f5a623">'+escapeHTML(w)+'</div>';});
-  res.errors.forEach(w=>{html+='<div style="color:#f87171">'+escapeHTML(w)+'</div>';});
+  res.warn.forEach(w=>{html+='<div style="color:#f5a623">⚠ '+escapeHTML(w)+'</div>';});
+  res.errors.forEach(w=>{html+='<div style="color:#f87171">✗ '+escapeHTML(w)+'</div>';});
   el.innerHTML=html;fcpoLastRes[type]=html;
   if(res.unmatchedCodes.size){fcpoCodesOpen=true;}
 }
@@ -6127,10 +6028,10 @@ async function fcpoPdfText(file){
 }
 function fcpoShowLearn(res,err){
   const el=document.getElementById('fcpo-learn-res');if(!el)return;
-  if(err){el.innerHTML='<span style="color:#f87171">'+escapeHTML(err)+'</span>';return;}
-  let h='<div style="color:var(--green)">'+res.total+' code/name pair'+(res.total===1?'':'s')+' read · '+res.learned+' newly mapped'+(res.kept?' · '+res.kept+' kept (already mapped differently)':'')+'</div>';
+  if(err){el.innerHTML='<span style="color:#f87171">✗ '+escapeHTML(err)+'</span>';return;}
+  let h='<div style="color:var(--green)">✓ '+res.total+' code/name pair'+(res.total===1?'':'s')+' read · '+res.learned+' newly mapped'+(res.kept?' · '+res.kept+' kept (already mapped differently)':'')+'</div>';
   if(res.unmatched.length)h+='<div style="color:#f5a623">No DEL_MAP match for '+res.unmatched.length+' (shown by name in the table below): '+res.unmatched.slice(0,12).map(escapeHTML).join(' | ')+(res.unmatched.length>12?' …':'')+'</div>';
-  if(!res.total)h='<span style="color:#f87171">No “item code + name” lines found in that report.</span>';
+  if(!res.total)h='<span style="color:#f87171">✗ No “item code + name” lines found in that report.</span>';
   el.innerHTML=h;
 }
 async function fcpoLearnFiles(files){
@@ -6204,7 +6105,7 @@ function fcpoRenderIncoming(){
   if(dy&&+dy.value!==+fcpoState.days)dy.value=fcpoState.days;
   const notes=[];
   const unCount=Object.keys(agg.unmapped).length;
-  if(unCount)notes.push(''+unCount+' item code'+(unCount>1?'s have':' has')+' no product yet, so '+(unCount>1?'they are':'it is')+' not shown here. Assign '+(unCount>1?'them':'it')+' in FCPO › Delivery.');
+  if(unCount)notes.push('⚠ '+unCount+' item code'+(unCount>1?'s have':' has')+' no product yet, so '+(unCount>1?'they are':'it is')+' not shown here. Assign '+(unCount>1?'them':'it')+' in FCPO › Delivery.');
   if(agg.outside.length){
     notes.push('ℹ '+agg.outside.length+' order'+(agg.outside.length>1?'s are':' is')+' outside the date range shown: '+agg.outside.sort((a,b)=>a.date<b.date?-1:1).map(o=>(o.poid||o.no)+' ('+fmtShort(fcpoIsoToDate(o.date))+')').join(', ')+'.');
   }
@@ -6251,7 +6152,7 @@ function fcpoRenderDelivery(){
   FCPO_TYPES.forEach(t=>{
     const orders=Object.values(fcpoState.orders).filter(o=>o.type===t).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.no<b.no?-1:1));
     html+='<div class="delivery-card"><h3>'+t+'</h3><div class="delivery-date-sub">'+escapeHTML(fcpoCardSub(orders))+'</div>'
-      +'<label class="fcpo-file fcpo-file-sm"><input type="file" accept=".txt,text/plain" multiple hidden onchange="fcpoHandleFiles(\''+t+'\',this.files);this.value=\'\'">Upload '+t+' .txt file(s)</label>'
+      +'<label class="fcpo-file fcpo-file-sm"><input type="file" accept=".txt,text/plain" multiple hidden onchange="fcpoHandleFiles(\''+t+'\',this.files);this.value=\'\'">📄 Upload '+t+' .txt file(s)</label>'
       +'<textarea class="delivery-paste" id="fcpo-paste-'+t+'" placeholder="Paste '+t+' order data here..."></textarea>'
       +'<button class="btn-extract" onclick="fcpoExtractPaste(\''+t+'\')">Extract & Fill</button>'
       +'<div class="delivery-result" id="fcpo-res-'+t+'"></div>';
@@ -6271,7 +6172,7 @@ function fcpoRenderDelivery(){
   // Item codes (collapsed)
   const codes=Object.keys(agg.unmapped).sort(),nUn=codes.length;
   html+='<details class="fcpo-codes" id="fcpo-codes-det"'+(fcpoCodesOpen?' open':'')+' ontoggle="fcpoCodesOpen=this.open">'
-    +'<summary'+(nUn?' class="warn"':'')+'>'+(nUn?''+nUn+' item code'+(nUn>1?'s':'')+' need a product':'All item codes matched')+' · manage item codes</summary>';
+    +'<summary'+(nUn?' class="warn"':'')+'>'+(nUn?'⚠ '+nUn+' item code'+(nUn>1?'s':'')+' need a product':'✓ All item codes matched')+' · manage item codes</summary>';
   if(nUn){
     html+='<div class="fcpo-hint">The order files only contain item codes. Pick the product for each code once — it is remembered for every order, now and later.</div>'
       +'<div style="overflow-x:auto"><table class="dic-table fcpo-maptable" style="min-width:420px"><thead><tr><th>Item code</th><th>Name in report</th><th>In</th><th>Total qty</th><th>Product</th></tr></thead><tbody>';
@@ -6284,7 +6185,7 @@ function fcpoRenderDelivery(){
   }
   html+='<div class="fcpo-sub">Learn item codes from a report</div>'
     +'<div class="fcpo-hint">Upload or paste a report that lists the item code (10 or 18 digits) next to the delivery name. Names are matched with the Delivery mapping names (DEL_MAP and Manage Products).</div>'
-    +'<label class="fcpo-file fcpo-file-sm" style="max-width:300px"><input type="file" accept=".pdf,.txt,.csv,text/plain,application/pdf" multiple hidden onchange="fcpoLearnFiles(this.files);this.value=\'\'">Upload report (PDF / text)</label>'
+    +'<label class="fcpo-file fcpo-file-sm" style="max-width:300px"><input type="file" accept=".pdf,.txt,.csv,text/plain,application/pdf" multiple hidden onchange="fcpoLearnFiles(this.files);this.value=\'\'">📄 Upload report (PDF / text)</label>'
     +'<textarea class="delivery-paste" id="fcpo-learn" style="height:80px" placeholder="…or paste lines like: 1000001472 [tab] Pastry,ensai,imprvd,pc [tab] PC [tab] BAK [tab] 180"></textarea>'
     +'<button class="btn-extract" style="max-width:220px" onclick="fcpoLearnPaste()">Learn codes</button><div class="delivery-result" id="fcpo-learn-res"></div>'
     +'<div class="fcpo-sub">Bulk map</div>'
@@ -6318,20 +6219,20 @@ function fcpoChanged(){
   fcpoState.updatedMs=Date.now();
   fcpoRender();
   try{LS.set(FCPO_LS,JSON.stringify(fcpoState));}catch(e){}
-  fcpoStatus('Saving…');
+  fcpoStatus('☁ Saving…');
   clearTimeout(fcpoSaveTimer);
   fcpoSaveTimer=setTimeout(fcpoFlush,500);
 }
 async function fcpoFlush(){
   if(!window.RRFB?.saveFcpo){fcpoStatus('Saved on this device only — Firebase not ready',false);return;}
-  if(fcpoRemoteFailed){fcpoStatus('Kept on this device only — could not read the cloud copy first, so it was not overwritten',false);return;}
-  try{await window.RRFB.saveFcpo(fcpoState);fcpoStatus('Saved to Firebase');}
-  catch(e){console.error('[FCPO] save failed:',e);fcpoStatus('Cloud save failed — kept on this device. Check Firestore rules.',false);}
+  if(fcpoRemoteFailed){fcpoStatus('⚠ Kept on this device only — could not read the cloud copy first, so it was not overwritten',false);return;}
+  try{await window.RRFB.saveFcpo(fcpoState);fcpoStatus('✓ Saved to Firebase');}
+  catch(e){console.error('[FCPO] save failed:',e);fcpoStatus('⚠ Cloud save failed — kept on this device. Check Firestore rules.',false);}
 }
 async function fcpoLoad(){
   let local=null;try{local=JSON.parse(LS.get(FCPO_LS)||'null');}catch(e){}
   let remote=null;fcpoRemoteFailed=false;
-  if(window.RRFB?.loadFcpo){try{remote=await window.RRFB.loadFcpo();}catch(e){fcpoRemoteFailed=true;console.error('[FCPO] load failed:',e);fcpoStatus('Could not load from Firebase — showing this device’s copy',false);}}
+  if(window.RRFB?.loadFcpo){try{remote=await window.RRFB.loadFcpo();}catch(e){fcpoRemoteFailed=true;console.error('[FCPO] load failed:',e);fcpoStatus('⚠ Could not load from Firebase — showing this device’s copy',false);}}
   const pick=(remote&&(!local||(remote.updatedMs||0)>=(local.updatedMs||0)))?remote:local;
   if(pick){
     fcpoState={orders:pick.orders||{},codeMap:Object.assign({},FCPO_SEED_MAP,pick.codeMap||{}),codeNames:pick.codeNames||{},start:pick.start||'2026-12-01',days:pick.days||36,rangeVer:3,updatedMs:pick.updatedMs||0};
@@ -6340,7 +6241,7 @@ async function fcpoLoad(){
     Object.values(fcpoState.orders).forEach(o=>{o.items=Array.isArray(o.items)?o.items:[];});
   }
   fcpoLoaded=true;fcpoRender();
-  if(remote)fcpoStatus('Loaded from Firebase');
+  if(remote)fcpoStatus('☁ Loaded from Firebase');
   // changes made on this device before Firebase was ready are newer than the cloud copy: push them up
   if(pick&&pick===local&&window.RRFB?.saveFcpo&&!fcpoRemoteFailed&&(!remote||(local.updatedMs||0)>(remote.updatedMs||0)))fcpoFlush();
 }
@@ -6486,20 +6387,20 @@ function fcSaveSoon(rerender){
   fcState.updatedMs=Date.now();
   if(rerender)fcRender();
   try{LS.set(FC_LS,JSON.stringify(fcState));}catch(e){}
-  fcStatus('Saving…');
+  fcStatus('☁ Saving…');
   clearTimeout(fcSaveTimer);
   fcSaveTimer=setTimeout(fcFlush,600);
 }
 async function fcFlush(){
   if(!window.RRFB?.saveForecast){fcStatus('Saved on this device only — Firebase not ready',false);return;}
-  if(fcRemoteFailed){fcStatus('Kept on this device only — could not read the cloud copy first, so it was not overwritten',false);return;}
-  try{await window.RRFB.saveForecast(fcState);fcStatus('Saved to Firebase');}
-  catch(e){console.error('[Forecast] save failed:',e);fcStatus('Cloud save failed — kept on this device. Check Firestore rules.',false);}
+  if(fcRemoteFailed){fcStatus('⚠ Kept on this device only — could not read the cloud copy first, so it was not overwritten',false);return;}
+  try{await window.RRFB.saveForecast(fcState);fcStatus('✓ Saved to Firebase');}
+  catch(e){console.error('[Forecast] save failed:',e);fcStatus('⚠ Cloud save failed — kept on this device. Check Firestore rules.',false);}
 }
 async function fcLoad(){
   let local=null;try{local=JSON.parse(LS.get(FC_LS)||'null');}catch(e){}
   let remote=null;fcRemoteFailed=false;
-  if(window.RRFB?.loadForecast){try{remote=await window.RRFB.loadForecast();}catch(e){fcRemoteFailed=true;console.error('[Forecast] load failed:',e);fcStatus('Could not load from Firebase — showing this device’s copy',false);}}
+  if(window.RRFB?.loadForecast){try{remote=await window.RRFB.loadForecast();}catch(e){fcRemoteFailed=true;console.error('[Forecast] load failed:',e);fcStatus('⚠ Could not load from Firebase — showing this device’s copy',false);}}
   const pick=(remote&&(!local||(remote.updatedMs||0)>=(local.updatedMs||0)))?remote:local;
   if(pick&&Array.isArray(pick.rows)&&pick.rows.length){fcState={rows:pick.rows,orders:pick.orders||{},updatedMs:pick.updatedMs||0};}
   else{fcState={rows:fcSeedRows(),orders:{},updatedMs:0};fcSeeded=true;}
@@ -6507,7 +6408,7 @@ async function fcLoad(){
   const cut=fcpoDateToIso(addDays(TODAY,-14));
   Object.keys(fcState.orders).forEach(k=>{if(k<cut)delete fcState.orders[k];});
   fcLoaded=true;fcRender();
-  if(remote)fcStatus('Loaded from Firebase');
+  if(remote)fcStatus('☁ Loaded from Firebase');
   if(pick&&pick===local&&window.RRFB?.saveForecast&&!fcRemoteFailed&&(!remote||(local.updatedMs||0)>(remote.updatedMs||0)))fcFlush();
 }
 function fcEnsureLoaded(){if(!fcLoadP)fcLoadP=fcLoad();return fcLoadP;}
@@ -6522,7 +6423,7 @@ window.addEventListener('rr-firebase-ready',function(){if(fcLoaded)fcLoad();});
 </script>
 <!-- ═══════════════ HELP ASSISTANT (video guides) ═══════════════ -->
 <style>
-#help-fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:900;display:none;align-items:center;gap:8px;padding:14px 20px;border-radius:999px;background:var(--accent);color:#fff;border:none;font-size:1.05rem;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;font-family:inherit}
+#help-fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:400;display:none;align-items:center;justify-content:center;width:56px;height:56px;padding:0;border-radius:50%;background:var(--accent);color:#fff;border:2px solid rgba(255,255,255,.85);font-size:1.7rem;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer;font-family:inherit}
 #help-overlay,#help-sub-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1300;display:none}
 #help-sub-overlay{z-index:1400;background:rgba(0,0,0,.7)}
 #help-overlay.open,#help-sub-overlay.open{display:flex;align-items:flex-end;justify-content:center}
@@ -6558,10 +6459,10 @@ window.addEventListener('rr-firebase-ready',function(){if(fcLoaded)fcLoad();});
 @media print{#help-fab,#help-overlay,#help-sub-overlay{display:none!important}}
 </style>
 
-<button id="help-fab" onclick="helpOpen()" aria-label="Help" title="Help"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect x="13" y="3" width="38" height="21" rx="10.5" style="fill:var(--accent)"/><path d="M27 23.5 L32 30 L37 23.5Z" style="fill:var(--accent)"/><circle cx="23.5" cy="13.5" r="2.4" fill="#fff"/><circle cx="32" cy="13.5" r="2.4" fill="#fff"/><circle cx="40.5" cy="13.5" r="2.4" fill="#fff"/><line x1="19" y1="34" x2="19" y2="38" stroke-width="2.4" stroke-linecap="round" style="stroke:var(--accent2)"/><circle cx="19" cy="33" r="2.4" style="fill:var(--accent2)"/><rect x="6" y="38" width="26" height="22" rx="8" style="fill:var(--accent2)"/><path d="M12 48q3-3.5 6 0M20 48q3-3.5 6 0M15.5 53q3.5 3.5 7 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="11" cy="52" r="2.2" fill="#ffb3bd" opacity=".75"/><circle cx="27" cy="52" r="2.2" fill="#ffb3bd" opacity=".75"/><circle cx="47" cy="48" r="13" fill="#fbd9bd"/><path d="M34 46C34 36 42 33 48 34C55 35 60 40 60 46C54 45 48 42 45 38C43 42 38 45 34 46Z" fill="#4a3b4f"/><path d="M40.5 49q2.8-3.2 5.6 0M48 49q2.8-3.2 5.6 0M43.5 54q3.5 3.5 7 0" fill="none" stroke="#4a3b4f" stroke-width="2.2" stroke-linecap="round"/><circle cx="38.5" cy="53.5" r="2.2" fill="#ffb3bd" opacity=".8"/><circle cx="55.5" cy="53.5" r="2.2" fill="#ffb3bd" opacity=".8"/></svg></button>
+<button id="help-fab" onclick="helpOpen()" aria-label="Help" title="Help">❓</button>
 <div id="help-overlay" onclick="if(event.target===this)helpClose()">
   <div id="help-panel" role="dialog" aria-label="Help">
-    <div class="help-head"><span>How can I help?</span><button class="help-x" onclick="helpClose()" aria-label="Close">✕</button></div>
+    <div class="help-head"><span>❓ How can I help?</span><button class="help-x" onclick="helpClose()" aria-label="Close">✕</button></div>
     <div id="help-body"></div>
     <div class="help-foot">
       <input id="help-input" type="text" placeholder="Type your question…" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key==='Enter')helpAsk()">
@@ -6587,76 +6488,76 @@ window.addEventListener('rr-firebase-ready',function(){if(fcLoaded)fcLoad();});
 //  subLabel (optional) the small heading above the sub buttons
 const HELP_VIDEO_DIR='videos/';
 const HELP_TOPICS=[
-  {id:'dic',emoji:'',title:'DIC',video:'dic.mp4',
+  {id:'dic',emoji:'🎂',title:'How to fill in the DIC',video:'dic.mp4',
    words:'dic count counts counting daily encode enter input type fill stock stocks inventory cake cakes bread breads polvoron pbd quantity bilang numero numbers day la save',
    steps:['Tap the DIC tab at the top.','Choose Cakes, Breads or Polvoron.','Tap the product you want to count.','Type the number for each day, then tap Save.'],
    go:()=>{switchMain('dic');}},
-  {id:'prodsold',emoji:'',title:'Product Sold',video:'product-sold.mp4',
+  {id:'prodsold',emoji:'📈',title:'How to upload Product Sold',video:'product-sold.mp4',
    words:'product sold sales report upload txt adq min max benta ulat pos file sold',
    steps:['Tap DIC, then tap Product Sold.','Tap “Upload sales report (.txt)”.','Pick the sales report file from your phone.','Wait for the green check mark. It saves by itself.'],
    go:()=>{switchMain('dic');switchTab('prodsold');}},
-  {id:'mtdvar',emoji:'',title:'MTD Var',video:'mtd-var.mp4',
+  {id:'mtdvar',emoji:'📊',title:'How to upload MTD Var',video:'mtd-var.mp4',
    words:'mtd var variance report pdf upload physical month difference',
    steps:['Tap DIC, then tap MTD Var.','Tap “Upload Variance Report PDF”.','Choose the PDF from your phone.','The numbers appear beside each product.'],
    go:()=>{switchMain('dic');switchTab('mtdvar');}},
-  {id:'products',emoji:'',title:'Manage Products',video:'manage-products.mp4',
+  {id:'products',emoji:'🧁',title:'How to use Manage Products',video:'manage-products.mp4',
    words:'manage products product add new remove delete mapping map names name category settings',
    steps:['Tap DIC, then tap Manage Products.','Type the product name and choose its Category.','Fill in its names and code using the buttons below (ADQ, Delivery, FCPO).','Tap “＋ Add Product”. To change an existing product, tap “Save Mapping for Existing Product”.'],
    go:()=>{switchMain('dic');switchTab('products');},
    subLabel:'Where do I find these?',
    subs:[
-    {id:'adq',emoji:'',title:'ADQ Mapping Name',video:'adq-mapping-name.mp4',
+    {id:'adq',emoji:'1️⃣',title:'ADQ Mapping Name',video:'adq-mapping-name.mp4',
      words:'adq mapping name sales report product name copy',
      intro:'This is the product name exactly as it is printed in the Product Sales Report (.txt).',
      steps:['Open the Product Sales Report (.txt) that you upload in Product Sold.','Find the product’s line and copy its name, for example BUTTER MAMON PACK 5S.','In Manage Products, paste it in the box “ADQ / sales report mapping name”.','More than one name? Put a | between them. Then tap “＋ Add Product” or “Save Mapping for Existing Product”.']},
-    {id:'delmap',emoji:'',title:'Delivery Mapping Name',video:'delivery-mapping-name.mp4',
+    {id:'delmap',emoji:'2️⃣',title:'Delivery Mapping Name',video:'delivery-mapping-name.mp4',
      words:'delivery mapping name words copy',
      intro:'These are the words that appear on that product’s line in the delivery data.',
      steps:['Open the delivery file (the one you load in Yoda › Delivery).','Find the product’s line and note the words on it, for example: pastry, butter mamon, 5s.','In Manage Products, type them in the box “Delivery mapping name”.','Tap “＋ Add Product” or “Save Mapping for Existing Product”.']},
-    {id:'fcpocode',emoji:'',title:'FCPO Item Code',video:'fcpo-item-code.mp4',
+    {id:'fcpocode',emoji:'3️⃣',title:'FCPO Item Code',video:'fcpo-item-code.mp4',
      words:'fcpo item code number sku',
      intro:'This is the number that identifies the product in the FCPO orders, for example 3000001046.',
      steps:['Open the FCPO order file (DRY, BAK or CHI).','Find the product and copy the item code number beside it.','In Manage Products, paste it in the box “FCPO item code (optional)”.','Tap “＋ Add Product” or “Save Mapping for Existing Product”.']}
    ]},
-  {id:'noncash',emoji:'',title:'Non Cash',video:'non-cash.mp4',
+  {id:'noncash',emoji:'💳',title:'How to do Non Cash',video:'non-cash.mp4',
    words:'non cash noncash export exports workbook online app',
    steps:['Tap Sales, then tap Non Cash.','Check the Month at the top.','Tap “Upload exports”.','Choose the files (Tenders, Grab, Foodpanda, TikTok). The app knows which is which.'],
    go:()=>{switchMain('sales');switchTab('noncash');},
    subLabel:'Need help getting a file?',
    subs:[
-    {id:'tenders',emoji:'',title:'Tenders',video:'non-cash-tenders.mp4',
+    {id:'tenders',emoji:'🧾',title:'Tenders',video:'non-cash-tenders.mp4',
      words:'tenders tender pos summary report',
      intro:'The Tenders tab uses the POS Non Cash Summary Report.',
      steps:['Open the POS and go to the Non Cash Summary Report.','Choose the dates you need (the days of the month).','Save or export the report as a file (.xlsx, .csv or .txt) on your phone.','In the app: Sales › Non Cash › “Upload exports”, then pick the file.']},
-    {id:'grab',emoji:'',title:'Grab',video:'non-cash-grab.mp4',
+    {id:'grab',emoji:'🟢',title:'Grab',video:'non-cash-grab.mp4',
      words:'grab grabfood gao advance orders',
      intro:'The Grab tabs use the export from the GrabFood portal.',
      steps:['Open the GrabFood portal and sign in.','Find the orders export and choose the dates you need.','Download the file to your phone.','In the app: Sales › Non Cash › “Upload exports”, then pick the file.']},
-    {id:'foodpanda',emoji:'',title:'Foodpanda',video:'non-cash-foodpanda.mp4',
+    {id:'foodpanda',emoji:'🐼',title:'Foodpanda',video:'non-cash-foodpanda.mp4',
      words:'foodpanda food panda fpanda fpao order details daily report',
      intro:'Foodpanda needs two files: the order details, and the daily report (Date / Orders / Cancelled / Sales) for FPAO.',
      steps:['Open the Foodpanda portal and sign in.','Download the order details for the dates you need.','Download the daily report too (this one is for FPAO).','In the app: Sales › Non Cash › “Upload exports”, then pick both files.']},
-    {id:'tiktok',emoji:'',title:'TikTok',video:'non-cash-tiktok.mp4',
+    {id:'tiktok',emoji:'🎵',title:'TikTok',video:'non-cash-tiktok.mp4',
      words:'tiktok tik tok shop orders delivered',
      intro:'TikTok uses the orders export from the TikTok portal. Only DELIVERED orders are counted.',
      steps:['Open the TikTok portal and sign in.','Find the orders export and choose the dates you need.','Download the file to your phone.','In the app: Sales › Non Cash › “Upload exports”, then pick the file.']}
    ]},
-  {id:'discounts',emoji:'',title:'Discounts',video:'discounts.mp4',
+  {id:'discounts',emoji:'🏷️',title:'How to do Discounts',video:'discounts.mp4',
    words:'discount discounts senior pwd promo report pdf upload print save form',
    steps:['Tap Sales, then tap Discounts.','Check the Month at the top.','Tap “Upload Discount Report” and choose the PDF.','Tap Save. Tap Print / PDF if you need a copy.'],
    go:()=>{switchMain('sales');switchTab('discounts');}},
-  {id:'delivery',emoji:'',title:'Delivery',video:'delivery.mp4',
+  {id:'delivery',emoji:'📦',title:'How to do Delivery',video:'delivery.mp4',
    words:'delivery deliver delivered received padala yoda tab fill extract paste load',
    steps:['Tap Yoda, then tap Delivery.','There are three boxes. Find the one you need.','Tap “Upload file(s)” and choose the file. Or paste the data in the box and tap “Extract & Fill”.','Check the numbers that were filled in.'],
    go:()=>{switchMain('yoda');switchTab('delivery');},
    subLabel:'Need help getting the file?',
    subs:[
-    {id:'yoda',emoji:'',title:'Yoda',video:'delivery-yoda.mp4',
+    {id:'yoda',emoji:'📄',title:'Yoda',video:'delivery-yoda.mp4',
      words:'yoda file get download export txt',
      intro:'The Delivery boxes read a .txt, .csv or .tsv file from Yoda.',
      steps:['Open Yoda and sign in.','Find the delivery you need and choose the date.','Save or export it as a file (.txt) on your phone. You can also copy the data.','In the app: Yoda › Delivery, tap “Upload file(s)” (or paste the data), then tap “Extract & Fill”.']}
    ]},
-  {id:'fcpodelivery',emoji:'',title:'FCPO Delivery',video:'fcpo-delivery.mp4',
+  {id:'fcpodelivery',emoji:'🚚',title:'How to fill in FCPO Delivery',video:'fcpo-delivery.mp4',
    words:'fcpo deliver orders order incoming dry bak chi extract fill paste truck dineliver padala',
    steps:['Tap FCPO, then tap Delivery.','Find the card you need: DRY, BAK or CHI.','Tap “Upload .txt file(s)” and choose the file. Or paste the order text in the box and tap “Extract & Fill”.','Check the orders listed under “Loaded orders”.'],
    go:()=>{switchMain('fcpo');switchTab('fcpodelivery');}}
@@ -6736,10 +6637,10 @@ function helpClose(){
 function helpHome(greeting){
   helpCurrent=null;
   const here=helpCurrentTab();
-  let html='<div class="help-hello">'+(greeting||'Hello! Tap what you need help with.')+'</div>';
+  let html='<div class="help-hello">'+(greeting||'Hello! 👋 Tap what you need help with.')+'</div>';
   const order=HELP_TOPICS.slice().sort((a,b)=>(b.id===here)-(a.id===here));
   order.forEach(t=>{
-    html+='<button class="help-card'+(t.id===here?' here':'')+'" onclick="helpShow(\''+t.id+'\')"><span class="em">'+t.emoji+'</span><span>'+(t.id===here?'<span class="help-here">For this page</span>':'')+helpEsc(t.title)+'</span></button>';
+    html+='<button class="help-card'+(t.id===here?' here':'')+'" onclick="helpShow(\''+t.id+'\')"><span class="em">'+t.emoji+'</span><span>'+(t.id===here?'<span class="help-here">📍 HELP FOR THIS PAGE</span>':'')+helpEsc(t.title)+'</span></button>';
   });
   helpEl('help-body').innerHTML=html;
   helpEl('help-body').scrollTop=0;
@@ -6751,7 +6652,7 @@ function helpVideoHtml(id,file){
 function helpVideoWire(id,replayId){
   const v=helpEl(id);if(!v)return;
   v.addEventListener('error',()=>{
-    helpEl(id+'-media').innerHTML='<div class="help-novideo">The video for this is coming soon.<br>Please follow the steps below.</div>';
+    helpEl(id+'-media').innerHTML='<div class="help-novideo">🎬 The video for this is coming soon.<br>Please follow the steps below.</div>';
     const r=helpEl(replayId);if(r)r.style.display='none';
   });
   const p=v.play();if(p&&p.catch)p.catch(()=>{});
@@ -6763,16 +6664,16 @@ function helpShow(id){
   let html='<div class="help-hello">'+t.emoji+' '+helpEsc(t.title)+'</div>';
   html+=helpVideoHtml('help-video',t.video);
   html+=helpStepsHtml(t.steps);
-  html+='<button class="help-btn pri" onclick="helpGo(\''+t.id+'\')">Take me there</button>';
+  html+='<button class="help-btn pri" onclick="helpGo(\''+t.id+'\')">👉 Take me there</button>';
   if(t.subs&&t.subs.length){
     html+='<div class="help-sublabel">'+helpEsc(t.subLabel||'Need help getting the file?')+'</div>';
     t.subs.forEach(s=>{
-      html+='<button class="help-card help-sub" onclick="helpSub(\''+t.id+'\',\''+s.id+'\')"><span class="em">'+(s.emoji||'')+'</span><span>'+helpEsc(s.title)+'</span><span class="arrow">›</span></button>';
+      html+='<button class="help-card help-sub" onclick="helpSub(\''+t.id+'\',\''+s.id+'\')"><span class="em">'+(s.emoji||'📘')+'</span><span>'+helpEsc(s.title)+'</span><span class="arrow">›</span></button>';
     });
   }
-  html+='<button class="help-btn sec" id="help-replay" onclick="helpReplay(\'help-video\')">Play the video again</button>';
-  html+='<div class="help-q">Did this help?</div><div class="help-row" id="help-vote"><button class="help-btn sec" onclick="helpVote(true)">Yes</button><button class="help-btn sec" onclick="helpVote(false)">No</button></div>';
-  html+='<button class="help-btn sec" onclick="helpHome()">Back to all topics</button>';
+  html+='<button class="help-btn sec" id="help-replay" onclick="helpReplay(\'help-video\')">🔁 Play the video again</button>';
+  html+='<div class="help-q">Did this help?</div><div class="help-row" id="help-vote"><button class="help-btn sec" onclick="helpVote(true)">👍 Yes</button><button class="help-btn sec" onclick="helpVote(false)">👎 No</button></div>';
+  html+='<button class="help-btn sec" onclick="helpHome()">⬅ Back to all topics</button>';
   helpEl('help-body').innerHTML=html;
   helpEl('help-body').scrollTop=0;
   helpVideoWire('help-video','help-replay');
@@ -6783,12 +6684,12 @@ function helpSub(tid,sid){
   if(!s)return;
   helpCurrent=t;helpSubCur={t:t,s:s};
   const pv=helpEl('help-video');if(pv)pv.pause();
-  let html='<div class="help-head"><span>'+(s.emoji||'')+' '+helpEsc(s.title)+'</span><button class="help-x" onclick="helpCloseSub()" aria-label="Close">✕</button></div><div id="help-sub-body">';
+  let html='<div class="help-head"><span>'+(s.emoji||'📘')+' '+helpEsc(s.title)+'</span><button class="help-x" onclick="helpCloseSub()" aria-label="Close">✕</button></div><div id="help-sub-body">';
   if(s.intro)html+='<p class="help-intro">'+helpEsc(s.intro)+'</p>';
   html+=helpVideoHtml('help-sub-video',s.video);
   html+=helpStepsHtml(s.steps);
-  html+='<button class="help-btn sec" id="help-sub-replay" onclick="helpReplay(\'help-sub-video\')">Play the video again</button>';
-  html+='<div class="help-q">Did this help?</div><div class="help-row" id="help-sub-vote"><button class="help-btn sec" onclick="helpSubVote(true)">Yes</button><button class="help-btn sec" onclick="helpSubVote(false)">No</button></div>';
+  html+='<button class="help-btn sec" id="help-sub-replay" onclick="helpReplay(\'help-sub-video\')">🔁 Play the video again</button>';
+  html+='<div class="help-q">Did this help?</div><div class="help-row" id="help-sub-vote"><button class="help-btn sec" onclick="helpSubVote(true)">👍 Yes</button><button class="help-btn sec" onclick="helpSubVote(false)">👎 No</button></div>';
   html+='<button class="help-btn pri" onclick="helpCloseSub()">✔ Close</button></div>';
   helpEl('help-sub-panel').innerHTML=html;
   helpEl('help-sub-overlay').classList.add('open');
@@ -6811,9 +6712,9 @@ function helpGo(id){
 function helpVoteBox(boxId,yes,topicKey){
   const box=helpEl(boxId);if(!box)return;
   if(yes){
-    box.outerHTML='<div class="help-note">Glad it helped! </div>';
+    box.outerHTML='<div class="help-note">Glad it helped! 😊</div>';
   }else{
-    box.outerHTML='<div class="help-note">Sorry about that. Please ask your manager or supervisor for help. We will try to make this video better.</div>';
+    box.outerHTML='<div class="help-note">Sorry about that. 😔 Please ask your manager or supervisor for help. We will try to make this video better.</div>';
     helpLog('not_helpful',topicKey);
   }
 }
@@ -6830,11 +6731,11 @@ function helpAsk(){
   inp.value='';
   helpCloseSub();
   if(!helpEl('help-overlay').classList.contains('open'))helpEl('help-overlay').classList.add('open');
-  if(/^(hi|hello|hey|helo|good (morning|afternoon|evening)|kumusta|musta)\b/i.test(q)&&helpNorm(q).split(' ').length<=3){return helpHome('Hello! Tap what you need help with.');}
+  if(/^(hi|hello|hey|helo|good (morning|afternoon|evening)|kumusta|musta)\b/i.test(q)&&helpNorm(q).split(' ').length<=3){return helpHome('Hello! 😊 Tap what you need help with.');}
   const r=helpMatch(q);
   if(!r.length){
     helpLog('unanswered','',q);
-    let html='<div class="help-note">Sorry, I don’t have a guide for that yet. <br>Please tap one of these, or ask your manager.</div>';
+    let html='<div class="help-note">Sorry, I don’t have a guide for that yet. 🙏<br>Please tap one of these, or ask your manager.</div>';
     HELP_TOPICS.forEach(t=>{html+='<button class="help-card" onclick="helpShow(\''+t.id+'\')"><span class="em">'+t.emoji+'</span><span>'+helpEsc(t.title)+'</span></button>';});
     helpEl('help-body').innerHTML=html;helpEl('help-body').scrollTop=0;
     return;
@@ -6848,7 +6749,7 @@ function helpAsk(){
     const label=x.s?x.t.title+' › '+x.s.title:x.t.title;
     html+='<button class="help-card" onclick="helpPick(\''+x.t.id+'\','+(x.s?'\''+x.s.id+'\'':'null')+')"><span class="em">'+(x.s?(x.s.emoji||x.t.emoji):x.t.emoji)+'</span><span>'+helpEsc(label)+'</span></button>';
   });
-  html+='<button class="help-btn sec" onclick="helpHome()">Show all topics</button>';
+  html+='<button class="help-btn sec" onclick="helpHome()">⬅ Show all topics</button>';
   helpEl('help-body').innerHTML=html;helpEl('help-body').scrollTop=0;
 }
 // Saved to Firebase (stores/<your DIC>/helpLog) so you can see what people ask and which videos didn't help.
