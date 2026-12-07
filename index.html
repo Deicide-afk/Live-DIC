@@ -58,6 +58,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:1
   .tabs{position:fixed;left:0;right:0;bottom:0;z-index:200;padding:0 0 env(safe-area-inset-bottom,0px);overflow:visible;border-bottom:none;border-top:1px solid var(--border);box-shadow:0 -2px 10px rgba(0,0,0,.3);}
   .tabs .tab-btn{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 7px;font-size:.62rem;border-bottom:none;border-top:3px solid transparent;}
   .tabs .tab-btn::before{content:attr(data-icon);font-size:1.2rem;line-height:1;}
+  .tabs .tab-btn::before{display:none;} .tabs .tab-btn{font-size:.72rem;gap:0;padding-top:9px;padding-bottom:9px;}
   .tabs .tab-btn.active{border-top-color:var(--accent);}
   /* product tables shrink to fit the screen (no sideways scrolling); pinch to zoom if you need bigger */
   body .dic-container{padding:4px 2px;}
@@ -523,8 +524,8 @@ table.nc-table.dsc-table{min-width:0}
   <div class="sub-tabs" id="sub-dic">
     <button class="sub-btn active" id="sub-btn-dic" onclick="switchTab('dic')">DIC</button>
     <button class="sub-btn" id="sub-btn-count" onclick="switchTab('count')">Count</button>
-    <button class="sub-btn" id="sub-btn-prodsold" onclick="switchTab('prodsold')">Product Sold</button>
-    <button class="sub-btn" id="sub-btn-products" onclick="switchTab('products')">Manage Products</button>
+    <button class="sub-btn" id="sub-btn-prodsold" onclick="switchTab('prodsold')">ADQ</button>
+    <button class="sub-btn" id="sub-btn-products" onclick="switchTab('products')">Add/Remove Product</button>
     <button class="sub-btn" id="sub-btn-mtdvar" onclick="switchTab('mtdvar')">MTD Var</button>
     <button class="sub-btn" id="sub-btn-ydic" onclick="switchTab('ydic')">Onhand</button>
   </div>
@@ -544,7 +545,7 @@ table.nc-table.dsc-table{min-width:0}
     <button class="sub-btn active" id="sub-btn-sales" onclick="switchTab('sales')">Sales</button>
     <button class="sub-btn" id="sub-btn-dailychecker" onclick="switchTab('dailychecker')">Daily Checker</button>
     <button class="sub-btn" id="sub-btn-noncash" onclick="switchTab('noncash')">Non Cash</button>
-    <button class="sub-btn" id="sub-btn-discounts" onclick="switchTab('discounts')">Discounts</button>
+    <button class="sub-btn" id="sub-btn-discounts" onclick="switchTab('discounts')">Discount</button>
   </div>
 
   <!-- DIC TAB -->
@@ -574,7 +575,7 @@ table.nc-table.dsc-table{min-width:0}
   <!-- PRODUCT SOLD TAB -->
   <div id="tab-prodsold" class="tab-content">
     <div class="ps-section">
-      <div class="section-label" style="padding-left:0">Product Sold</div>
+      <div class="section-label" style="padding-left:0">ADQ</div>
       <p class="ps-info">Upload the Product Sales Report (.txt) exported from the POS. ADQ = Qty &divide; days in the report period &nbsp;|&nbsp; MIN = ADQ &times; 120% (best sellers 150%) &nbsp;|&nbsp; MAX = ADQ &times; 150% (best sellers 170%)<br>Calculated and saved automatically after upload.</p>
       <input type="file" id="ps-file" accept=".txt,text/plain" style="display:none" onchange="psFileChosen(this)">
       <div class="ps-actions">
@@ -4115,8 +4116,9 @@ function ncParsePOS(rows,month){
     if(x.t==='DEBIT CREDIT'){day.dc[0]+=x.amt;day.dc[1]++;}
     else if(x.t==='QR PH'){day.qr[0]+=x.amt;day.qr[1]++;}
     var oi=otherN.indexOf(x.t);if(oi>=0)day.ot[oi]+=x.amt;
-    // Grab (back-server): any row whose reference has BI#GF
-    if(x.rk.indexOf('BI#GF')>=0){
+    // GrabFood (back-server): existing BI#GF references, plus missed-GF B267 rows
+    // whose reference is exactly BI# + 3 digits, optionally ending in F or T.
+    if(x.rk.indexOf('BI#GF')>=0 || (x.code==='B267' && /^BI#\d{3}[FT]?$/.test(x.rk))){
       day.g[0]+=x.amt;
       var gk=x.d+'|'+x.rk,g=gG[gk]||(gG[gk]={d:x.d,pos:0,neg:0});
       if(x.amt>0)g.pos++;else if(x.amt<0)g.neg++;
@@ -4520,7 +4522,7 @@ function ncRenderAgg(key){
   h+='<div class="nc-summary">'+(missing.length?'Upload '+missing.join(' and ')+' to compare.':
     '<b>'+cfg.label+'</b> · '+(bad?'<b class="nc-neg">'+bad+' day'+(bad>1?'s':'')+' with a discrepancy</b> · net ₱'+ncFmt(ncR2(tot.ds),true)+' · '+ncFmt(tot.dt,true)+' TC':'<b class="nc-ok">No discrepancies</b> for the days loaded'))+'</div>';
   if(cfg.note)h+='<div class="nc-notes" style="margin:-4px 0 8px">'+cfg.note+'</div>';
-  h+='<div class="nc-scroll"><table class="nc-table"><thead><tr><th class="nc-date">Date</th><th>Portal sales</th><th>Portal TC</th>'+(fp?'<th>Payable</th>':'')+'<th>Server sales</th><th>Server TC</th><th>Disc. sales</th><th>Disc. TC</th><th>POS Order ID</th>'+(fp?'<th>Foodpanda Order ID</th>':'')+'<th>Remarks</th></tr></thead><tbody>';
+  h+='<div class="nc-scroll"><table class="nc-table"><thead><tr><th class="nc-date">Date</th><th>Portal sales</th><th>Portal TC</th>'+(fp?'<th>Payable</th>':'')+'<th>Server sales</th><th>Server TC</th><th>Sales Var</th><th>TC Var</th><th>POS Order ID</th>'+(fp?'<th>Foodpanda Order ID</th>':'')+'<th>Remarks</th></tr></thead><tbody>';
   days.forEach(function(k){
     var r=ncState.days[k]||ncBlankDay(),sd=ncSides(r,key),p=sd.p,s=sd.s,d=ncDisc(p,s),isBad=d&&(d[0]||d[1]);
     h+='<tr'+(isBad?' class="nc-bad"':'')+'><td class="nc-date">'+ncDayLabel(k)+'</td>'+
@@ -6423,7 +6425,7 @@ window.addEventListener('rr-firebase-ready',function(){if(fcLoaded)fcLoad();});
 </script>
 <!-- ═══════════════ HELP ASSISTANT (video guides) ═══════════════ -->
 <style>
-#help-fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:400;display:none;align-items:center;justify-content:center;width:56px;height:56px;padding:0;border-radius:50%;background:var(--accent);color:#fff;border:2px solid rgba(255,255,255,.85);font-size:1.7rem;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer;font-family:inherit}
+#help-fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:400;display:none;align-items:center;justify-content:center;width:72px;height:72px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;cursor:pointer;font-family:inherit}#help-fab img{display:block;width:100%;height:100%;object-fit:contain}
 #help-overlay,#help-sub-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1300;display:none}
 #help-sub-overlay{z-index:1400;background:rgba(0,0,0,.7)}
 #help-overlay.open,#help-sub-overlay.open{display:flex;align-items:flex-end;justify-content:center}
@@ -6459,10 +6461,10 @@ window.addEventListener('rr-firebase-ready',function(){if(fcLoaded)fcLoad();});
 @media print{#help-fab,#help-overlay,#help-sub-overlay{display:none!important}}
 </style>
 
-<button id="help-fab" onclick="helpOpen()" aria-label="Help" title="Help">🤖</button>
+<button id="help-fab" onclick="helpOpen()" aria-label="Help" title="Help"><img alt="" src="data:image/webp;base64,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"></button>
 <div id="help-overlay" onclick="if(event.target===this)helpClose()">
   <div id="help-panel" role="dialog" aria-label="Help">
-    <div class="help-head"><span>🤖 How can I help?</span><button class="help-x" onclick="helpClose()" aria-label="Close">✕</button></div>
+    <div class="help-head"><span>Help</span><button class="help-x" onclick="helpClose()" aria-label="Close">✕</button></div>
     <div id="help-body"></div>
     <div class="help-foot">
       <input id="help-input" type="text" placeholder="Type your question…" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key==='Enter')helpAsk()">
@@ -6488,28 +6490,28 @@ window.addEventListener('rr-firebase-ready',function(){if(fcLoaded)fcLoad();});
 //  subLabel (optional) the small heading above the sub buttons
 const HELP_VIDEO_DIR='videos/';
 const HELP_TOPICS=[
-  {id:'dic',emoji:'🎂',title:'How to fill in the DIC',video:'dic.mp4',
+  {id:'dic',emoji:'🎂',title:'DIC',video:'dic.mp4',
    words:'dic count counts counting daily encode enter input type fill stock stocks inventory cake cakes bread breads polvoron pbd quantity bilang numero numbers day la save',
    steps:['Tap the DIC tab at the top.','Choose Cakes, Breads or Polvoron.','Tap the product you want to count.','Type the number for each day, then tap Save.'],
    go:()=>{switchMain('dic');}},
-  {id:'prodsold',emoji:'📈',title:'How to upload Product Sold',video:'product-sold.mp4',
+  {id:'prodsold',emoji:'📈',title:'ADQ',video:'product-sold.mp4',
    words:'product sold sales report upload txt adq min max benta ulat pos file sold',
-   steps:['Tap DIC, then tap Product Sold.','Tap “Upload sales report (.txt)”.','Pick the sales report file from your phone.','Wait for the green check mark. It saves by itself.'],
+   steps:['Tap DIC, then tap ADQ.','Tap “Upload sales report (.txt)”.','Pick the sales report file from your phone.','Wait for the green check mark. It saves by itself.'],
    go:()=>{switchMain('dic');switchTab('prodsold');}},
-  {id:'mtdvar',emoji:'📊',title:'How to upload MTD Var',video:'mtd-var.mp4',
+  {id:'mtdvar',emoji:'📊',title:'MTD Var',video:'mtd-var.mp4',
    words:'mtd var variance report pdf upload physical month difference',
    steps:['Tap DIC, then tap MTD Var.','Tap “Upload Variance Report PDF”.','Choose the PDF from your phone.','The numbers appear beside each product.'],
    go:()=>{switchMain('dic');switchTab('mtdvar');}},
-  {id:'products',emoji:'🧁',title:'How to use Manage Products',video:'manage-products.mp4',
+  {id:'products',emoji:'🧁',title:'Add/Remove Product',video:'manage-products.mp4',
    words:'manage products product add new remove delete mapping map names name category settings',
-   steps:['Tap DIC, then tap Manage Products.','Type the product name and choose its Category.','Fill in its names and code using the buttons below (ADQ, Delivery, FCPO).','Tap “＋ Add Product”. To change an existing product, tap “Save Mapping for Existing Product”.'],
+   steps:['Tap DIC, then tap Add/Remove Product.','Type the product name and choose its Category.','Fill in its names and code using the buttons below (ADQ, Delivery, FCPO).','Tap “＋ Add Product”. To change an existing product, tap “Save Mapping for Existing Product”.'],
    go:()=>{switchMain('dic');switchTab('products');},
    subLabel:'Where do I find these?',
    subs:[
     {id:'adq',emoji:'1️⃣',title:'ADQ Mapping Name',video:'adq-mapping-name.mp4',
      words:'adq mapping name sales report product name copy',
      intro:'This is the product name exactly as it is printed in the Product Sales Report (.txt).',
-     steps:['Open the Product Sales Report (.txt) that you upload in Product Sold.','Find the product’s line and copy its name, for example BUTTER MAMON PACK 5S.','In Manage Products, paste it in the box “ADQ / sales report mapping name”.','More than one name? Put a | between them. Then tap “＋ Add Product” or “Save Mapping for Existing Product”.']},
+     steps:['Open the Product Sales Report (.txt) that you upload in ADQ.','Find the product’s line and copy its name, for example BUTTER MAMON PACK 5S.','In Manage Products, paste it in the box “ADQ / sales report mapping name”.','More than one name? Put a | between them. Then tap “＋ Add Product” or “Save Mapping for Existing Product”.']},
     {id:'delmap',emoji:'2️⃣',title:'Delivery Mapping Name',video:'delivery-mapping-name.mp4',
      words:'delivery mapping name words copy',
      intro:'These are the words that appear on that product’s line in the delivery data.',
@@ -6519,7 +6521,7 @@ const HELP_TOPICS=[
      intro:'This is the number that identifies the product in the FCPO orders, for example 3000001046.',
      steps:['Open the FCPO order file (DRY, BAK or CHI).','Find the product and copy the item code number beside it.','In Manage Products, paste it in the box “FCPO item code (optional)”.','Tap “＋ Add Product” or “Save Mapping for Existing Product”.']}
    ]},
-  {id:'noncash',emoji:'💳',title:'How to do Non Cash',video:'non-cash.mp4',
+  {id:'noncash',emoji:'💳',title:'Non Cash',video:'non-cash.mp4',
    words:'non cash noncash export exports workbook online app',
    steps:['Tap Sales, then tap Non Cash.','Check the Month at the top.','Tap “Upload exports”.','Choose the files (Tenders, Grab, Foodpanda, TikTok). The app knows which is which.'],
    go:()=>{switchMain('sales');switchTab('noncash');},
@@ -6542,11 +6544,11 @@ const HELP_TOPICS=[
      intro:'TikTok uses the orders export from the TikTok portal. Only DELIVERED orders are counted.',
      steps:['Open the TikTok portal and sign in.','Find the orders export and choose the dates you need.','Download the file to your phone.','In the app: Sales › Non Cash › “Upload exports”, then pick the file.']}
    ]},
-  {id:'discounts',emoji:'🏷️',title:'How to do Discounts',video:'discounts.mp4',
+  {id:'discounts',emoji:'🏷️',title:'Discount',video:'discounts.mp4',
    words:'discount discounts senior pwd promo report pdf upload print save form',
-   steps:['Tap Sales, then tap Discounts.','Check the Month at the top.','Tap “Upload Discount Report” and choose the PDF.','Tap Save. Tap Print / PDF if you need a copy.'],
+   steps:['Tap Sales, then tap Discount.','Check the Month at the top.','Tap “Upload Discount Report” and choose the PDF.','Tap Save. Tap Print / PDF if you need a copy.'],
    go:()=>{switchMain('sales');switchTab('discounts');}},
-  {id:'delivery',emoji:'📦',title:'How to do Delivery',video:'delivery.mp4',
+  {id:'delivery',emoji:'📦',title:'Delivery',video:'delivery.mp4',
    words:'delivery deliver delivered received padala yoda tab fill extract paste load',
    steps:['Tap Yoda, then tap Delivery.','There are three boxes. Find the one you need.','Tap “Upload file(s)” and choose the file. Or paste the data in the box and tap “Extract & Fill”.','Check the numbers that were filled in.'],
    go:()=>{switchMain('yoda');switchTab('delivery');},
@@ -6557,7 +6559,7 @@ const HELP_TOPICS=[
      intro:'The Delivery boxes read a .txt, .csv or .tsv file from Yoda.',
      steps:['Open Yoda and sign in.','Find the delivery you need and choose the date.','Save or export it as a file (.txt) on your phone. You can also copy the data.','In the app: Yoda › Delivery, tap “Upload file(s)” (or paste the data), then tap “Extract & Fill”.']}
    ]},
-  {id:'fcpodelivery',emoji:'🚚',title:'How to fill in FCPO Delivery',video:'fcpo-delivery.mp4',
+  {id:'fcpodelivery',emoji:'🚚',title:'FCPO Delivery',video:'fcpo-delivery.mp4',
    words:'fcpo deliver orders order incoming dry bak chi extract fill paste truck dineliver padala',
    steps:['Tap FCPO, then tap Delivery.','Find the card you need: DRY, BAK or CHI.','Tap “Upload .txt file(s)” and choose the file. Or paste the order text in the box and tap “Extract & Fill”.','Check the orders listed under “Loaded orders”.'],
    go:()=>{switchMain('fcpo');switchTab('fcpodelivery');}}
