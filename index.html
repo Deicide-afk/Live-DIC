@@ -172,6 +172,15 @@ table.dic-table tr:nth-child(even) td{background:var(--row-even);}
 .btn-cancel{flex:1;padding:12px;background:var(--bg);color:var(--muted);border:1px solid var(--border);border-radius:10px;font-size:.9rem;cursor:pointer;}
 .btn-save{flex:2;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-size:.9rem;font-weight:700;cursor:pointer;}
 
+
+.reorder-bar{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:.7rem;color:var(--muted)}
+.reorder-btn{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 14px;font-size:.72rem;font-weight:700;cursor:pointer;font-family:inherit}
+body.reorder-on .reorder-btn{background:var(--accent);color:#fff;border-color:var(--accent)}
+body.reorder-on td.product-name[data-pc]{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:1px dashed var(--accent2);outline-offset:-2px}
+tr.rd-dragging{opacity:.35}
+tr.rd-before>td{box-shadow:inset 0 3px 0 var(--accent)}
+tr.rd-after>td{box-shadow:inset 0 -3px 0 var(--accent)}
+.rd-ghost{position:fixed;z-index:2000;pointer-events:none;padding:6px 12px;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:.8rem;box-shadow:0 6px 18px rgba(0,0,0,.4);white-space:nowrap}
 /* FCPO */
 .fcpo-wrap{padding:10px}
 .fcpo-toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:.72rem;color:var(--muted)}
@@ -598,6 +607,7 @@ table.nc-table.dsc-table{min-width:0}
   <!-- DIC TAB -->
   <div id="tab-dic" class="tab-content active">
     <div class="dic-fit dic-container">
+      <div class="reorder-bar"><button type="button" class="reorder-btn" onclick="toggleReorder()">Reorder</button><span class="reorder-hint" style="display:none">Press and drag a product name to move it. Press Done when finished.</span></div>
       <div class="section-label">🎂 Cakes</div>
       <table class="dic-table" id="cake-table"><thead id="cake-thead"></thead><tbody id="cake-tbody"></tbody></table>
       <div class="section-label" style="margin-top:16px">🍞 Breads & PBDs</div>
@@ -610,6 +620,7 @@ table.nc-table.dsc-table{min-width:0}
   <!-- COUNT TAB -->
   <div id="tab-count" class="tab-content">
     <div class="dic-fit dic-container">
+      <div class="reorder-bar"><button type="button" class="reorder-btn" onclick="toggleReorder()">Reorder</button><span class="reorder-hint" style="display:none">Press and drag a product name to move it. Press Done when finished.</span></div>
       <div class="section-label">🎂 Cakes</div>
       <table class="dic-table" style="table-layout:auto" id="cnt-cake-table"><thead id="cnt-cake-thead"></thead><tbody id="cnt-cake-tbody"></tbody></table>
       <div class="section-label" style="margin-top:16px">🍞 Breads & PBDs</div>
@@ -890,6 +901,7 @@ table.nc-table.dsc-table{min-width:0}
   <!-- DIC SOLD TAB -->
   <div id="tab-dicsold" class="tab-content">
     <div class="dic-container">
+      <div class="reorder-bar"><button type="button" class="reorder-btn" onclick="toggleReorder()">Reorder</button><span class="reorder-hint" style="display:none">Press and drag a product name to move it. Press Done when finished.</span></div>
       <div style="padding:4px 4px 8px;font-size:.72rem;color:var(--muted);">Encode sold quantities here — they will be subtracted from DIC counts per day.</div>
       <div class="section-label">🎂 Cakes</div>
       <table class="dic-table"><thead id="cakes-sold-thead"></thead><tbody id="cakes-sold-tbody"></tbody></table>
@@ -1319,15 +1331,16 @@ let managedProducts = {cake:[],bread:[],polv:[]};
 let managedProductTypes = {};
 let disabledProducts = {cake:[],bread:[],polv:[]};
 let productMappings = {};
+let productOrder = {};
 let productConfigLoaded = false;
 function restoreLocalProducts(){
 try{
  const savedProducts=JSON.parse(LS.get('rr-managed-products')||'null');
- if(savedProducts){managedProducts=savedProducts.products||managedProducts;managedProductTypes=savedProducts.types||{};disabledProducts=savedProducts.disabled||disabledProducts;productMappings=savedProducts.mappings||{};}
+ if(savedProducts){managedProducts=savedProducts.products||managedProducts;managedProductTypes=savedProducts.types||{};disabledProducts=savedProducts.disabled||disabledProducts;productMappings=savedProducts.mappings||{};productOrder=savedProducts.order||{};}
 }catch(e){}
 }
 async function persistManagedProducts(){
- const payload={products:managedProducts,types:managedProductTypes,disabled:disabledProducts,mappings:productMappings};
+ const payload={products:managedProducts,types:managedProductTypes,disabled:disabledProducts,mappings:productMappings,order:productOrder};
  try{LS.set('rr-managed-products',JSON.stringify(payload));}catch(e){console.warn('[Products] local cache unavailable:',e);}
  // Treat Firebase as the shared source of truth across devices. Do not silently
  // report success when the cloud save fails; the local cache is only a fallback.
@@ -1357,6 +1370,7 @@ function applyProductSettings(){
   for(let i=arr.length-1;i>=0;i--){if(arr[i].code&&disabled.has(arr[i].code)&&!arr[i].managed)arr.splice(i,1);}
  });
  applyManagedProducts();
+ applyProductOrder();
 }
 function applyManagedProducts(){
  ['cake','bread','polv'].forEach(tid=>{const arr=productArray(tid);(managedProducts[tid]||[]).forEach(code=>{if(!(disabledProducts[tid]||[]).includes(code)&&!arr.some(p=>p.code===code)){const subtype=(managedProductTypes[code]||'JUNIOR');if(tid==='cake'){const group=subtype==='REGULAR'?'REGULAR':subtype==='ROLLS'?'ROLLS':subtype==='DEDICATION CAKES'?'DEDICATION CAKES':subtype;let idx=arr.findIndex(p=>p.group===group);if(idx>=0){idx++;while(idx<arr.length&&!arr[idx].group)idx++;arr.splice(idx,0,{code,cutoff:'-3 days',managed:true,subtype});}else arr.push({code,cutoff:'-3 days',managed:true,subtype});}else if(tid==='bread'){const g=managedProductTypes[code];let gi=g?arr.findIndex(p=>p.group===g):-1;if(gi>=0){gi++;while(gi<arr.length&&!arr[gi].group)gi++;arr.splice(gi,0,{code,cutoff:'',managed:true,subtype:g});}else{const idx=arr.findIndex(p=>p.group==='PASTRY PACKS');arr.splice(idx<0?arr.length:idx,0,{code,cutoff:'',managed:true});}}else arr.push({code,cutoff:'-5 days',managed:true});}});});
@@ -1452,6 +1466,86 @@ async function pmPickItem(i){
  if(msg)msg.textContent=`${name} filled in below — check the details, then press Add Product.`;
  const c=document.getElementById('pm-code');if(c){c.scrollIntoView({block:'center'});c.focus();}
 }
+
+// ── Reorder products: press and drag a product name (Reorder button on DIC / Count / Sold) ──
+function productOrderKey(it){return it.group?'@'+it.group:it.code;}
+function applyProductOrder(){
+ ['cake','bread','polv'].forEach(tid=>{
+  const saved=productOrder&&productOrder[tid];
+  if(!Array.isArray(saved)||!saved.length)return;
+  const arr=productArray(tid),byKey=new Map(arr.map(it=>[productOrderKey(it),it])),used=new Set(),out=[];
+  saved.forEach(k=>{const it=byKey.get(k);if(it&&!used.has(k)){out.push(it);used.add(k);}});
+  // anything not in the saved order (a product added later) stays after the item that came before it
+  arr.forEach((it,i)=>{
+   const k=productOrderKey(it);if(used.has(k))return;
+   let pos=0;
+   for(let j=i-1;j>=0;j--){const pk=productOrderKey(arr[j]);if(used.has(pk)){pos=out.findIndex(x=>productOrderKey(x)===pk)+1;break;}}
+   out.splice(pos,0,it);used.add(k);
+  });
+  arr.splice(0,arr.length,...out);
+ });
+}
+let reorderOn=false;
+function toggleReorder(){
+ reorderOn=!reorderOn;document.body.classList.toggle('reorder-on',reorderOn);
+ document.querySelectorAll('.reorder-btn').forEach(b=>{b.textContent=reorderOn?'Done':'Reorder';});
+ document.querySelectorAll('.reorder-hint').forEach(s=>{s.style.display=reorderOn?'inline':'none';});
+}
+function moveProduct(tid,code,refTr,after){
+ const arr=productArray(tid),from=arr.findIndex(p=>p.code===code);if(from<0)return false;
+ const item=arr[from];let ref;
+ if(refTr.classList.contains('group-row')){ref=arr.find(p=>p.group===refTr.dataset.pg);after=true;}
+ else{const td=refTr.querySelector('td.product-name[data-pc]');ref=td&&arr.find(p=>p.code===td.dataset.pc);}
+ if(!ref||ref===item)return false;
+ arr.splice(from,1);arr.splice(arr.indexOf(ref)+(after?1:0),0,item);
+ if(!productOrder)productOrder={};productOrder[tid]=arr.map(productOrderKey);
+ persistManagedProducts().catch(err=>console.error('[Products] order save failed:',err));
+ refreshProductTables();
+ return true;
+}
+(function(){
+ let d=null,ghost=null;
+ const clear=()=>document.querySelectorAll('tr.rd-before,tr.rd-after').forEach(r=>r.classList.remove('rd-before','rd-after'));
+ const target=(x,y)=>{
+  const el=document.elementFromPoint(x,y),tr=el&&el.closest&&el.closest('tr');
+  if(!tr||tr.parentNode!==d.tbody||tr===d.tr)return null;
+  if(tr.classList.contains('group-row'))return {tr,after:true};
+  if(!tr.querySelector('td.product-name[data-pc]'))return null;
+  const r=tr.getBoundingClientRect();return {tr,after:y>r.top+r.height/2};
+ };
+ const scroller=el=>{for(let n=el;n&&n!==document.body;n=n.parentElement){const o=getComputedStyle(n).overflowY;if((o==='auto'||o==='scroll')&&n.scrollHeight>n.clientHeight+2)return n;}return null;};
+ function end(commit,e){
+  if(!d)return;const s=d;
+  if(ghost){ghost.remove();ghost=null;}
+  s.tr.classList.remove('rd-dragging');clear();
+  const t=(commit&&s.on&&document.contains(s.tr))?target(e.clientX,e.clientY):null;
+  d=null;
+  if(t)moveProduct(s.tid,s.code,t.tr,t.after);
+ }
+ document.addEventListener('pointerdown',e=>{
+  if(!reorderOn||(e.pointerType==='mouse'&&e.button!==0))return;
+  const td=e.target.closest&&e.target.closest('td.product-name[data-pc]');if(!td)return;
+  d={td,tr:td.closest('tr'),tbody:td.closest('tbody'),tid:td.dataset.tid,code:td.dataset.pc,x:e.clientX,y:e.clientY,on:false,id:e.pointerId};
+  try{td.setPointerCapture(e.pointerId);}catch(err){}
+ });
+ document.addEventListener('pointermove',e=>{
+  if(!d||e.pointerId!==d.id)return;
+  if(!d.on){
+   if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;
+   d.on=true;d.tr.classList.add('rd-dragging');
+   ghost=document.createElement('div');ghost.className='rd-ghost';ghost.textContent=d.td.textContent.trim();document.body.appendChild(ghost);
+  }
+  e.preventDefault();
+  ghost.style.left=(e.clientX+12)+'px';ghost.style.top=(e.clientY+12)+'px';
+  clear();const t=target(e.clientX,e.clientY);if(t)t.tr.classList.add(t.after?'rd-after':'rd-before');
+  const edge=60,sc=scroller(d.tbody);
+  if(sc){const r=sc.getBoundingClientRect();if(e.clientY<r.top+edge)sc.scrollTop-=14;else if(e.clientY>r.bottom-edge)sc.scrollTop+=14;}
+  else{if(e.clientY<edge)window.scrollBy(0,-14);else if(e.clientY>innerHeight-edge)window.scrollBy(0,14);}
+ },{passive:false});
+ document.addEventListener('pointerup',e=>{if(d&&e.pointerId===d.id)end(true,e);});
+ document.addEventListener('pointercancel',e=>{if(d&&e.pointerId===d.id)end(false,e);});
+ document.addEventListener('click',e=>{if(reorderOn&&e.target.closest&&e.target.closest('td.product-name[data-pc]')){e.stopPropagation();e.preventDefault();}},true);
+})();
 function addManagedProduct(){
  const code=document.getElementById('pm-code').value.trim();const tid=document.getElementById('pm-category').value;
  const adqName=document.getElementById('pm-adq-map').value.trim();const deliveryName=document.getElementById('pm-del-map').value.trim();
@@ -1541,6 +1635,7 @@ async function loadProductSettings(){
     managedProductTypes=remote.types||{};
     disabledProducts=remote.disabled||{cake:[],bread:[],polv:[]};
     productMappings=remote.mappings||{};
+    productOrder=remote.order||{};
    }else{
     // No shared document exists yet. Keep this device's cached settings so
     // existing PC changes are not discarded. If it has actual customisations,
@@ -1548,9 +1643,9 @@ async function loadProductSettings(){
     // not create an empty document that could overwrite another device's data.
     const hasLocalCustomisations = ['cake','bread','polv','dry'].some(tid =>
       (managedProducts[tid]||[]).length || (disabledProducts[tid]||[]).length
-    ) || Object.keys(managedProductTypes||{}).length || Object.keys(productMappings||{}).length;
+    ) || Object.keys(managedProductTypes||{}).length || Object.keys(productMappings||{}).length || Object.keys(productOrder||{}).length;
     if(hasLocalCustomisations){
-      try{await window.RRFB.saveProductConfig({products:managedProducts,types:managedProductTypes,disabled:disabledProducts,mappings:productMappings});}
+      try{await window.RRFB.saveProductConfig({products:managedProducts,types:managedProductTypes,disabled:disabledProducts,mappings:productMappings,order:productOrder});}
       catch(saveErr){console.error('[Firebase] product settings migration failed:',saveErr);}
     }
    }
@@ -1564,7 +1659,7 @@ async function loadProductSettings(){
  }
  applyProductSettings();
 }
-function persistLocalProductSettings(){try{LS.set('rr-managed-products',JSON.stringify({products:managedProducts,types:managedProductTypes,disabled:disabledProducts,mappings:productMappings}));}catch(e){}}
+function persistLocalProductSettings(){try{LS.set('rr-managed-products',JSON.stringify({products:managedProducts,types:managedProductTypes,disabled:disabledProducts,mappings:productMappings,order:productOrder}));}catch(e){}}
 
 function clearTodayDIC(){
  if(!confirm("Clear today's encoded DIC quantities (Day 1, Day 2, Day 3, Day 4 and LA), manual Variance values, and uploaded MTD Var values for all products? Sales, deliveries, product settings, and other dates will remain unchanged."))return;
@@ -2245,13 +2340,13 @@ function buildTable(tid,products,days,colorDays){
   thead.innerHTML=th;
   let html='';
   products.forEach(p=>{
-    if(p.group){html+=`<tr class="group-row"><td colspan="15">${p.group}</td></tr>`;return;}
+    if(p.group){html+=`<tr class="group-row" data-pg="${escapeHTML(p.group)}" data-tid="${tid}"><td colspan="15">${p.group}</td></tr>`;return;}
     if(p.pack){
       if(!counts[tid][p.code])counts[tid][p.code]={};
       const c=counts[tid][p.code];
       const sc=safeCode(p.code);
       html+=`<tr id="row-${tid}-${sc}" style="background:rgba(245,166,35,.04)">
-        <td class="product-name" style="padding-left:20px!important;font-size:.65rem;color:var(--accent2)" onclick="openPackModal('${tid}','${p.code.replace(/'/g,"\\'")}','${p.mult}','${(p.targets||[]).join(',')}','${(p.targetMult||[]).join(',')}')">&nbsp;↳ ${p.code}</td>
+        <td class="product-name" data-pc="${escapeHTML(p.code)}" data-tid="${tid}" style="padding-left:20px!important;font-size:.65rem;color:var(--accent2)" onclick="openPackModal('${tid}','${p.code.replace(/'/g,"\\'")}','${p.mult}','${(p.targets||[]).join(',')}','${(p.targetMult||[]).join(',')}')">&nbsp;↳ ${p.code}</td>
         <td class="cutoff">${cutHtml(p.cutoff)}</td>
         <td colspan="3" style="font-size:.6rem;color:var(--muted)">×${p.mult} → ${(p.targets||[]).join(', ')}</td>`;
       ['d1','d2','d3','d4','la'].forEach(key=>{
@@ -2271,7 +2366,7 @@ function buildTable(tid,products,days,colorDays){
     const {adq,min,max}=getADQ(p.code);
     const sc=safeCode(p.code);
     html+=`<tr id="row-${tid}-${sc}">
-      <td class="product-name" onclick="openModal('${tid}','${p.code.replace(/'/g,"\\'")}','${p.cutoff}')">${pLabel(p.code)}</td>
+      <td class="product-name" data-pc="${escapeHTML(p.code)}" data-tid="${tid}" onclick="openModal('${tid}','${p.code.replace(/'/g,"\\'")}','${p.cutoff}')">${pLabel(p.code)}</td>
       <td class="cutoff">${cutHtml(p.cutoff)}</td>
       <td class="adq-cell" id="adq-${tid}-${sc}">${adq?adq.toFixed(1):''}</td>
       <td class="min-cell" id="min-${tid}-${sc}">${min?min.toFixed(1):''}</td>
@@ -2422,12 +2517,12 @@ function buildSoldTable(tid,products,days,colorDays){
   thead.innerHTML=th;
   let html='';
   products.forEach(p=>{
-    if(p.group){html+=`<tr class="group-row"><td colspan="8">${p.group}</td></tr>`;return;}
+    if(p.group){html+=`<tr class="group-row" data-pg="${escapeHTML(p.group)}" data-tid="${tid}"><td colspan="8">${p.group}</td></tr>`;return;}
     if(p.pack)return; // skip pack rows in sold table
     if(!sold[tid][p.code])sold[tid][p.code]={};
     const sv=sold[tid][p.code];
     const sc=safeCode(p.code);
-    html+=`<tr><td class="product-name" onclick="openSoldModal('${tid}','${p.code.replace(/'/g,"\\'")}','${p.cutoff}')">${pLabel(p.code)}</td>
+    html+=`<tr><td class="product-name" data-pc="${escapeHTML(p.code)}" data-tid="${tid}" onclick="openSoldModal('${tid}','${p.code.replace(/'/g,"\\'")}','${p.cutoff}')">${pLabel(p.code)}</td>
       <td class="cutoff">${cutHtml(p.cutoff)}</td>`;
     ['d1','d2','d3','d4','la'].forEach(key=>{
       const val=sv[key]!==undefined&&sv[key]!==''?sv[key]:'';
@@ -3575,7 +3670,7 @@ function buildCountTable(tid, products, days, colorDays){
   thead.innerHTML = th;
   let html = '';
   products.forEach(p=>{
-    if(p.group){html+=`<tr class="group-row"><td colspan="12">${p.group}</td></tr>`;return;}
+    if(p.group){html+=`<tr class="group-row" data-pg="${escapeHTML(p.group)}" data-tid="${base}"><td colspan="12">${p.group}</td></tr>`;return;}
     // Include pack rows in Count tab
     if(!countCounts[base][p.code]) countCounts[base][p.code]={};
     const c = countCounts[base][p.code];
@@ -3592,7 +3687,7 @@ function buildCountTable(tid, products, days, colorDays){
     const nameCls = isPack ? 'style="white-space:nowrap;padding-left:18px!important;font-size:.65rem;color:var(--accent2)"' : 'style="white-space:nowrap;padding-left:6px!important"';
     const rowBg = isPack ? 'style="background:rgba(245,166,35,.04)"' : '';
     html+=`<tr id="crow-${sc}" ${rowBg}>
-      <td class="product-name" ${nameCls} onclick="openCountModal('${base}','${pcode}')">${nameLabel}</td>
+      <td class="product-name" data-pc="${escapeHTML(p.code)}" data-tid="${base}" ${nameCls} onclick="openCountModal('${base}','${pcode}')">${nameLabel}</td>
       <td class="adq-cell">${adq?adq.toFixed(1):''}</td>
       <td class="min-cell">${min?min.toFixed(1):''}</td>
       <td class="max-cell">${max?max.toFixed(1):''}</td>`;
