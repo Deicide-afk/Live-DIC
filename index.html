@@ -914,7 +914,8 @@ table.nc-table.dsc-table{min-width:0}
         <label style="font-size:.75rem">FCPO item code (optional)<input id="pm-fcpo-code" maxlength="18" inputmode="numeric" placeholder="e.g. 3000001046" style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text)"></label>
         <label style="font-size:.75rem">Delivery mapping name<input id="pm-del-map" maxlength="200" placeholder="e.g. pastry, butter mamon, 5s" style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text)"></label>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button class="btn-calc" onclick="addManagedProduct()">＋ Add Product</button><button class="btn-calc" style="background:var(--surface);color:var(--text);border:1px solid var(--border)" onclick="saveProductMapping()">Save Mapping for Existing Product</button></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button class="btn-calc" onclick="addManagedProduct()">＋ Add Product</button><button class="btn-calc" style="background:var(--surface);color:var(--text);border:1px solid var(--border)" onclick="pmPickToggle()">Pick from list</button><button class="btn-calc" style="background:var(--surface);color:var(--text);border:1px solid var(--border)" onclick="saveProductMapping()">Save Mapping for Existing Product</button></div>
+      <div id="pm-pick" style="display:none;margin-top:10px;border:1px solid var(--border);border-radius:10px;background:var(--card);overflow:hidden"><input id="pm-pick-q" oninput="pmPickFilter()" autocomplete="off" placeholder="Type to search name, delivery name or item code" style="display:block;width:100%;box-sizing:border-box;padding:10px;border:0;border-bottom:1px solid var(--border);background:var(--bg);color:var(--text);font-size:.8rem"><div id="pm-pick-list" style="max-height:300px;overflow-y:auto"></div></div>
       <div id="pm-message" style="font-size:.75rem;margin:10px 0;color:var(--green)"></div>
       <div id="pm-list"></div>
     </div>
@@ -1239,6 +1240,9 @@ const BREAD_DAYS = [
 ];
 
 // ── PRODUCT LISTS ─────────────────────────────────────────────
+// ── Display names (from SDAWDAD.xlsx). Internal product codes stay the same so saved data and every mapping keep working. ──
+const PRODUCT_LABELS={'CRL':'CRL F','MCRL F 1':'MCRL F','MOCRLF':'MOCRL F','RIL':'RED ICING','WIL':'WHITE ICING','CADC JR 1':'CADC JR','DDC SLC':'DDCS','MMC SLC':'MMCS','MC-L':'MC-LF','UMC SLC':'UMCS','CONGRATS REG':'Congrats','CONGRATS PT':'Congrats PT','MONTH PT':'Monthsary','THANK YOU':'Thank','THANK YOU PT':'Thank PT','ECO BAG REG':'Eco bag 8x8','ECO BAG JR':'Eco Bag 8x12','PAPER 12':'Paper #12','PAPER 16':'Paper #16','CANDLE RED':'Red Candle','HEART':'Sticker Heart'};
+function pLabel(c){return Object.prototype.hasOwnProperty.call(PRODUCT_LABELS,c)?PRODUCT_LABELS[c]:c;}
 const CAKE_PRODUCTS = [
   {group:'JUNIOR'},
   {code:'BF JR',   cutoff:'-3 days'},{code:'CBC JR',  cutoff:'-3 days'},
@@ -1368,7 +1372,7 @@ function renderManagedProducts(){
   const rows=arr.map(p=>{
    const mapping=productMappings[p.code]||{};
    const details=[...(p.managed&&p.subtype?[(tid==='bread'?'Group: ':'Type: ')+p.subtype]:[]),mapping.adq?`ADQ: ${mapping.adq}`:'ADQ: —',mapping.delivery?`Delivery: ${mapping.delivery}`:'Delivery: —'].join(' · ');
-   return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border-bottom:1px solid var(--border)"><div style="min-width:0"><div style="font-weight:600">${escapeHTML(p.code)}</div><div style="font-size:.68rem;color:var(--muted);overflow-wrap:anywhere">${details.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div></div><div style="display:flex;gap:5px;flex:0 0 auto"><button class="btn-clear-ps" style="padding:6px 8px" onclick="editProductMapping('${tid}','${encodeURIComponent(p.code)}')">Mapping</button><button class="btn-clear-ps" style="padding:6px 8px" onclick="removeProduct('${tid}','${encodeURIComponent(p.code)}')">Delete</button></div></div>`;
+   return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border-bottom:1px solid var(--border)"><div style="min-width:0"><div style="font-weight:600">${escapeHTML(pLabel(p.code))}</div><div style="font-size:.68rem;color:var(--muted);overflow-wrap:anywhere">${details.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div></div><div style="display:flex;gap:5px;flex:0 0 auto"><button class="btn-clear-ps" style="padding:6px 8px" onclick="editProductMapping('${tid}','${encodeURIComponent(p.code)}')">Mapping</button><button class="btn-clear-ps" style="padding:6px 8px" onclick="removeProduct('${tid}','${encodeURIComponent(p.code)}')">Delete</button></div></div>`;
   }).join('');
   return `<div style="margin-top:16px"><div class="section-label">${productCategoryName(tid)} — current products (${arr.length})</div>${rows||'<p style="font-size:.75rem;color:var(--muted)">No products in this category.</p>'}</div>`;
  }).join('');
@@ -1381,6 +1385,72 @@ function refreshProductTables(){
  renderManagedProducts();
  if(typeof fcpoRender==='function')fcpoRender(); // keep FCPO product rows in step with Manage Products
  if(typeof fcRender==='function'&&typeof fcLoaded!=='undefined'&&fcLoaded)fcRender();
+}
+const PRODUCT_CATALOG=[{"n":"Cake Pick","c":"3000001046","d":"ACC,cake pick, rrb logo,r25-6057","t":"dry","s":""},{"n":"Congrats","c":"4000012237","d":"Acc,topper,congrats,40pc/pk,50pk/box","t":"dry","s":""},{"n":"Congrats","c":"4000012232","d":"Acc,topper,congrats,pt,40pc/pk,50pk/box","t":"dry","s":""},{"n":"Deserve","c":"4000012233","d":"Acc,topper,deserve,pt,40pc/pk,50pk/box","t":"dry","s":""},{"n":"Great Job","c":"4000012234","d":"Acc,topper,greatjob,pt,40pc/pk,50pk/box","t":"dry","s":""},{"n":"Anniv","c":"4000012238","d":"Acc,topper,happyanniv,40pc/pk,50pk/box","t":"dry","s":""},{"n":"Gold HBD","c":"4000010028","d":"ACC,topper,happybday,2023,40pcs/pack","t":"dry","s":""},{"n":"Monthsary","c":"4000012236","d":"Acc,topper,monthsary,pt,40pc/pk,50pk/box","t":"dry","s":""},{"n":"Thank","c":"4000012239","d":"Acc,topper,thankyou,40pc/pk,50pk/box","t":"dry","s":""},{"n":"Thank","c":"4000012235","d":"Acc,topper,thankyou,pt,40pc/pk,50pk/box","t":"dry","s":""},{"n":"Eco bag 8x8","c":"4000004525","d":"Bag,eco,dc,30x40cm,50pcs","t":"dry","s":""},{"n":"Eco Bag 8x12","c":"4000004526","d":"Bag,eco,reg,30x28cm,50pcs","t":"dry","s":""},{"n":"Eco Bag Roll","c":"4000004527","d":"Bag,eco,roll,30x45cm,50pcs","t":"dry","s":""},{"n":"Garbage Black","c":"4000003824","d":"Bag,garbge,black,100pcs","t":"dry","s":""},{"n":"none","c":"4000001346","d":"Bag,hdpe,garbge,green,30x42,10pc/rl,20rl","t":"dry","s":""},{"n":"none","c":"4000001460","d":"Bag,hdpe,garbge,medium,22x24in,25pcs","t":"dry","s":""},{"n":"none","c":"4000001347","d":"Bag,hdpe,garbge,whte,30x42,10pc/rl,20rls","t":"dry","s":""},{"n":"none","c":"4000004268","d":"Bag,hdpe,notion,#1,oxo,g2,100pcs","t":"dry","s":""},{"n":"none","c":"4000004269","d":"Bag,hdpe,notion,#2,oxo,g2,100pcs","t":"dry","s":""},{"n":"none","c":"3000001142","d":"Bag,hdpe,plain,12x18x0.0016in,100pc/pack","t":"dry","s":""},{"n":"none","c":"3000001143","d":"Bag,hdpe,plain,20x30x0.001in,100pc/pk","t":"dry","s":""},{"n":"Paper #4","c":"4000002733","d":"Bag,paper,#4,brown,1c,45gsm,500pcs","t":"dry","s":""},{"n":"Paper #12","c":"4000002734","d":"Bag,paper,#12,brown,1c,44gsm,500pcs","t":"dry","s":""},{"n":"Paper #16","c":"4000002743","d":"Bag,paper,#16,1clr,brown recycld,500pcs","t":"dry","s":""},{"n":"Paper #20","c":"4000002745","d":"Bag,paper,#20,brown,1c,70gsm,250pcs","t":"dry","s":""},{"n":"Large Pack","c":"4000004281","d":"Bag,pp,pasalubong,lrg,oxo,g2,100pcs","t":"dry","s":""},{"n":"Large Pack","c":"4000012165","d":"Bag,pp,pasalubong,lrg,oxo,new,100pcs","t":"dry","s":""},{"n":"Small Pack","c":"4000012560","d":"Bag,pp,pasalubong,sml,oxo,HOL,100pcs","t":"dry","s":""},{"n":"Small Pack","c":"4000012164","d":"Bag,pp,pasalubong,sml,oxo,new,100pcs","t":"dry","s":""},{"n":"Water","c":"4000003601","d":"Beverage,water,summit,500ml/bot","t":"dry","s":""},{"n":"Box Bf Jr","c":"4000011861","d":"Box,BF JR,195x195x127mm,HOL,100pc/pac","t":"dry","s":""},{"n":"Box Bf Reg Hol","c":"4000011862","d":"Box,BF Reg,260x260x127mm,HOL,100pc/pac","t":"dry","s":""},{"n":"Box Bf Reg Hol","c":"3000003274","d":"Box,BF Reg, 260x260x127mm,QR,100pcs/pac","t":"dry","s":""},{"n":"Box CM Jr","c":"4000011864","d":"Box,CM JR,195x195x89mm,HOL,100pc/pac","t":"dry","s":""},{"n":"Box CM Reg","c":"4000011863","d":"Box,CM Reg,260x260x100mm,HOL,100pc/pac","t":"dry","s":""},{"n":"Box F Roll","c":"4000011865","d":"Box,Full Roll,410x125x90mm,HOL,100pc/pac","t":"dry","s":""},{"n":"Box H Roll","c":"4000011866","d":"Box,Half Roll,230x125x90mm,HOL,100pc/pac","t":"dry","s":""},{"n":"Box Large Body","c":"4000011868","d":"Box,LrgBody,356x356x89mm,HOL,100pc/pac","t":"dry","s":""},{"n":"Box Large Cover","c":"4000011867","d":"Box,LrgCover,356x356x38mm,HOL,100pc/pac","t":"dry","s":""},{"n":"Box Reg Body Hol","c":"4000011870","d":"Box,MedBody,370x262x89mm,HOL,100pc/pac","t":"dry","s":""},{"n":"Box Reg Body Hol","c":"3000003279","d":"Box,MedBody,370x262x89mm,QR,100pcs/pac","t":"dry","s":""},{"n":"Box Reg Body Hol","c":"3000003303","d":"Box,MedBody,370x262x89mm,xm24,100pc/pac","t":"dry","s":""},{"n":"Box Reg Cover Hol","c":"4000011869","d":"Box,MedCover,371x262x38mm,HOL,100pc/pac","t":"dry","s":""},{"n":"Box Reg Cover Hol","c":"3000003280","d":"Box,MedCover,371x262x38mm,QR,100pc/pac","t":"dry","s":""},{"n":"Box Pt","c":"4000011871","d":"Box,petite,129x129x107mm,HOL,100pc/pac","t":"dry","s":""},{"n":"HBD Candle","c":"4000009319","d":"Candle,hbd,2022,24pcs/box,12boxes/carton","t":"dry","s":""},{"n":"#0","c":"3000000699","d":"Candle,numerical, #0,r25-1001,10pc/pack","t":"dry","s":""},{"n":"#1","c":"3000000700","d":"Candle,numerical, #1,r25-1002,10pc/pack","t":"dry","s":""},{"n":"#2","c":"3000000701","d":"Candle,numerical, #2,r25-1003,10pc/pack","t":"dry","s":""},{"n":"#3","c":"3000000702","d":"Candle,numerical, #3,r25-1004,10pc/pack","t":"dry","s":""},{"n":"#4","c":"3000000703","d":"Candle,numerical, #4,r25-1005,10pc/pack","t":"dry","s":""},{"n":"#5","c":"3000000704","d":"Candle,numerical, #5,r25-1006,10pc/pack","t":"dry","s":""},{"n":"#6","c":"3000000705","d":"Candle,numerical, #6,r25-1007,10pc/pack","t":"dry","s":""},{"n":"#7","c":"3000000706","d":"Candle,numerical, #7,r25-1008,10pc/pack","t":"dry","s":""},{"n":"#8","c":"3000000707","d":"Candle,numerical, #8,r25-1009,10pc/pack","t":"dry","s":""},{"n":"#9","c":"3000000708","d":"Candle,numerical, #9,r25-1010,10pc/pack","t":"dry","s":""},{"n":"Red Candle","c":"4000009313","d":"Candle,stick,red,big,12pcs/pac,24pac/box","t":"dry","s":""},{"n":"Tray","c":"4000000383","d":"CBoard,inner tray,small,100pc/pk","t":"dry","s":""},{"n":"Klin","c":"4000007416","d":"Cleaner,klin365,50pcs/pack,2pk/cs","t":"dry","s":""},{"n":"Fork","c":"4000010398","d":"Cutlery,ps,fork,100pcs/pk","t":"dry","s":""},{"n":"DCPR","c":"4000003995","d":"Form,daily cash position report","t":"dry","s":""},{"n":"Dedic Form","c":"4000012219","d":"Form,dedic req,2026,4.5x5.5,100shts","t":"dry","s":""},{"n":"PCF","c":"4000000583","d":"Form,petty cash voucher,jb","t":"dry","s":""},{"n":"Gloves Plastic","c":"4000002811","d":"Gloves,plastic,100/pk","t":"dry","s":""},{"n":"none","c":"4000008389","d":"Gloves,vinyl,clear,large,100pcs/box","t":"dry","s":""},{"n":"none","c":"4000008388","d":"Gloves,vinyl,clear,medium,100pcs/box","t":"dry","s":""},{"n":"Ink Ribbon","c":"4000006466","d":"Ink,ribbon,POS,epson,ERC38,TMU220B","t":"dry","s":""},{"n":"Scrub","c":"4000004092","d":"Pad,scrubbing,3m s/2000,10 pcs/pack","t":"dry","s":""},{"n":"Scrub","c":"4000004093","d":"Pad,scrub,soft,3mlight duty,10 pcs/pack","t":"dry","s":""},{"n":"None","c":"4000000637","d":"Paper,cash register,pos,plain,76 x 76","t":"dry","s":""},{"n":"Paperlyn","c":"3000001184","d":"Paperlyn,12x12 HD,plain,kg","t":"dry","s":""},{"n":"Thermal","c":"4000004007","d":"Paper,thermal,pos,80 x 50,100 rolls/box","t":"dry","s":""},{"n":"Tissue","c":"4000000638","d":"Paper towel,interfolded 175,30pks/case","t":"dry","s":""},{"n":"GreaseProof","c":"4000004302","d":"Pouch,greaseprf,sml,pln,3x1.5x8in,100pcs","t":"dry","s":""},{"n":"Ribbon","c":"4000006661","d":"Ribbon,satin,red,2-edge,16mm,50m,15rl/pk","t":"dry","s":""},{"n":"Sanitizer","c":"4000007767","d":"Sanitizer,hand,alcohol,spanh-gel,1gal","t":"dry","s":""},{"n":"Soap","c":"4000008975","d":"Soap,hand,handilyn,5x,1gal","t":"dry","s":""},{"n":"none","c":"4000006732","d":"Sticker,frosted,plain,3x48in/pc,5pc/set","t":"dry","s":""},{"n":"Sticker Heart","c":"4000011332","d":"Sticker,safety seal 2024,roll","t":"dry","s":""},{"n":"Napkin","c":"4000007882","d":"Table napkin,brown,plain,4000pcs/cs","t":"dry","s":""},{"n":"none","c":"4000006662","d":"Tape,permacell,12mm x 50m,12roll/pk","t":"dry","s":""},{"n":"Labeling tape","c":"3000001198","d":"Tape,pp,lab,white,plain,15mm,roll","t":"dry","s":""},{"n":"Q5","c":"4000007381","d":"Test kit,Q5,klin365","t":"dry","s":""},{"n":"Test Kit","c":"4000007380","d":"Test strip,klin 365,15ft/roll","t":"dry","s":""},{"n":"Towel Blue","c":"4000000907","d":"Towel,small,stripped,blue,12pcs/pack","t":"dry","s":""},{"n":"Towel Red","c":"4000000909","d":"Towel,small,stripped,red,12pcs/pack","t":"dry","s":""},{"n":"Towel Orange","c":"4000000910","d":"Towel,small,stripped,r.orange,12pcs/pack","t":"dry","s":""},{"n":"Towel Yellow","c":"4000000913","d":"Towel,small,stripped,yellow,12pcs/pack","t":"dry","s":""},{"n":"Mask","c":"4000008426","d":"Uniform,mask,cloth,layer,4","t":"dry","s":""},{"n":"Fairy","c":"4000010434","d":"Gumpaste,fairytale land,4packs/box","t":"dry","s":""},{"n":"Holiday","c":"4000012589","d":"Gumpaste,holiday,topper,2026,12pc/box","t":"dry","s":""},{"n":"Stargazer Pt","c":"4000012071","d":"Gumpaste,petite,stargazer,20pc/bx","t":"dry","s":""},{"n":"Stargazer Reg","c":"4000012072","d":"Gumpaste,regular,stargazer,12pc/bx","t":"dry","s":""},{"n":"Cars Topper","c":"4000011187","d":"Gumpaste,topper,cars,36pks/box","t":"dry","s":""},{"n":"Jollibee","c":"4000008771","d":"Gumpaste,topper,jollibee,36pks/box","t":"dry","s":""},{"n":"Pricess","c":"4000011186","d":"Gumpaste,topper,princess,36pks/box","t":"dry","s":""},{"n":"BCR-S","c":"1000000690","d":"Pastry,banana crunch2014,pillowpack,pc","t":"bread","s":"PASTRY"},{"n":"BCRLF","c":"1000001322","d":"Pastry, banana crunch, loaf, pc","t":"bread","s":"PASTRY"},{"n":"RBR 8","c":"1000001408","d":"Pastry, bread roll, raisin, 8pcs/pk","t":"bread","s":"PASTRY"},{"n":"CBR4","c":"1000001507","d":"Pastry,bread rolls,classic ,4pcs/pk","t":"bread","s":"PASTRY"},{"n":"CBR8","c":"1000001465","d":"Pastry,bread rolls,classic,8pcs/pk","t":"bread","s":"PASTRY"},{"n":"RBR4","c":"1000001466","d":"Pastry,bread rolls,raisin,4pcs/pk","t":"bread","s":"PASTRY"},{"n":"FB","c":"1000001791","d":"Pastry, brownies,6pcs/box","t":"bread","s":"PASTRY"},{"n":"BM","c":"1000000680","d":"Pastry,butter mamon,2014, pillowpack,pc","t":"bread","s":"PASTRY"},{"n":"CHM","c":"1000001223","d":"Pastry,cheesy mamon new,pc","t":"bread","s":"PASTRY"},{"n":"CCS","c":"1000002072","d":"Pastry,chiffon cake slice 2026,pc","t":"bread","s":"PASTRY"},{"n":"CHCS","c":"1000002076","d":"Pastry,choco cake slice 2026,pc","t":"bread","s":"PASTRY"},{"n":"CRK","c":"1000000693","d":"Pastry,choco crinkles2014,pillowpack,pc","t":"bread","s":"PASTRY"},{"n":"CPBCS","c":"1000002078","d":"Pastry,choco peanut cake slice 2026,pc","t":"bread","s":"PASTRY"},{"n":"DDCS","c":"1000002077","d":"Pastry,double dutch cake slice 2026,pc","t":"bread","s":"PASTRY"},{"n":"ENS","c":"1000001472","d":"Pastry,ensai,imprvd,pc","t":"bread","s":"PASTRY"},{"n":"UBENS","c":"1000001205","d":"Pastry,ensai,ube,pc","t":"bread","s":"PASTRY"},{"n":"MCRN","c":"1000000687","d":"Pastry,macaroons2014,pillowpack,pc","t":"bread","s":"PASTRY"},{"n":"MM","c":"1000000686","d":"Pastry,mocha mamon2014,pillowpack,pc","t":"bread","s":"PASTRY"},{"n":"MMCS","c":"1000002074","d":"Pastry,mocha marble cake slice 2026,pc","t":"bread","s":"PASTRY"},{"n":"MC-LF","c":"1000001323","d":"Pastry, moist choco, loaf, pc","t":"bread","s":"PASTRY"},{"n":"MC-S","c":"1000000691","d":"Pastry,moist choco slice2014,pillowpack","t":"bread","s":"PASTRY"},{"n":"RVCS","c":"1000002079","d":"Pastry,red velvet cake slice 2026,pc","t":"bread","s":"PASTRY"},{"n":"TAILF","c":"1000001249","d":"Pastry,taisan loaf,pc","t":"bread","s":"PASTRY"},{"n":"TAI-S","c":"1000000408","d":"Pastry, taisan, slice, in pillow pack","t":"bread","s":"PASTRY"},{"n":"UM","c":"1000000685","d":"Pastry,ube mamon2014,pillowpack,pc","t":"bread","s":"PASTRY"},{"n":"UMCS","c":"1000002073","d":"Pastry,ube marble cake slice 2026,pc","t":"bread","s":"PASTRY"},{"n":"PVNASTD15","c":"4000007956","d":"Polvoron,assorted,15pcs/pk","t":"polv","s":""},{"n":"PVNASTD22","c":"4000007953","d":"Polvoron,assorted,22pcs/pk","t":"polv","s":""},{"n":"PVNCL 10","c":"4000007955","d":"Polvoron,classic,10pcs/pk","t":"polv","s":""},{"n":"PVNCL 16","c":"4000004528","d":"Polvoron,classic,16pcs/pack","t":"polv","s":""},{"n":"PVNPE 8","c":"4000004444","d":"Polvoron,peanut,8 pcs/pk","t":"polv","s":""},{"n":"PVNPN 8","c":"4000004445","d":"Polvoron,pinipig,8 pcs/pk","t":"polv","s":""},{"n":"CARNIVAL","c":"4000011703","d":"Topper,royal icing,JKP,carnival,6pac/box","t":"dry","s":""},{"n":"HALF CHERIES","c":"1000001590","d":"Accessory,half maraschino cherries,pack","t":"bread","s":"PASTRY"},{"n":"HCDC JR","c":"1000002119","d":"Cake,dc,choco holiday 2026,8dia,hcdc,pc","t":"cake","s":"DEDICATION CAKES"},{"n":"HCDC REG","c":"1000002120","d":"Cake,dc,choco holiday 2026,8x12,hcdc,pc","t":"cake","s":"DEDICATION CAKES"},{"n":"CDC L","c":"1000001691","d":"Cake,dc,large,2022 chocolate,12x12,cdc","t":"cake","s":"DEDICATION CAKES"},{"n":"CDC MED","c":"1000001694","d":"Cake,dc,med,2022 chocolate,8x12,cdc","t":"cake","s":"DEDICATION CAKES"},{"n":"MDC MED","c":"1000001719","d":"Cake,dc,med,2023 mocha,8x12,mdc","t":"cake","s":"DEDICATION CAKES"},{"n":"CADC MED","c":"1000002003","d":"Cake,dc,medium,caramel,cadc,8x12,pc","t":"cake","s":"DEDICATION CAKES"},{"n":"CMDC MED","c":"1000002048","d":"Cake,dc,medium,caramelmocha,cmdc,8x12,pc","t":"cake","s":"DEDICATION CAKES"},{"n":"SCHDC MED","c":"1000002047","d":"Cake,dc,medium,chococaramel,schdc,8x12,pc","t":"cake","s":"DEDICATION CAKES"},{"n":"CADC JR","c":"1000002002","d":"Cake,dc,round,caramel,cadc,8dia,pc","t":"cake","s":"DEDICATION CAKES"},{"n":"CMDC JR","c":"1000001956","d":"Cake,dc,round,caramelmocha,cmdc,8dia,pc","t":"cake","s":"DEDICATION CAKES"},{"n":"SCHDC JR","c":"1000002046","d":"Cake,dc,round,chococaramel,schdc,8dia,pc","t":"cake","s":"DEDICATION CAKES"},{"n":"CDC JR","c":"1000001810","d":"Cake,dc,round,chocolate,8dia,cdc,pc","t":"cake","s":"DEDICATION CAKES"},{"n":"MDC JR","c":"1000001825","d":"Cake,dc,round,mocha,mdc,8dia,pc","t":"cake","s":"DEDICATION CAKES"},{"n":"SUCDC JR","c":"1000002096","d":"Cake,dc,round,ube cheese,sucdc,8dia,pc","t":"cake","s":"DEDICATION CAKES"},{"n":"BDM F","c":"1000000613","d":"Cake,full,brazo de mercedes, bdm","t":"cake","s":"ROLLS"},{"n":"CRL F","c":"1000001954","d":"Cake,full,CRL 2025,pc","t":"cake","s":"ROLLS"},{"n":"MRL F","c":"1000001125","d":"Cake,full,mango roll, 2017,pc","t":"cake","s":"ROLLS"},{"n":"MCRL F","c":"1000001906","d":"Cake,full,MCRL 2024,pc","t":"cake","s":"ROLLS"},{"n":"MOCRL F","c":"1000001141","d":"Cake,full,mocha roll 2017,mocrl,pc","t":"cake","s":"ROLLS"},{"n":"TCRL F","c":"1000001952","d":"Cake,full,TCRL 2025,pc","t":"cake","s":"ROLLS"},{"n":"UCRL F","c":"1000001176","d":"Cake,full,ube roll 2018,ucrl,pc","t":"cake","s":"ROLLS"},{"n":"BDM H","c":"1000000399","d":"Cake,half,brazo de mercedes,bdm","t":"cake","s":"ROLLS"},{"n":"CRL H","c":"1000001955","d":"Cake,half,CRL 2025,pc","t":"cake","s":"ROLLS"},{"n":"MRL H","c":"1000001126","d":"Cake,half,mango roll, 2017,pc","t":"cake","s":"ROLLS"},{"n":"MCRL H","c":"1000001905","d":"Cake,half,MCRL 2024,pc","t":"cake","s":"ROLLS"},{"n":"MOCRL H","c":"1000001142","d":"Cake,half,mocha roll 2017,mocrl,pc","t":"cake","s":"ROLLS"},{"n":"TCRL H","c":"1000001953","d":"Cake,half,TCRL 2025,pc","t":"cake","s":"ROLLS"},{"n":"UCRL H","c":"1000001177","d":"Cake,half,ube roll 2018,ucrl,pc","t":"cake","s":"ROLLS"},{"n":"BF JR","c":"1000001764","d":"Cake,jr,black forest 2024,pc","t":"cake","s":"JUNIOR"},{"n":"CBC JR","c":"1000001831","d":"Cake,jr,chocolate cake,pc","t":"cake","s":"JUNIOR"},{"n":"CM JR","c":"1000001117","d":"Cake,jr,choco mousse 2017,pc","t":"cake","s":"JUNIOR"},{"n":"MBC JR","c":"1000001968","d":"Cake,jr,Mango blossom cake,pc","t":"cake","s":"JUNIOR"},{"n":"RVI Jr.","c":"1000002116","d":"Cake, jr,Red Velvet Indulgence,2026,pc","t":"cake","s":"JUNIOR"},{"n":"SCBC JR","c":"1000002099","d":"Cake,jr,SaltedCaramelBliss,SCBC,pc","t":"cake","s":"JUNIOR"},{"n":"TCC JR","c":"1000002070","d":"Cake,jr,Tiramisu Cloud Cake,TCC,pc","t":"cake","s":"JUNIOR"},{"n":"UC JR","c":"1000002051","d":"Cake,jr,Ube Bloom Cake 2026,pc","t":"cake","s":"JUNIOR"},{"n":"BF PT","c":"1000001822","d":"Cake,petite,Black Forest,BF,pc","t":"cake","s":"PETITE"},{"n":"CBC PT","c":"1000001873","d":"Cake,petite,Chocolate Bliss,CBC,pc","t":"cake","s":"PETITE"},{"n":"MBC PT","c":"1000001970","d":"Cake,petite,Mango blossom cake,pc","t":"cake","s":"PETITE"},{"n":"TCC PT","c":"1000002071","d":"Cake,petite,Tiramisu Cloud Cake,TCC,pc","t":"cake","s":"PETITE"},{"n":"UC PT","c":"1000002052","d":"Cake,petite,Ube Bloom Cake 2026,pc","t":"cake","s":"PETITE"},{"n":"SCBC PT","c":"1000002100","d":"Cake,pet,SaltedCaramelBliss,SCBC,pc","t":"cake","s":"PETITE"},{"n":"BF REG","c":"1000001721","d":"Cake,reg,black forest 2024,pc","t":"cake","s":"REGULAR"},{"n":"CBC REG","c":"1000001826","d":"Cake,reg,chocolate cake,pc","t":"cake","s":"REGULAR"},{"n":"CM REG","c":"1000001119","d":"Cake,reg,choco mousse 2017,pc","t":"cake","s":"REGULAR"},{"n":"MBC REG","c":"1000001969","d":"Cake,reg,Mango blossom cake,pc","t":"cake","s":"REGULAR"},{"n":"RVI REG","c":"1000002117","d":"Cake,reg,Red Velvet Indulgence,2026,pc","t":"cake","s":"REGULAR"},{"n":"SCBC REG","c":"1000002098","d":"Cake,reg,SaltedCaramelBliss,SCBC,pc","t":"cake","s":"REGULAR"},{"n":"TCC REG","c":"1000002069","d":"Cake,reg,Tiramisu Cloud Cake,TCC,pc","t":"cake","s":"REGULAR"},{"n":"UC REG","c":"1000002050","d":"Cake,reg,Ube Bloom Cake 2026,pc","t":"cake","s":"REGULAR"},{"n":"BUTTER PUTO","c":"1000000088","d":"Pastry,butter puto,10pc/pack","t":"bread","s":"PASTRY"},{"n":"CHICKEN EMP","c":"4000010899","d":"Pastry,fried empanada,18pc/box","t":"bread","s":"PASTRY"},{"n":"BEEF EMP","c":"4000012567","d":"Pastry,fried empanada,beef,18pcs/box","t":"bread","s":"PASTRY"},{"n":"PORK EMP","c":"4000012568","d":"Pastry,fried empanada,pork,18pcs/box","t":"bread","s":"PASTRY"},{"n":"BLUE ICING","c":"1000000454","d":"Pastry,icing,bc, lettering,blue,pk","t":"bread","s":"PASTRY"},{"n":"RED ICING","c":"1000000455","d":"Pastry,icing,bc,lettering,red,pk","t":"bread","s":"PASTRY"},{"n":"WHITE ICING","c":"1000000456","d":"Pastry,icing,bc,lettering,white,pk","t":"bread","s":"PASTRY"}];
+
+// ── Add from list (Manage Products) ──
+function pmNorm(s){return String(s||'').toLowerCase().replace(/[\s.\-,]/g,'');}
+function pmCatName(it){return /^none$/i.test(it.n)?it.d:it.n;}
+function pmCatTag(it){return it.t==='dry'?'DRY':it.t==='polv'?'Polvoron':it.t==='cake'?'Cakes':'Pastry';}
+function pmFindExisting(name){
+ const k=pmNorm(name);
+ const all=[...CAKE_PRODUCTS,...BREAD_PRODUCTS,...POLV_PRODUCTS,...pmProducts('dry')].filter(p=>p.code).map(p=>p.code);
+ return all.find(c=>pmNorm(c)===k||pmNorm(pLabel(c))===k)||null;
+}
+function pmCatAvailable(){
+ const map=(typeof fcpoState!=='undefined'&&fcpoState&&fcpoState.codeMap)||{};
+ const live=new Set(typeof fcpoAllProducts==='function'?fcpoAllProducts():[]);
+ return PRODUCT_CATALOG.map((it,i)=>({it,i})).filter(o=>{const m=map[o.it.c.padStart(18,'0')];return !m||!live.has(m);});
+}
+async function pmPickToggle(){
+ const box=document.getElementById('pm-pick');if(!box)return;
+ if(box.style.display==='block'){box.style.display='none';return;}
+ if(typeof fcpoEnsureLoaded==='function')await fcpoEnsureLoaded();
+ box.style.display='block';pmPickFilter();
+ const q=document.getElementById('pm-pick-q');if(q)q.focus();
+}
+function pmPickFilter(){
+ const qEl=document.getElementById('pm-pick-q'),host=document.getElementById('pm-pick-list');if(!qEl||!host)return;
+ const toks=qEl.value.toLowerCase().split(/\s+/).filter(Boolean);
+ const rows=pmCatAvailable().map(o=>{
+  const nm=pmCatName(o.it).toLowerCase(),hay=nm+' '+o.it.d.toLowerCase()+' '+o.it.c;
+  if(!toks.every(t=>hay.includes(t)))return null;
+  const sc=!toks.length?0:nm.startsWith(toks[0])?0:nm.includes(toks[0])?1:2;
+  return Object.assign({sc},o);
+ }).filter(Boolean).sort((a,b)=>a.sc-b.sc||pmCatName(a.it).localeCompare(pmCatName(b.it)));
+ if(!rows.length){host.innerHTML='<div style="padding:14px;text-align:center;font-size:.8rem;color:var(--muted)">No item found</div>';return;}
+ host.innerHTML=rows.slice(0,60).map(o=>'<button type="button" onclick="pmPickItem('+o.i+')" style="display:block;width:100%;text-align:left;padding:8px 10px;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;font-family:inherit"><span style="font-weight:600;font-size:.8rem">'+escapeHTML(pmCatName(o.it))+'</span> <span style="font-size:.62rem;color:var(--accent2)">'+pmCatTag(o.it)+'</span><div style="font-size:.64rem;color:var(--muted);overflow-wrap:anywhere">'+escapeHTML(o.it.c+' · '+o.it.d)+'</div></button>').join('')
+  +(rows.length>60?'<div style="padding:8px;text-align:center;font-size:.68rem;color:var(--muted)">'+(rows.length-60)+' more — keep typing to narrow the list</div>':'');
+}
+async function pmPickItem(i){
+ const it=PRODUCT_CATALOG[i],name=pmCatName(it),msg=document.getElementById('pm-message');
+ if(typeof fcpoEnsureLoaded==='function')await fcpoEnsureLoaded();
+ const addDel=code=>{
+  if(!it.d)return;
+  const m=productMappings[code]||{adq:'',delivery:''};
+  const cur=(m.delivery||'').split('|').map(x=>x.trim()).filter(Boolean);
+  if(!cur.some(x=>x.toLowerCase()===it.d.toLowerCase()))cur.push(it.d);
+  productMappings[code]={adq:m.adq||'',delivery:cur.join(' | ')};
+ };
+ const ex=pmFindExisting(name);
+ if(ex||it.t==='dry'){
+  const target=ex||name;
+  if(!ex){if(!managedProducts.dry)managedProducts.dry=[];managedProducts.dry.push(name);}
+  addDel(target);
+  if(typeof fcpoSetCode==='function')fcpoSetCode(it.c,target);
+  persistManagedProducts().catch(err=>console.error('[Products] cloud save failed:',err));
+  refreshProductTables();pmPickFilter();
+  if(msg)msg.textContent=ex?`${pLabel(target)} already exists — item code and delivery name linked to it.`:`${name} added (item code + delivery name only). Saving settings…`;
+  return;
+ }
+ // Cakes / Pastry / Polvoron: fill the Add Product form so the details can be checked, then press Add Product
+ const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v;};
+ set('pm-code',name);set('pm-category',it.t);toggleCakeSubtype();
+ if(it.t==='cake')set('pm-subtype',it.s);else if(it.t==='bread')set('pm-group',it.s);
+ set('pm-adq-map','');set('pm-del-map',it.d);set('pm-fcpo-code',it.c);
+ document.getElementById('pm-pick').style.display='none';
+ if(msg)msg.textContent=`${name} filled in below — check the details, then press Add Product.`;
+ const c=document.getElementById('pm-code');if(c){c.scrollIntoView({block:'center'});c.focus();}
 }
 function addManagedProduct(){
  const code=document.getElementById('pm-code').value.trim();const tid=document.getElementById('pm-category').value;
@@ -2201,7 +2271,7 @@ function buildTable(tid,products,days,colorDays){
     const {adq,min,max}=getADQ(p.code);
     const sc=safeCode(p.code);
     html+=`<tr id="row-${tid}-${sc}">
-      <td class="product-name" onclick="openModal('${tid}','${p.code.replace(/'/g,"\\'")}','${p.cutoff}')">${p.code}</td>
+      <td class="product-name" onclick="openModal('${tid}','${p.code.replace(/'/g,"\\'")}','${p.cutoff}')">${pLabel(p.code)}</td>
       <td class="cutoff">${cutHtml(p.cutoff)}</td>
       <td class="adq-cell" id="adq-${tid}-${sc}">${adq?adq.toFixed(1):''}</td>
       <td class="min-cell" id="min-${tid}-${sc}">${min?min.toFixed(1):''}</td>
@@ -2234,7 +2304,7 @@ function openModal(tid,code,cutoff){
   MS={tid,code,active:null,vals:{}};
   const existing=counts[tid][code]||{};
   ['d1','d2','d3','d4','la','var'].forEach(k=>MS.vals[k]=existing[k]??'');
-  document.getElementById('modal-product-name').textContent=code;
+  document.getElementById('modal-product-name').textContent=pLabel(code);
   document.getElementById('modal-cutoff').textContent=cutoff;
   const days=tid==='cake'?CAKE_DAYS:BREAD_DAYS;
   const colored=tid==='cake';
@@ -2357,7 +2427,7 @@ function buildSoldTable(tid,products,days,colorDays){
     if(!sold[tid][p.code])sold[tid][p.code]={};
     const sv=sold[tid][p.code];
     const sc=safeCode(p.code);
-    html+=`<tr><td class="product-name" onclick="openSoldModal('${tid}','${p.code.replace(/'/g,"\\'")}','${p.cutoff}')">${p.code}</td>
+    html+=`<tr><td class="product-name" onclick="openSoldModal('${tid}','${p.code.replace(/'/g,"\\'")}','${p.cutoff}')">${pLabel(p.code)}</td>
       <td class="cutoff">${cutHtml(p.cutoff)}</td>`;
     ['d1','d2','d3','d4','la'].forEach(key=>{
       const val=sv[key]!==undefined&&sv[key]!==''?sv[key]:'';
@@ -2376,7 +2446,7 @@ function openSoldModal(tid,code,cutoff){
   SM={tid,code,active:null,vals:{}};
   const existing=sold[tid][code]||{};
   ['d1','d2','d3','d4','la'].forEach(k=>SM.vals[k]=existing[k]??'');
-  document.getElementById('modal-product-name').textContent=code+' — SOLD';
+  document.getElementById('modal-product-name').textContent=pLabel(code)+' — SOLD';
   document.getElementById('modal-cutoff').textContent='Quantities will be subtracted from DIC';
   const days=tid==='cake'?CAKE_DAYS:BREAD_DAYS;
   const colored=tid==='cake';
@@ -2455,7 +2525,7 @@ function openPackModal(tid,code,mult,targetsStr,targetMultStr){
     active:null,vals:{}};
   const existing=counts[tid][code]||{};
   ['d1','d2','d3','d4','la'].forEach(k=>PM.vals[k]=existing[k]??'');
-  document.getElementById('modal-product-name').textContent=code+' (×'+mult+')';
+  document.getElementById('modal-product-name').textContent=pLabel(code)+' (×'+mult+')';
   document.getElementById('modal-cutoff').textContent='Each unit counts as '+mult+' pcs';
   const days=BREAD_DAYS;
   let html='';
@@ -2962,12 +3032,12 @@ function delProductOptions(withDry){
   let h='<option value="">— choose product —</option>';
   [['Cakes',CAKE_PRODUCTS],['Pastry',BREAD_PRODUCTS],['Polvoron',POLV_PRODUCTS]].forEach(([label,arr])=>{
     h+=`<optgroup label="${label}">`;
-    arr.filter(p=>p.code).forEach(p=>{h+=`<option value="${escapeHTML(p.code)}">${escapeHTML(p.code)}</option>`;});
+    arr.filter(p=>p.code).forEach(p=>{h+=`<option value="${escapeHTML(p.code)}">${escapeHTML(pLabel(p.code))}</option>`;});
     h+='</optgroup>';
   });
   if(withDry&&typeof fcpoDryList==='function'){
     h+='<optgroup label="DRY (FCPO only)">';
-    fcpoDryList().forEach(c=>{h+=`<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`;});
+    fcpoDryList().forEach(c=>{h+=`<option value="${escapeHTML(c)}">${escapeHTML(pLabel(c))}</option>`;});
     h+='</optgroup>';
   }
   return h;
@@ -3149,7 +3219,7 @@ function renderPSTable(){
   allProducts.forEach(p=>{
     if(p.group){html+=`<tr><td class="ps-group" colspan="6">${p.group}</td></tr>`;return;}
     const d=adqData[p.code];
-    html+=`<tr><td class="ps-name">${p.code}</td><td style="color:var(--muted);font-size:.65rem">${p.code}</td>
+    html+=`<tr><td class="ps-name">${pLabel(p.code)}</td><td style="color:var(--muted);font-size:.65rem">${p.code}</td>
       <td>${d?d.qty:''}</td><td>${d?d.adq.toFixed(2):''}</td>
       <td>${d?d.min.toFixed(2):''}</td><td>${d?d.max.toFixed(2):''}</td></tr>`;
   });
@@ -3518,7 +3588,7 @@ function buildCountTable(tid, products, days, colorDays){
     const vCol = vNum===null?'':(vNum<0?'#f87171':vNum>0?'#4ade80':'var(--muted)');
     const pcode = p.code.replace(/'/g,"\\'");
     const isPack = !!p.pack;
-    const nameLabel = isPack ? `↳ ${p.code} <span style="font-size:.55rem;opacity:.6">×${p.mult}</span>` : p.code;
+    const nameLabel = isPack ? `↳ ${pLabel(p.code)} <span style="font-size:.55rem;opacity:.6">×${p.mult}</span>` : pLabel(p.code);
     const nameCls = isPack ? 'style="white-space:nowrap;padding-left:18px!important;font-size:.65rem;color:var(--accent2)"' : 'style="white-space:nowrap;padding-left:6px!important"';
     const rowBg = isPack ? 'style="background:rgba(245,166,35,.04)"' : '';
     html+=`<tr id="crow-${sc}" ${rowBg}>
@@ -3711,7 +3781,7 @@ async function loadMTDVar(input){
       const col = r.qty<0?'#f87171':r.qty>0?'#4ade80':'var(--muted)';
       tr.innerHTML = `<td style="font-size:.72rem;padding:4px 6px;text-align:left">${r.name.substring(0,40)}</td>
         <td style="text-align:center;font-weight:700;color:${col}">${r.qty>0?'+'+r.qty:r.qty}</td>
-        <td style="text-align:center;font-size:.65rem;color:var(--accent2)">${r.code}</td>`;
+        <td style="text-align:center;font-size:.65rem;color:var(--accent2)">${pLabel(r.code)}</td>`;
       tbody.appendChild(tr);
     });
 
@@ -5961,7 +6031,7 @@ function fcpoSections(){
 function fcpoAllProducts(){const out=[];fcpoSections().forEach(s=>s.rows.forEach(r=>{if(r.code)out.push(r.code);}));return out;}
 function fcpoResolveProduct(name){
   const n=String(name||'').trim().toLowerCase();if(!n)return null;
-  return fcpoAllProducts().find(p=>p.toLowerCase()===n)||null;
+  return fcpoAllProducts().find(p=>p.toLowerCase()===n||pLabel(p).toLowerCase()===n)||null;
 }
 
 // ── PARSE ────────────────────────────────────────────────────
@@ -6124,7 +6194,7 @@ function fcpoProductOptions(selected){
   let h='<option value="">— choose product —</option>';
   fcpoSections().forEach(s=>{
     h+='<optgroup label="'+escapeHTML(s.label.replace(/^\S+\s/,''))+'">';
-    s.rows.forEach(r=>{if(r.code)h+='<option value="'+escapeHTML(r.code)+'"'+(r.code===selected?' selected':'')+'>'+escapeHTML(r.code)+'</option>';});
+    s.rows.forEach(r=>{if(r.code)h+='<option value="'+escapeHTML(r.code)+'"'+(r.code===selected?' selected':'')+'>'+escapeHTML(pLabel(r.code))+'</option>';});
     h+='</optgroup>';
   });
   return h;
@@ -6173,7 +6243,7 @@ function fcpoRenderIncoming(){
     html+='<table class="dic-table fcpo-table"><thead>'+head+'</thead><tbody>';
     s.rows.forEach(r=>{
       if(r.group){html+='<tr class="group-row"><td colspan="'+(dates.length+1)+'">'+escapeHTML(r.group)+'</td></tr>';return;}
-      html+='<tr><td class="product-name fcpo-prodcol" style="cursor:default">'+escapeHTML(r.code)+'</td>';
+      html+='<tr><td class="product-name fcpo-prodcol" style="cursor:default">'+escapeHTML(pLabel(r.code))+'</td>';
       dates.forEach(d=>{
         const v=(agg.cells[r.code]||{})[fcpoDateToIso(d)];
         html+='<td class="count-cell'+(v?' has-value':'')+'">'+(v?v:'')+'</td>';
@@ -6367,7 +6437,7 @@ function fcRender(){
     let sub='';
     sub='<div class="fc-sub'+(prod?'':' none')+'"><select onchange="fcSetLink(\''+r.id+'\',this.value)" title="Product this row pulls On hand / Del from">'+fcLinkOptions(prod)+'</select></div>';
     const ov=ord[r.id]!==undefined?ord[r.id]:'';
-    h+='<tr><td class="fc-num">'+n+'</td><td class="fc-code">'+escapeHTML(r.code||'')+'</td>'
+    h+='<tr><td class="fc-num">'+n+'</td><td class="fc-code">'+escapeHTML(pLabel(r.code||''))+'</td>'
       +'<td class="fc-desc">'+escapeHTML(r.desc)+sub+'</td>'
       +'<td style="text-align:center;font-weight:700;color:#93c5fd">'+(oh!==undefined?fcFmt(oh):dash)+'</td>'
       +'<td style="text-align:center;font-weight:700;color:#86efac">'+(dl!==undefined?fcFmt(dl):dash)+'</td>'
@@ -6383,12 +6453,12 @@ function fcLinkOptions(selected){
   let h='<option value="">— link to product —</option>';
   [['Cakes',CAKE_PRODUCTS],['Pastry',BREAD_PRODUCTS],['Polvoron',POLV_PRODUCTS]].forEach(([label,arr])=>{
     h+='<optgroup label="'+label+'">';
-    arr.filter(p=>p.code).forEach(p=>{h+='<option value="'+escapeHTML(p.code)+'"'+(p.code===selected?' selected':'')+'>'+escapeHTML(p.code)+'</option>';});
+    arr.filter(p=>p.code).forEach(p=>{h+='<option value="'+escapeHTML(p.code)+'"'+(p.code===selected?' selected':'')+'>'+escapeHTML(pLabel(p.code))+'</option>';});
     h+='</optgroup>';
   });
   if(typeof fcpoDryList==='function'){
     h+='<optgroup label="DRY (FCPO only)">';
-    fcpoDryList().forEach(c=>{h+='<option value="'+escapeHTML(c)+'"'+(c===selected?' selected':'')+'>'+escapeHTML(c)+'</option>';});
+    fcpoDryList().forEach(c=>{h+='<option value="'+escapeHTML(c)+'"'+(c===selected?' selected':'')+'>'+escapeHTML(pLabel(c))+'</option>';});
     h+='</optgroup>';
   }
   return h;
@@ -6481,9 +6551,9 @@ window.addEventListener('rr-firebase-ready',function(){if(fcLoaded)fcLoad();});
 #help-fab svg{width:100%;height:100%;overflow:visible;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4));}
 .rrm-bob{animation:rrmBob 3.4s ease-in-out infinite;}
 @keyframes rrmBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-.rrm-lids{transform-box:fill-box;transform-origin:center;animation:rrmBlink 4.8s infinite;}
-@keyframes rrmBlink{0%,42%,45%,77%,80%,100%{transform:scaleY(1)}43.5%,78.5%{transform:scaleY(.07)}}
-@media (prefers-reduced-motion:reduce){.rrm-bob,.rrm-lids{animation:none}}
+.rrm-lids{transform-box:fill-box;transform-origin:center;animation:rrmBlink 4.2s ease-in-out infinite;}
+@keyframes rrmBlink{0%,38%,48%,72%,82%,100%{transform:scaleY(1)}43%,77%{transform:scaleY(.04)}}
+@media (prefers-reduced-motion:reduce){.rrm-bob{animation:none}}
 #help-overlay,#help-sub-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1300;display:none}
 #help-sub-overlay{z-index:1400;background:rgba(0,0,0,.7)}
 #help-overlay.open,#help-sub-overlay.open{display:flex;align-items:flex-end;justify-content:center}
