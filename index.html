@@ -34,14 +34,94 @@
 body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;}
 
 /* GATE */
-#gate{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:1000;}
-.gate-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:40px;width:320px;text-align:center;}
-.gate-box h1{font-size:1.4rem;margin-bottom:6px;color:var(--accent);}
-.gate-box p{font-size:.8rem;color:var(--muted);margin-bottom:24px;}
-.gate-box input{width:100%;padding:12px 16px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:1rem;margin-bottom:12px;text-align:center;letter-spacing:4px;}
-.gate-box input:focus{outline:none;border-color:var(--accent);}
+#gate{position:fixed;inset:0;background:var(--bg);display:flex;align-items:stretch;z-index:1000;overflow:auto;}
+.gate-left{flex:1 1 58%;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:44px clamp(28px,5vw,72px);position:relative;overflow:hidden;color:#eaeaea;
+  background:radial-gradient(900px 520px at 8% 0%,rgba(233,69,96,.24),transparent 62%),radial-gradient(700px 480px at 100% 100%,rgba(8,210,232,.12),transparent 60%),linear-gradient(135deg,#1a1a2e 0%,#16213e 55%,#0f3460 100%);}
+[data-theme="light"] .gate-left{color:#212529;background:radial-gradient(900px 520px at 8% 0%,rgba(192,57,43,.14),transparent 62%),radial-gradient(700px 480px at 100% 100%,rgba(45,106,79,.10),transparent 60%),linear-gradient(135deg,#fff5f5 0%,#ffe9ec 55%,#ffd9df 100%);}
+.gl-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.05rem;letter-spacing:.2px;}
+.gl-brand svg{width:46px;height:36px;}
+.gl-head{font-size:clamp(1.6rem,2.8vw,2.5rem);line-height:1.15;font-weight:800;max-width:560px;}
+.gl-head em{font-style:normal;color:var(--accent);}
+.gl-sub{font-size:.92rem;opacity:.75;max-width:520px;line-height:1.5;margin-top:-6px;}
+.gs{max-width:640px;width:100%;}
+.gs-win{background:#101a33;border:1px solid rgba(255,255,255,.1);border-radius:14px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45);color:#eaeaea;}
+[data-theme="light"] .gs-win{background:#fff;border-color:#ced4da;box-shadow:0 20px 50px rgba(120,40,50,.18);color:#212529;}
+.gs-bar{display:flex;align-items:center;gap:6px;padding:9px 12px;background:rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.08);}
+[data-theme="light"] .gs-bar{background:#f1f3f5;border-color:#dee2e6;}
+.gs-bar>i{width:9px;height:9px;border-radius:50%;background:#e94560;opacity:.9}.gs-bar>i:nth-child(2){background:#f5a623}.gs-bar>i:nth-child(3){background:#27ae60}
+.gs-tabs{display:flex;gap:2px;margin-left:10px;overflow:hidden}
+.gs-tabs b{font-size:.62rem;font-weight:700;padding:4px 9px;border-radius:6px;opacity:.55;transition:all .3s}
+.gs-tabs b.on{opacity:1;background:var(--accent);color:#fff}
+.gs-stage{position:relative;height:318px}
+.gs-slide{position:absolute;inset:0;padding:16px 18px;opacity:0;transform:translateX(18px);transition:opacity .6s ease,transform .6s ease;pointer-events:none}
+.gs-slide.on{opacity:1;transform:none;pointer-events:auto}
+.gs-cap{margin-top:16px;min-height:60px}
+.gs-cap strong{display:block;font-size:1rem;margin-bottom:3px}
+.gs-cap span{font-size:.84rem;opacity:.75;line-height:1.45;display:block;max-width:520px}
+.gs-dots{display:flex;gap:8px;margin-top:10px}
+.gs-dots button{color:inherit;width:26px;height:5px;border:0;border-radius:3px;background:currentColor;opacity:.25;cursor:pointer;padding:0;transition:all .3s}
+.gs-dots button.on{opacity:1;background:var(--accent);width:44px}
+/* mock tables */
+.m-tbl{width:100%;border-collapse:collapse;font-size:.7rem}
+.m-tbl th{font-size:.58rem;text-transform:uppercase;letter-spacing:.5px;opacity:.6;font-weight:700;padding:6px 8px;text-align:right}
+.m-tbl th:first-child,.m-tbl td:first-child{text-align:left}
+.m-tbl td{padding:7px 8px;text-align:right;border-top:1px solid rgba(255,255,255,.06);font-variant-numeric:tabular-nums}
+[data-theme="light"] .m-tbl td{border-color:#e9ecef}
+.m-tbl td:first-child{font-weight:700}
+.m-tbl tr.g td{background:#0f3460;color:#f5a623;font-size:.6rem;font-weight:800;letter-spacing:1px;text-align:left;padding:5px 8px}
+[data-theme="light"] .m-tbl tr.g td{background:#d4edda;color:#155724}
+.m-tbl .adq{background:#0a2a0a;color:#86efac}.m-tbl .tot{background:#1a2a3a;color:#f5a623;font-weight:800}
+.m-tbl .d1{color:#93c5fd}.m-tbl .d2{color:#60a5fa}
+[data-theme="light"] .m-tbl .adq{background:#d4edda;color:#155724}[data-theme="light"] .m-tbl .tot{background:#e9ecef;color:#495057}
+[data-theme="light"] .m-tbl .d1{color:#c0392b}[data-theme="light"] .m-tbl .d2{color:#a61c2e}
+.m-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.m-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px 12px}
+[data-theme="light"] .m-card{background:#f8f9fa;border-color:#e2e6ea}
+.m-card small{display:block;font-size:.56rem;text-transform:uppercase;letter-spacing:.6px;opacity:.6;font-weight:700}
+.m-card b{display:block;font-size:1.15rem;margin-top:4px}
+.m-up{color:#27ae60}
+.m-bars{display:flex;align-items:flex-end;gap:9px;height:150px;margin:14px 0 6px;padding:0 4px;border-bottom:1px solid rgba(255,255,255,.12)}
+[data-theme="light"] .m-bars{border-color:#ced4da}
+.m-bars i{flex:1;border-radius:5px 5px 0 0;background:linear-gradient(180deg,var(--accent),rgba(233,69,96,.35));transform-origin:bottom}
+.gs-slide.on .m-bars i{animation:mGrow .9s ease both}
+@keyframes mGrow{from{transform:scaleY(.05)}to{transform:scaleY(1)}}
+.m-days{display:flex;gap:9px;padding:0 4px;font-size:.56rem;opacity:.55;font-weight:700}.m-days span{flex:1;text-align:center}
+.m-prog{height:8px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:12px}
+[data-theme="light"] .m-prog{background:#e9ecef}
+.m-prog i{display:block;height:100%;width:72%;border-radius:5px;background:linear-gradient(90deg,var(--accent2),var(--accent))}
+.gs-slide.on .m-prog i{animation:mFill 1.2s ease both}@keyframes mFill{from{width:0}}
+.m-row{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid rgba(255,255,255,.08);border-radius:10px;margin-bottom:9px;background:rgba(255,255,255,.04)}
+[data-theme="light"] .m-row{border-color:#e2e6ea;background:#f8f9fa}
+.m-row .ic{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:800;color:#fff}
+.m-row .tx{flex:1;font-size:.74rem;font-weight:700}.m-row .tx small{display:block;font-weight:500;opacity:.6;font-size:.62rem;margin-top:2px}
+.m-chip{font-size:.58rem;font-weight:800;padding:4px 10px;border-radius:20px;letter-spacing:.3px}
+.c-ok{background:rgba(39,174,96,.18);color:#27ae60}.c-go{background:rgba(245,166,35,.18);color:#f5a623}.c-wait{background:rgba(137,146,164,.2);color:#8892a4}
+.m-wk{display:grid;grid-template-columns:70px repeat(7,1fr);gap:7px 6px;font-size:.58rem}
+.m-wk .h{padding:6px 0;text-align:center;font-weight:800;border-radius:6px;color:#fff}
+.m-wk .n{display:flex;align-items:center;font-weight:700;opacity:.85}
+.m-wk .c{height:36px;border-radius:6px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.54rem}
+[data-theme="light"] .m-wk .c{background:#eef0f2}
+.m-wk .c.s{background:rgba(233,69,96,.2);color:var(--accent)}.m-wk .c.m{background:rgba(245,166,35,.2);color:#d98c0a}.m-wk .c.o{opacity:.45}
+/* right: sign-in card */
+.gate-right{flex:0 0 min(500px,100%);display:flex;align-items:center;justify-content:center;padding:32px 28px;background:var(--bg);}
+.gate-box{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:34px 30px 26px;width:100%;max-width:400px;text-align:left;box-shadow:0 18px 50px rgba(0,0,0,.28);}
+[data-theme="light"] .gate-box{background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.12);}
+.gc-bot{display:flex;justify-content:center;margin-bottom:6px}.gc-bot svg{width:92px;height:72px;animation:gcFloat 3.6s ease-in-out infinite}
+@keyframes gcFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.gate-box h1{font-size:1.5rem;margin-bottom:4px;color:var(--text);text-align:center;font-weight:800;}
+.gate-box p{font-size:.84rem;color:var(--muted);margin-bottom:22px;text-align:center;}
+.gate-box input{width:100%;padding:14px 16px;background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:1rem;margin-bottom:12px;text-align:left;letter-spacing:normal;transition:border-color .2s,box-shadow .2s;}
+.gate-box input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(233,69,96,.2);}
+.gc-pw{position:relative}.gc-pw input{padding-right:64px}
+.gc-eye{position:absolute;right:8px;top:7px;border:0;background:transparent;color:var(--muted);font-size:.72rem;font-weight:700;padding:8px;cursor:pointer;font-family:inherit}
+.gc-eye:hover{color:var(--text)}
+.gate-box .btn-primary{padding:14px;border-radius:10px;font-size:1.05rem;margin-top:2px;transition:filter .2s,transform .1s}
+.gate-box .btn-primary:hover{filter:brightness(1.08)}.gate-box .btn-primary:active{transform:scale(.99)}
+.gc-note{margin-top:18px;padding-top:16px;border-top:1px solid var(--border);text-align:center;font-size:.74rem;color:var(--muted)}
+.gate-error{color:var(--accent);font-size:.82rem;margin-top:10px;text-align:center;display:none;}
+@media (max-width:900px){.gate-left{display:none}.gate-right{flex:1 1 100%;padding:20px 16px}}
+@media (prefers-reduced-motion:reduce){.gc-bot svg,.gs-slide.on .m-bars i,.gs-slide.on .m-prog i{animation:none}.gs-slide{transition:none}}
 .btn-primary{width:100%;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:1rem;font-weight:600;cursor:pointer;}
-.gate-error{color:var(--accent);font-size:.8rem;margin-top:8px;display:none;}
 
 /* APP */
 #app{display:none;}
@@ -544,16 +624,63 @@ table.nc-table.dsc-table{min-width:0}
 
 <!-- GATE -->
 <div id="gate">
-  <div class="gate-box">
-    <h1>RR Dashboard</h1>
-    <p>Sign in to continue</p>
-    <div id="gate-checking" style="font-size:.8rem;color:var(--muted)">Checking sign-in…</div>
-    <div id="login-fields" style="display:none">
-      <input type="text" id="user-input" placeholder="Username" autocomplete="username" autocapitalize="none" spellcheck="false" style="letter-spacing:normal"/>
-      <input type="password" id="pw-input" placeholder="Password" autocomplete="current-password" style="letter-spacing:normal"/>
-      <button class="btn-primary" id="login-btn" onclick="doLogin()">Sign in</button>
+  <div class="gate-left">
+    <div class="gl-brand"><svg viewBox="30 50 180 140" aria-hidden="true" focusable="false"><path d="M67 81V63M173 81V63" stroke="#9aabb3" stroke-width="9" stroke-linecap="round"/><circle cx="67" cy="59" r="7" fill="#b9c6cc"/><circle cx="173" cy="59" r="7" fill="#b9c6cc"/><path d="M39 111 Q43 76 78 72 H162 Q197 76 201 111 L207 151 Q210 179 184 185 H56 Q30 179 33 151Z" fill="#dce5e9"/><path d="M42 126 Q46 94 79 91 H161 Q194 94 198 126 L201 151 Q203 169 182 174 H58 Q37 169 39 151Z" fill="#0b3c66"/><rect x="75" y="116" width="18" height="39" rx="9" fill="#08d2e8"/><rect x="147" y="116" width="18" height="39" rx="9" fill="#08d2e8"/><circle cx="84" cy="135" r="6.2" fill="#071827"/><circle cx="156" cy="135" r="6.2" fill="#071827"/><circle cx="82" cy="132.5" r="2" fill="#fff"/><circle cx="154" cy="132.5" r="2" fill="#fff"/><rect x="101" y="158" width="38" height="12" rx="6" fill="#08d2e8"/></svg><span>RR Dashboard</span></div>
+    <h2 class="gl-head">Everything your store needs, <em>in one place.</em></h2>
+    <p class="gl-sub">Daily counts, sales, deliveries and schedules, shared across your team's devices.</p>
+    <div class="gs" id="gs" aria-roledescription="carousel" aria-label="What is inside the dashboard">
+      <div class="gs-win">
+        <div class="gs-bar"><i></i><i></i><i></i><div class="gs-tabs"><b data-t="dic">DIC</b><b>Yoda</b><b data-t="sales">Sales</b><b data-t="fcpo">FCPO</b><b>Print</b><b data-t="weekly">Schedule</b></div></div>
+        <div class="gs-stage">
+          <div class="gs-slide on" data-tab="dic" data-title="DIC" data-text="Count every product by day and see ADQ, deliveries and totals at a glance.">
+            <table class="m-tbl"><thead><tr><th>Product</th><th>ADQ</th><th>Del 1</th><th>Del 2</th><th>Total</th></tr></thead><tbody>
+              <tr class="g"><td colspan="5">JUNIOR</td></tr>
+              <tr><td>BF JR</td><td class="adq">6</td><td class="d1">4</td><td class="d2">2</td><td class="tot">12</td></tr>
+              <tr><td>CBC JR</td><td class="adq">5</td><td class="d1">3</td><td class="d2">1</td><td class="tot">9</td></tr>
+              <tr><td>CM JR</td><td class="adq">4</td><td class="d1">2</td><td class="d2">2</td><td class="tot">8</td></tr>
+              <tr class="g"><td colspan="5">PETITE</td></tr>
+              <tr><td>BF PT</td><td class="adq">8</td><td class="d1">5</td><td class="d2">3</td><td class="tot">16</td></tr>
+              <tr><td>CBC PT</td><td class="adq">7</td><td class="d1">4</td><td class="d2">2</td><td class="tot">13</td></tr>
+              <tr><td>TCC PT</td><td class="adq">3</td><td class="d1">2</td><td class="d2">1</td><td class="tot">6</td></tr>
+              <tr class="g"><td colspan="5">REGULAR</td></tr>
+              <tr><td>BF REG</td><td class="adq">5</td><td class="d1">3</td><td class="d2">2</td><td class="tot">10</td></tr>
+            </tbody></table>
+          </div>
+          <div class="gs-slide" data-tab="sales" data-title="Sales" data-text="Key in sales, TC, waste and discount, then track month-to-date against your target.">
+            <div class="m-cards"><div class="m-card"><small>Sales today</small><b>&#8369;48,250</b></div><div class="m-card"><small>TC</small><b>312</b></div><div class="m-card"><small>MTD vs target</small><b class="m-up">72%</b></div></div>
+            <div class="m-bars"><i style="height:46%"></i><i style="height:62%"></i><i style="height:54%"></i><i style="height:78%"></i><i style="height:70%"></i><i style="height:95%"></i><i style="height:84%"></i></div>
+            <div class="m-days"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+            <div class="m-prog"><i></i></div>
+          </div>
+          <div class="gs-slide" data-tab="fcpo" data-title="FCPO Delivery" data-text="Load order files and follow DRY, BAK and CHI deliveries from incoming to received.">
+            <div class="m-row"><div class="ic" style="background:#2980b9">DRY</div><div class="tx">Dry goods order<small>24 items &middot; toppers, bags, paper</small></div><span class="m-chip c-ok">Received</span></div>
+            <div class="m-row"><div class="ic" style="background:#e67e22">BAK</div><div class="tx">Bakery order<small>18 items &middot; breads and pastries</small></div><span class="m-chip c-go">In transit</span></div>
+            <div class="m-row"><div class="ic" style="background:#8e44ad">CHI</div><div class="tx">Cake order<small>31 items &middot; cakes, rolls and icing</small></div><span class="m-chip c-go">In transit</span></div>
+            <div class="m-row"><div class="ic" style="background:#27ae60">DRY</div><div class="tx">Dry goods order<small>12 items &middot; next delivery day</small></div><span class="m-chip c-wait">Incoming</span></div>
+          </div>
+          <div class="gs-slide" data-tab="weekly" data-title="Schedule" data-text="Plan the week for your crew with a clear, color-coded shift grid.">
+            <div class="m-wk"><div></div><div class="h" style="background:var(--mon)">Mon</div><div class="h" style="background:var(--tue)">Tue</div><div class="h" style="background:#7f8c8d">Wed</div><div class="h" style="background:var(--thu)">Thu</div><div class="h" style="background:var(--fri)">Fri</div><div class="h" style="background:var(--sat)">Sat</div><div class="h" style="background:var(--sun)">Sun</div><div class="n">Alex</div><div class="c s">7-4</div><div class="c s">7-4</div><div class="c o"></div><div class="c m">12-9</div><div class="c s">7-4</div><div class="c s">7-4</div><div class="c o"></div><div class="n">Bea</div><div class="c m">12-9</div><div class="c o"></div><div class="c s">7-4</div><div class="c s">7-4</div><div class="c o"></div><div class="c m">12-9</div><div class="c m">12-9</div><div class="n">Carlo</div><div class="c o"></div><div class="c m">12-9</div><div class="c m">12-9</div><div class="c o"></div><div class="c s">7-4</div><div class="c s">7-4</div><div class="c s">7-4</div><div class="n">Dana</div><div class="c s">7-4</div><div class="c s">7-4</div><div class="c o"></div><div class="c s">7-4</div><div class="c m">12-9</div><div class="c o"></div><div class="c s">7-4</div><div class="n">Eli</div><div class="c m">12-9</div><div class="c m">12-9</div><div class="c s">7-4</div><div class="c o"></div><div class="c s">7-4</div><div class="c m">12-9</div><div class="c o"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="gs-cap"><strong id="gs-title">DIC</strong><span id="gs-text">Count every product by day and see ADQ, deliveries and totals at a glance.</span></div>
+      <div class="gs-dots" id="gs-dots"><button type="button" class="on" aria-label="DIC"></button><button type="button" aria-label="Sales"></button><button type="button" aria-label="FCPO Delivery"></button><button type="button" aria-label="Schedule"></button></div>
     </div>
-    <div class="gate-error" id="gate-error"></div>
+  </div>
+  <div class="gate-right">
+    <div class="gate-box">
+      <div class="gc-bot"><svg viewBox="30 50 180 140" aria-hidden="true" focusable="false"><path d="M67 81V63M173 81V63" stroke="#9aabb3" stroke-width="9" stroke-linecap="round"/><circle cx="67" cy="59" r="7" fill="#b9c6cc"/><circle cx="173" cy="59" r="7" fill="#b9c6cc"/><path d="M39 111 Q43 76 78 72 H162 Q197 76 201 111 L207 151 Q210 179 184 185 H56 Q30 179 33 151Z" fill="#dce5e9"/><path d="M42 126 Q46 94 79 91 H161 Q194 94 198 126 L201 151 Q203 169 182 174 H58 Q37 169 39 151Z" fill="#0b3c66"/><rect x="75" y="116" width="18" height="39" rx="9" fill="#08d2e8"/><rect x="147" y="116" width="18" height="39" rx="9" fill="#08d2e8"/><circle cx="84" cy="135" r="6.2" fill="#071827"/><circle cx="156" cy="135" r="6.2" fill="#071827"/><circle cx="82" cy="132.5" r="2" fill="#fff"/><circle cx="154" cy="132.5" r="2" fill="#fff"/><rect x="101" y="158" width="38" height="12" rx="6" fill="#08d2e8"/></svg></div>
+      <h1>RR Dashboard</h1>
+      <p>Sign in to continue</p>
+      <div id="gate-checking" style="font-size:.8rem;color:var(--muted);text-align:center">Checking sign-in…</div>
+      <div id="login-fields" style="display:none">
+        <input type="text" id="user-input" placeholder="Username" aria-label="Username" autocomplete="username" autocapitalize="none" spellcheck="false" style="letter-spacing:normal"/>
+        <div class="gc-pw"><input type="password" id="pw-input" placeholder="Password" aria-label="Password" autocomplete="current-password" style="letter-spacing:normal"/><button type="button" class="gc-eye" id="gc-eye" onclick="gateTogglePw()">Show</button></div>
+        <button class="btn-primary" id="login-btn" onclick="doLogin()">Log in</button>
+        <div class="gc-note">Accounts are created by your admin.</div>
+      </div>
+      <div class="gate-error" id="gate-error"></div>
+    </div>
   </div>
 </div>
 
@@ -2037,6 +2164,30 @@ async function loadFirebaseData(){
 // ── SIGN IN (Firebase Authentication) ────────────────────────
 // Usernames and passwords live in Firebase (Authentication > Users), not in this code.
 let appStarted=false,authBooted=false;
+
+// ── Login page: slideshow + show/hide password ──
+function gateTogglePw(){
+  const i=document.getElementById('pw-input'),b=document.getElementById('gc-eye');if(!i||!b)return;
+  const show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'Hide':'Show';
+}
+(function(){
+  const root=document.getElementById('gs');if(!root)return;
+  const slides=[...root.querySelectorAll('.gs-slide')],dots=[...root.querySelectorAll('#gs-dots button')],tabs=[...root.querySelectorAll('.gs-tabs b')];
+  const title=document.getElementById('gs-title'),text=document.getElementById('gs-text'),gate=document.getElementById('gate');
+  const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let i=0,t=0,paused=false;
+  function show(n){
+    i=(n+slides.length)%slides.length;
+    slides.forEach((s,k)=>s.classList.toggle('on',k===i));
+    dots.forEach((d,k)=>d.classList.toggle('on',k===i));
+    const s=slides[i];title.textContent=s.dataset.title;text.textContent=s.dataset.text;
+    tabs.forEach(b=>b.classList.toggle('on',b.dataset.t===s.dataset.tab));
+  }
+  function loop(){clearInterval(t);if(reduce)return;t=setInterval(()=>{if(paused||gate.style.display==='none')return;show(i+1);},4500);}
+  dots.forEach((d,k)=>d.addEventListener('click',()=>{show(k);loop();}));
+  root.addEventListener('mouseenter',()=>{paused=true;});root.addEventListener('mouseleave',()=>{paused=false;});
+  show(0);loop();
+})();
 function authError(msg){const e=document.getElementById('gate-error');e.textContent=msg||'';e.style.display=msg?'block':'none';}
 function showGate(){
   document.getElementById('app').style.display='none';
