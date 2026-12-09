@@ -246,6 +246,17 @@ async function saveProductConfig(payload) {
   await setDoc(productConfigRef(), clean({ ...payload, updatedMs: Date.now() }));
   return true;
 }
+// Sales fields that must survive day changes and code updates (everything except Sales / TC / Waste / Discount)
+async function loadSalesKeep() {
+  if (!CONFIGURED || !db) return null;
+  const snap = await getDoc(sref('config', 'salesKeep'));
+  return snap.exists() ? snap.data() : null;
+}
+async function saveSalesKeep(vals) {
+  if (!CONFIGURED || !db) throw new Error('Firebase not configured');
+  await setDoc(sref('config', 'salesKeep'), clean({ ...vals, updatedMs: Date.now() }), { merge: true });
+  return true;
+}
 // Forecast – numbered product list, product links and typed order quantities (one shared document)
 async function loadForecast() {
   if (!CONFIGURED || !db) return null;
@@ -272,7 +283,7 @@ async function logHelp(entry) {
   try { await addDoc(scol('helpLog'), { ...clean(entry), at: serverTimestamp() }); }
   catch (err) { console.warn('[Firebase] help log failed:', err); }
 }
-window.RRFB = { logHelp, loadForecast, saveForecast, loadFcpo, saveFcpo, dateKey, loadDay, saveDay, flushSave, loadWeeklySchedule, saveWeeklySchedule, loadDailyChecker, saveDailyChecker, clearDailyChecker, setStatus, loadNonCash, saveNonCash, listPmf, savePmf, deletePmf, loadDiscounts, saveDiscounts, loadOss, saveOss, loadMat, saveMat, loadProductConfig, saveProductConfig };
+window.RRFB = { loadSalesKeep, saveSalesKeep, logHelp, loadForecast, saveForecast, loadFcpo, saveFcpo, dateKey, loadDay, saveDay, flushSave, loadWeeklySchedule, saveWeeklySchedule, loadDailyChecker, saveDailyChecker, clearDailyChecker, setStatus, loadNonCash, saveNonCash, listPmf, savePmf, deletePmf, loadDiscounts, saveDiscounts, loadOss, saveOss, loadMat, saveMat, loadProductConfig, saveProductConfig };
 // ── One user = one DIC ───────────────────────────────────────
 // After sign-in we read users/{uid} (only that user can read it, nobody can write it from the app).
 // It says which store the account belongs to, e.g. { storeId: "RR7024", storeName: "RR Waltermart Plaridel" }.

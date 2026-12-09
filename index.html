@@ -1948,6 +1948,33 @@ function firebaseSnapshot(){
   };
 }
 
+
+// ── Sales fields that stay until you change them (only Sales, TC, Waste and Discount start empty each day) ──
+const SALES_KEEP=['grab','fpanda','mtd-tgt','mtd-ly','mtd','ac'];
+function salesKeepValues(){const o={};SALES_KEEP.forEach(k=>{o[k.replace(/-/g,'_')]=getSalesVal('s-'+k);});return o;}
+function applySalesKeep(v){
+ SALES_KEEP.forEach(k=>{
+  const x=v[k.replace(/-/g,'_')],el=document.getElementById('s-'+k);
+  if(!el||x===undefined||x===null)return;
+  const n=Number(x)||0;
+  el.dataset.raw=n?String(n):'';el.value=n?n.toLocaleString('en-PH'):'';
+ });
+ updateMTD();
+}
+function saveSalesKeep(){
+ if(!firebaseHydrated)return;
+ const vals=salesKeepValues();
+ try{LS.set('rr_sales_keep',JSON.stringify(vals));}catch(e){}
+ if(window.RRFB&&window.RRFB.saveSalesKeep)window.RRFB.saveSalesKeep(vals).catch(err=>console.error('[Sales] shared save failed:',err));
+}
+async function loadSalesKeep(){
+ let remote=null;
+ try{if(window.RRFB&&window.RRFB.loadSalesKeep)remote=await window.RRFB.loadSalesKeep();}catch(e){console.error('[Sales] shared load failed:',e);return;}
+ if(remote){applySalesKeep(remote);try{LS.set('rr_sales_keep',JSON.stringify(salesKeepValues()));}catch(e){}return;}
+ // first time: use this browser's copy (if any), then start the shared copy from whatever is on screen
+ try{const local=JSON.parse(LS.get('rr_sales_keep')||'null');if(local)applySalesKeep(local);}catch(e){}
+ firebaseHydrated=true;saveSalesKeep();
+}
 function autoSaveFirebase(immediate=false){
   if(!firebaseHydrated || !window.RRFB?.saveDay) return;
   window.RRFB.saveDay(firebaseSnapshot(), immediate);
@@ -1980,6 +2007,7 @@ async function loadFirebaseData(){
       loadADQ();
       loadSales();
     }
+    await loadSalesKeep();
     firebaseHydrated=true;
     // Re-render the existing tables from the Firebase state.
     buildTable('cake',CAKE_PRODUCTS,CAKE_DAYS,true);
@@ -3362,7 +3390,7 @@ function saveSales(){
     });
     LS.set('rr_sales',JSON.stringify(all));
     updateMTD();
-    autoSaveFirebase(true);
+    autoSaveFirebase(true);saveSalesKeep();
     document.getElementById('sales-save-note').textContent='✓ Saved '+todayKey;
   }catch(e){}
 }
@@ -3930,7 +3958,7 @@ function fmtSales(el){
   // Trigger MTD update if this is an MTD field
   if(el.id==='s-mtd'||el.id==='s-mtd-tgt') updateMTD();
   clearTimeout(window.__rrSalesSaveTimer);
-  window.__rrSalesSaveTimer=setTimeout(()=>autoSaveFirebase(false),600);
+  window.__rrSalesSaveTimer=setTimeout(()=>{autoSaveFirebase(false);saveSalesKeep();},600);
 }
 function getSalesVal(id){
   const el=document.getElementById(id);
@@ -6649,6 +6677,17 @@ window.addEventListener('rr-firebase-ready',function(){if(fcLoaded)fcLoad();});
 .rrm-lids{transform-box:fill-box;transform-origin:center;animation:rrmBlink 4.2s ease-in-out infinite;}
 @keyframes rrmBlink{0%,38%,48%,72%,82%,100%{transform:scaleY(1)}43%,77%{transform:scaleY(.04)}}
 @media (prefers-reduced-motion:reduce){.rrm-bob{animation:none}}
+#help-fab{overflow:visible;}
+.rrm-lids{transition:transform .6s ease;}
+#rrm.rrm-sleep .rrm-lids{animation:none;transform:scaleY(.07);}
+#rrm.rrm-sleep .rrm-bob{animation-duration:6.5s;}
+.rrm-zz text{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-weight:800;fill:#08d2e8;stroke:#0b3c66;stroke-width:3px;paint-order:stroke;stroke-linejoin:round;opacity:0;}
+#rrm.rrm-sleep .rrm-zz text{animation:rrmZ 3.6s ease-in infinite;}
+#rrm.rrm-sleep .rrm-zz text:nth-child(2){animation-delay:1.2s;}
+#rrm.rrm-sleep .rrm-zz text:nth-child(3){animation-delay:2.4s;}
+@keyframes rrmZ{0%{opacity:0;transform:translate(0,0) scale(.5)}15%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(28px,-64px) scale(1.2)}}
+@media (prefers-reduced-motion:reduce){#rrm.rrm-sleep .rrm-zz text{animation:none;opacity:.85}#rrm.rrm-sleep .rrm-zz text:nth-child(n+2){display:none}}
+
 #help-overlay,#help-sub-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1300;display:none}
 #help-sub-overlay{z-index:1400;background:rgba(0,0,0,.7)}
 #help-overlay.open,#help-sub-overlay.open{display:flex;align-items:flex-end;justify-content:center}
@@ -6737,6 +6776,7 @@ window.addEventListener('rr-firebase-ready',function(){if(fcLoaded)fcLoad();});
       <circle r="10" fill="#9aabb3"/><circle r="6.5" fill="#b6c4ca"/>
     </g>
   </g>
+  <g class="rrm-zz" aria-hidden="true"><text x="184" y="74" font-size="22">z</text><text x="184" y="74" font-size="26">Z</text><text x="184" y="74" font-size="30">Z</text></g>
 </svg>
 </button>
 <div id="help-overlay" onclick="if(event.target===this)helpClose()">
@@ -7048,7 +7088,8 @@ function helpLog(kind,topic,text){
   const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const SR={x:186,y:179},SL={x:54,y:179},REST=72,AMIN=-78,AMAX=105,EASE=.2;
   const cur={r:REST,l:REST,rot:0,hx:0,hy:0,ex:0,ey:0},tgt=Object.assign({},cur);
-  let raf=0,timer=0;
+  let raf=0,timer=0,sleepT=0,asleep=false;
+  const SLEEP_MS=60000;   // no activity for 1 minute → falls asleep
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   function armAngle(c,s,side){
     let a=Math.atan2(c.y-s.y,side*(c.x-s.x))*180/Math.PI;
@@ -7064,7 +7105,18 @@ function helpLog(kind,topic,text){
     tgt.rot=clamp(dx/140,-1,1)*5;tgt.hx=clamp(dx/200,-1,1)*3;tgt.hy=clamp(dy/200,-1,1)*2;
     start();clearTimeout(timer);timer=setTimeout(rest,4000);
   }
-  function rest(){Object.assign(tgt,{r:REST,l:REST,rot:0,hx:0,hy:0,ex:0,ey:0});start();}
+  function rest(){if(asleep)return;Object.assign(tgt,{r:REST,l:REST,rot:0,hx:0,hy:0,ex:0,ey:0});start();}
+  function sleepNow(){
+    const ov=document.getElementById('help-overlay');
+    if(ov&&ov.classList.contains('open')){armSleep();return;}   // don't nod off while Help is open
+    asleep=true;clearTimeout(timer);svg.classList.add('rrm-sleep');
+    Object.assign(tgt,{r:90,l:90,rot:8,hx:3,hy:4,ex:0,ey:0});start();   // arms down, head tilted, eyes closed (CSS)
+  }
+  function armSleep(){clearTimeout(sleepT);sleepT=setTimeout(sleepNow,SLEEP_MS);}
+  function activity(){
+    if(asleep){asleep=false;svg.classList.remove('rrm-sleep');rest();}
+    armSleep();
+  }
   function frame(){
     let moving=false;
     for(const k in cur){const d=tgt[k]-cur[k];if(reduce||Math.abs(d)<.02)cur[k]=tgt[k];else{cur[k]+=d*EASE;moving=true;}}
@@ -7076,11 +7128,12 @@ function helpLog(kind,topic,text){
     raf=moving?requestAnimationFrame(frame):0;
   }
   function start(){if(!raf)raf=requestAnimationFrame(frame);}
-  window.addEventListener('pointermove',e=>aim(e.clientX,e.clientY),{passive:true});
-  window.addEventListener('pointerdown',e=>aim(e.clientX,e.clientY),{passive:true});
+  window.addEventListener('pointermove',e=>{activity();aim(e.clientX,e.clientY);},{passive:true});
+  window.addEventListener('pointerdown',e=>{activity();aim(e.clientX,e.clientY);},{passive:true});
+  ['keydown','wheel','touchstart','scroll'].forEach(ev=>window.addEventListener(ev,activity,{passive:true,capture:true}));
   document.documentElement.addEventListener('mouseleave',rest);
   window.addEventListener('blur',rest);
-  rest();
+  rest();armSleep();
 })();
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
