@@ -595,6 +595,9 @@ table.nc-table.dsc-table{min-width:0}
   /* ── Yoda > Forecast: all 7 columns fit the screen ── */
   body .fcpo-wrap{padding:4px;}
   body .fcpo-scroll{overflow-x:hidden;max-height:calc(100vh - 222px);max-height:calc(100dvh - 222px);}
+  body #fcpo-incoming-host.fcpo-scroll{overflow-x:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;max-height:calc(100vh - 190px);max-height:calc(100dvh - 190px);}
+  body table.fcpo-table th.fcpo-prodcol,body table.fcpo-table td.fcpo-prodcol{width:92px;min-width:92px;max-width:92px;font-size:.55rem;padding-left:4px;padding-right:2px;}
+  body table.fcpo-table th.day-header,body table.fcpo-table td.count-cell{width:36px;min-width:36px;}
   body .fc-table{table-layout:fixed!important;width:100%;min-width:0!important;font-size:.55rem;}
   body .fc-table th{padding:3px 1px;font-size:.5rem!important;white-space:normal;min-width:0!important;line-height:1.15;}
   body .fc-table th span{font-size:.45rem!important;}
@@ -2174,8 +2177,7 @@ function gateTogglePw(){
   const root=document.getElementById('gs');if(!root)return;
   const slides=[...root.querySelectorAll('.gs-slide')],dots=[...root.querySelectorAll('#gs-dots button')],tabs=[...root.querySelectorAll('.gs-tabs b')];
   const title=document.getElementById('gs-title'),text=document.getElementById('gs-text'),gate=document.getElementById('gate');
-  const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let i=0,t=0,paused=false;
+  let i=0,t=0;
   function show(n){
     i=(n+slides.length)%slides.length;
     slides.forEach((s,k)=>s.classList.toggle('on',k===i));
@@ -2183,9 +2185,8 @@ function gateTogglePw(){
     const s=slides[i];title.textContent=s.dataset.title;text.textContent=s.dataset.text;
     tabs.forEach(b=>b.classList.toggle('on',b.dataset.t===s.dataset.tab));
   }
-  function loop(){clearInterval(t);if(reduce)return;t=setInterval(()=>{if(paused||gate.style.display==='none')return;show(i+1);},4500);}
+  function loop(){clearInterval(t);t=setInterval(()=>{if(gate.style.display==='none')return;show(i+1);},4500);}
   dots.forEach((d,k)=>d.addEventListener('click',()=>{show(k);loop();}));
-  root.addEventListener('mouseenter',()=>{paused=true;});root.addEventListener('mouseleave',()=>{paused=false;});
   show(0);loop();
 })();
 function authError(msg){const e=document.getElementById('gate-error');e.textContent=msg||'';e.style.display=msg?'block':'none';}
@@ -6827,7 +6828,14 @@ window.addEventListener('rr-firebase-ready',function(){if(fcLoaded)fcLoad();});
 @keyframes rrmBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .rrm-lids{transform-box:fill-box;transform-origin:center;animation:rrmBlink 4.2s ease-in-out infinite;}
 @keyframes rrmBlink{0%,38%,48%,72%,82%,100%{transform:scaleY(1)}43%,77%{transform:scaleY(.04)}}
-@media (prefers-reduced-motion:reduce){.rrm-bob{animation:none}}
+#rrm.rrm-shock .rrm-lids{animation:none;transform:none;}
+#rrm.rrm-shock .rrm-lids>rect{transform-box:fill-box;transform-origin:center;transform:scale(1.5,1.28);transition:transform .12s ease-out;}
+#rrm.rrm-shock .rrm-lids g[clip-path] circle{transform-box:fill-box;transform-origin:center;transform:scale(.5);}
+#rrm.rrm-shock .rrm-bob{animation:rrmJolt .55s ease-out 1;}
+@keyframes rrmJolt{0%{transform:translateY(0)}25%{transform:translateY(-16px) scale(1.03)}55%{transform:translateY(2px)}75%{transform:translateY(-5px)}100%{transform:translateY(0)}}
+.rrm-bang{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-weight:900;fill:#f5a623;stroke:#0b3c66;stroke-width:4px;paint-order:stroke;stroke-linejoin:round;opacity:0;transform-box:fill-box;transform-origin:center bottom;}
+#rrm.rrm-shock .rrm-bang{animation:rrmBang 2.6s ease-out both;}
+@keyframes rrmBang{0%{opacity:0;transform:scale(.2)}8%{opacity:1;transform:scale(1.35)}16%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
 #help-fab{overflow:visible;}
 .rrm-lids{transition:transform .6s ease;}
 #rrm.rrm-sleep .rrm-lids{animation:none;transform:scaleY(.07);}
@@ -6837,7 +6845,6 @@ window.addEventListener('rr-firebase-ready',function(){if(fcLoaded)fcLoad();});
 #rrm.rrm-sleep .rrm-zz text:nth-child(2){animation-delay:1.2s;}
 #rrm.rrm-sleep .rrm-zz text:nth-child(3){animation-delay:2.4s;}
 @keyframes rrmZ{0%{opacity:0;transform:translate(0,0) scale(.5)}15%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(28px,-64px) scale(1.2)}}
-@media (prefers-reduced-motion:reduce){#rrm.rrm-sleep .rrm-zz text{animation:none;opacity:.85}#rrm.rrm-sleep .rrm-zz text:nth-child(n+2){display:none}}
 
 #help-overlay,#help-sub-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1300;display:none}
 #help-sub-overlay{z-index:1400;background:rgba(0,0,0,.7)}
@@ -6876,7 +6883,7 @@ window.addEventListener('rr-firebase-ready',function(){if(fcLoaded)fcLoad();});
 @media print{#help-fab,#help-overlay,#help-sub-overlay{display:none!important}}
 </style>
 
-<button id="help-fab" onclick="helpOpen()" aria-label="Help" title="Help">
+<button id="help-fab" onclick="helpOpen()" aria-label="Jarvis (Help)" title="Jarvis — Help">
 <svg id="rrm" viewBox="0 0 240 280" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <defs>
     <clipPath id="rrmLensL"><rect x="75" y="116" width="18" height="39" rx="9"/></clipPath>
@@ -6927,12 +6934,13 @@ window.addEventListener('rr-firebase-ready',function(){if(fcLoaded)fcLoad();});
       <circle r="10" fill="#9aabb3"/><circle r="6.5" fill="#b6c4ca"/>
     </g>
   </g>
+  <text class="rrm-bang" x="168" y="62" font-size="46" aria-hidden="true">!</text>
   <g class="rrm-zz" aria-hidden="true"><text x="184" y="74" font-size="22">z</text><text x="184" y="74" font-size="26">Z</text><text x="184" y="74" font-size="30">Z</text></g>
 </svg>
 </button>
 <div id="help-overlay" onclick="if(event.target===this)helpClose()">
-  <div id="help-panel" role="dialog" aria-label="Help">
-    <div class="help-head"><span class="help-title"><svg viewBox="30 50 180 140" aria-hidden="true" focusable="false"><path d="M67 81V63M173 81V63" stroke="#9aabb3" stroke-width="9" stroke-linecap="round"/><circle cx="67" cy="59" r="7" fill="#b9c6cc"/><circle cx="173" cy="59" r="7" fill="#b9c6cc"/><path d="M39 111 Q43 76 78 72 H162 Q197 76 201 111 L207 151 Q210 179 184 185 H56 Q30 179 33 151Z" fill="#dce5e9"/><path d="M42 126 Q46 94 79 91 H161 Q194 94 198 126 L201 151 Q203 169 182 174 H58 Q37 169 39 151Z" fill="#0b3c66"/><rect x="75" y="116" width="18" height="39" rx="9" fill="#08d2e8"/><rect x="147" y="116" width="18" height="39" rx="9" fill="#08d2e8"/><circle cx="84" cy="135" r="6.2" fill="#071827"/><circle cx="156" cy="135" r="6.2" fill="#071827"/><circle cx="82" cy="132.5" r="2" fill="#fff"/><circle cx="154" cy="132.5" r="2" fill="#fff"/><rect x="101" y="158" width="38" height="12" rx="6" fill="#08d2e8"/></svg> How can I help?</span><button class="help-x" onclick="helpClose()" aria-label="Close">✕</button></div>
+  <div id="help-panel" role="dialog" aria-label="Jarvis">
+    <div class="help-head"><span class="help-title"><svg viewBox="30 50 180 140" aria-hidden="true" focusable="false"><path d="M67 81V63M173 81V63" stroke="#9aabb3" stroke-width="9" stroke-linecap="round"/><circle cx="67" cy="59" r="7" fill="#b9c6cc"/><circle cx="173" cy="59" r="7" fill="#b9c6cc"/><path d="M39 111 Q43 76 78 72 H162 Q197 76 201 111 L207 151 Q210 179 184 185 H56 Q30 179 33 151Z" fill="#dce5e9"/><path d="M42 126 Q46 94 79 91 H161 Q194 94 198 126 L201 151 Q203 169 182 174 H58 Q37 169 39 151Z" fill="#0b3c66"/><rect x="75" y="116" width="18" height="39" rx="9" fill="#08d2e8"/><rect x="147" y="116" width="18" height="39" rx="9" fill="#08d2e8"/><circle cx="84" cy="135" r="6.2" fill="#071827"/><circle cx="156" cy="135" r="6.2" fill="#071827"/><circle cx="82" cy="132.5" r="2" fill="#fff"/><circle cx="154" cy="132.5" r="2" fill="#fff"/><rect x="101" y="158" width="38" height="12" rx="6" fill="#08d2e8"/></svg> Jarvis · How can I help?</span><button class="help-x" onclick="helpClose()" aria-label="Close">✕</button></div>
     <div id="help-body"></div>
     <div class="help-foot">
       <input id="help-input" type="text" placeholder="Type your question…" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key==='Enter')helpAsk()">
@@ -7107,7 +7115,7 @@ function helpClose(){
 function helpHome(greeting){
   helpCurrent=null;
   const here=helpCurrentTab();
-  let html='<div class="help-hello">'+(greeting||'Hello! Tap what you need help with.')+'</div>';
+  let html='<div class="help-hello">'+(greeting||'Hi, I\'m Jarvis! Tap what you need help with.')+'</div>';
   const order=HELP_TOPICS.slice().sort((a,b)=>(b.id===here)-(a.id===here));
   order.forEach(t=>{
     html+='<button class="help-card'+(t.id===here?' here':'')+'" onclick="helpShow(\''+t.id+'\')"><span>'+(t.id===here?'<span class="help-here">HELP FOR THIS PAGE</span>':'')+helpEsc(t.title)+'</span></button>';
@@ -7236,10 +7244,9 @@ function helpLog(kind,topic,text){
   const svg=document.getElementById('rrm');if(!svg)return;
   const rotR=svg.querySelector('#rrmArmR .rrm-rot'),rotL=svg.querySelector('#rrmArmL .rrm-rot');
   const head=svg.querySelector('#rrmHead'),eyeL=svg.querySelector('#rrmEyeL'),eyeR=svg.querySelector('#rrmEyeR');
-  const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const SR={x:186,y:179},SL={x:54,y:179},REST=72,AMIN=-78,AMAX=105,EASE=.2;
   const cur={r:REST,l:REST,rot:0,hx:0,hy:0,ex:0,ey:0},tgt=Object.assign({},cur);
-  let raf=0,timer=0,sleepT=0,asleep=false;
+  let raf=0,timer=0,sleepT=0,asleep=false,shocking=false,shockT=0,shockI=0;
   const SLEEP_MS=60000;   // no activity for 1 minute → falls asleep
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   function armAngle(c,s,side){
@@ -7248,6 +7255,7 @@ function helpLog(kind,topic,text){
     return a;
   }
   function aim(x,y){
+    if(shocking)return;   // busy panicking
     const m=svg.getScreenCTM();if(!m)return;               // button hidden (login screen)
     const pt=svg.createSVGPoint();pt.x=x;pt.y=y;const c=pt.matrixTransform(m.inverse());
     tgt.r=armAngle(c,SR,1);tgt.l=armAngle(c,SL,-1);
@@ -7256,7 +7264,7 @@ function helpLog(kind,topic,text){
     tgt.rot=clamp(dx/140,-1,1)*5;tgt.hx=clamp(dx/200,-1,1)*3;tgt.hy=clamp(dy/200,-1,1)*2;
     start();clearTimeout(timer);timer=setTimeout(rest,4000);
   }
-  function rest(){if(asleep)return;Object.assign(tgt,{r:REST,l:REST,rot:0,hx:0,hy:0,ex:0,ey:0});start();}
+  function rest(){if(asleep||shocking)return;Object.assign(tgt,{r:REST,l:REST,rot:0,hx:0,hy:0,ex:0,ey:0});start();}
   function sleepNow(){
     const ov=document.getElementById('help-overlay');
     if(ov&&ov.classList.contains('open')){armSleep();return;}   // don't nod off while Help is open
@@ -7264,13 +7272,25 @@ function helpLog(kind,topic,text){
     Object.assign(tgt,{r:90,l:90,rot:8,hx:3,hy:4,ex:0,ey:0});start();   // arms down, head tilted, eyes closed (CSS)
   }
   function armSleep(){clearTimeout(sleepT);sleepT=setTimeout(sleepNow,SLEEP_MS);}
+  // Jarvis is woken up by the mouse: eyes go wide, arms flap about, then he calms down
+  function shock(){
+    shocking=true;clearTimeout(timer);clearInterval(shockI);svg.classList.add('rrm-shock');
+    let n=0;
+    const flap=()=>{
+      const up=(n++%2)===0,s=up?1:-1,j=()=>Math.random()*18-9;
+      Object.assign(tgt,{r:(up?-66:100)+j(),l:(up?100:-66)+j(),rot:s*(6+Math.random()*3),hx:s*2.5,hy:-2,ex:0,ey:0});start();
+    };
+    flap();shockI=setInterval(flap,120);
+    clearTimeout(shockT);
+    shockT=setTimeout(()=>{clearInterval(shockI);shocking=false;svg.classList.remove('rrm-shock');rest();},2600);
+  }
   function activity(){
-    if(asleep){asleep=false;svg.classList.remove('rrm-sleep');rest();}
+    if(asleep){asleep=false;svg.classList.remove('rrm-sleep');shock();}
     armSleep();
   }
   function frame(){
     let moving=false;
-    for(const k in cur){const d=tgt[k]-cur[k];if(reduce||Math.abs(d)<.02)cur[k]=tgt[k];else{cur[k]+=d*EASE;moving=true;}}
+    for(const k in cur){const d=tgt[k]-cur[k];if(Math.abs(d)<.02)cur[k]=tgt[k];else{cur[k]+=d*EASE;moving=true;}}
     rotR.setAttribute('transform','rotate('+cur.r.toFixed(2)+')');
     rotL.setAttribute('transform','rotate('+cur.l.toFixed(2)+')');
     head.setAttribute('transform','translate('+cur.hx.toFixed(2)+' '+cur.hy.toFixed(2)+') rotate('+cur.rot.toFixed(2)+' 120 185)');
