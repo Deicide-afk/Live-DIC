@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
 <title>RR Dashboard</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1a1a2e">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RR Dashboard">
 <style>
 :root {
   --bg:#1a1a2e;--surface:#16213e;--card:#0f3460;--accent:#e94560;--accent2:#f5a623;
@@ -34,6 +41,10 @@
 body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;}
 
 /* GATE */
+#save-alert{position:fixed;top:0;left:0;right:0;z-index:1500;background:#b3261e;color:#fff;font-size:.78rem;font-weight:600;padding:8px 12px;align-items:center;justify-content:center;gap:10px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.4);}
+#save-alert button{background:#fff;color:#b3261e;border:0;border-radius:6px;padding:5px 12px;font-weight:800;font-size:.72rem;cursor:pointer;font-family:inherit;flex:none}
+#update-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:1400;background:var(--surface);color:var(--text);border:1px solid var(--accent2);border-radius:12px;padding:10px 14px;font-size:.78rem;font-weight:600;display:none;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:92vw}
+#update-bar button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;font-weight:800;font-size:.74rem;cursor:pointer;font-family:inherit}
 #gate{position:fixed;inset:0;background:var(--bg);display:flex;align-items:stretch;z-index:1000;overflow:auto;}
 .gate-left{flex:1 1 58%;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:44px clamp(28px,5vw,72px);position:relative;overflow:hidden;color:#eaeaea;
   background:radial-gradient(900px 520px at 8% 0%,rgba(233,69,96,.24),transparent 62%),radial-gradient(700px 480px at 100% 100%,rgba(8,210,232,.12),transparent 60%),linear-gradient(135deg,#1a1a2e 0%,#16213e 55%,#0f3460 100%);}
@@ -43,18 +54,22 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:1
 .gl-head{font-size:clamp(1.6rem,2.8vw,2.5rem);line-height:1.15;font-weight:800;max-width:560px;}
 .gl-head em{font-style:normal;color:var(--accent);}
 .gl-sub{font-size:.92rem;opacity:.75;max-width:520px;line-height:1.5;margin-top:-6px;}
-.gs{max-width:640px;width:100%;}
-.gs-win{background:#101a33;border:1px solid rgba(255,255,255,.1);border-radius:14px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45);color:#eaeaea;}
-[data-theme="light"] .gs-win{background:#fff;border-color:#ced4da;box-shadow:0 20px 50px rgba(120,40,50,.18);color:#212529;}
+.gs{width:100%;max-width:700px;}
+.gs-track{position:relative;width:700px;height:376px;}
+.gs-card{position:absolute;top:10px;left:134px;width:432px;background:#101a33;border:1px solid rgba(255,255,255,.1);border-radius:14px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45);color:#eaeaea;user-select:none;-webkit-user-select:none;
+  transition:transform .75s cubic-bezier(.22,.8,.3,1),opacity .75s ease,filter .75s ease;will-change:transform,filter;}
+[data-theme="light"] .gs-card{background:#fff;border-color:#ced4da;box-shadow:0 20px 50px rgba(120,40,50,.18);color:#212529;}
+.gs-card.p-cur{transform:none;opacity:1;filter:none;z-index:3;}
+.gs-card.p-prev{transform:translateX(-250px) scale(.84);opacity:.62;filter:blur(3.5px);z-index:2;cursor:pointer;}
+.gs-card.p-next{transform:translateX(250px) scale(.84);opacity:.62;filter:blur(3.5px);z-index:2;cursor:pointer;}
+.gs-card.p-hide{transform:scale(.7);opacity:0;filter:blur(6px);z-index:1;pointer-events:none;}
+.gs-body{position:relative;height:318px;padding:16px 18px;overflow:hidden;}
 .gs-bar{display:flex;align-items:center;gap:6px;padding:9px 12px;background:rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.08);}
 [data-theme="light"] .gs-bar{background:#f1f3f5;border-color:#dee2e6;}
 .gs-bar>i{width:9px;height:9px;border-radius:50%;background:#e94560;opacity:.9}.gs-bar>i:nth-child(2){background:#f5a623}.gs-bar>i:nth-child(3){background:#27ae60}
-.gs-tabs{display:flex;gap:2px;margin-left:10px;overflow:hidden}
-.gs-tabs b{font-size:.62rem;font-weight:700;padding:4px 9px;border-radius:6px;opacity:.55;transition:all .3s}
+.gs-tabs{display:flex;gap:2px;margin-left:8px;overflow:hidden}
+.gs-tabs b{font-size:.58rem;font-weight:700;padding:4px 7px;border-radius:6px;opacity:.55;}
 .gs-tabs b.on{opacity:1;background:var(--accent);color:#fff}
-.gs-stage{position:relative;height:318px}
-.gs-slide{position:absolute;inset:0;padding:16px 18px;opacity:0;transform:translateX(18px);transition:opacity .6s ease,transform .6s ease;pointer-events:none}
-.gs-slide.on{opacity:1;transform:none;pointer-events:auto}
 .gs-cap{margin-top:16px;min-height:60px}
 .gs-cap strong{display:block;font-size:1rem;margin-bottom:3px}
 .gs-cap span{font-size:.84rem;opacity:.75;line-height:1.45;display:block;max-width:520px}
@@ -83,20 +98,20 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:1
 .m-bars{display:flex;align-items:flex-end;gap:9px;height:150px;margin:14px 0 6px;padding:0 4px;border-bottom:1px solid rgba(255,255,255,.12)}
 [data-theme="light"] .m-bars{border-color:#ced4da}
 .m-bars i{flex:1;border-radius:5px 5px 0 0;background:linear-gradient(180deg,var(--accent),rgba(233,69,96,.35));transform-origin:bottom}
-.gs-slide.on .m-bars i{animation:mGrow .9s ease both}
+.gs-card.p-cur .m-bars i{animation:mGrow .9s ease both}
 @keyframes mGrow{from{transform:scaleY(.05)}to{transform:scaleY(1)}}
 .m-days{display:flex;gap:9px;padding:0 4px;font-size:.56rem;opacity:.55;font-weight:700}.m-days span{flex:1;text-align:center}
 .m-prog{height:8px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:12px}
 [data-theme="light"] .m-prog{background:#e9ecef}
 .m-prog i{display:block;height:100%;width:72%;border-radius:5px;background:linear-gradient(90deg,var(--accent2),var(--accent))}
-.gs-slide.on .m-prog i{animation:mFill 1.2s ease both}@keyframes mFill{from{width:0}}
+.gs-card.p-cur .m-prog i{animation:mFill 1.2s ease both}@keyframes mFill{from{width:0}}
 .m-row{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid rgba(255,255,255,.08);border-radius:10px;margin-bottom:9px;background:rgba(255,255,255,.04)}
 [data-theme="light"] .m-row{border-color:#e2e6ea;background:#f8f9fa}
 .m-row .ic{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:800;color:#fff}
 .m-row .tx{flex:1;font-size:.74rem;font-weight:700}.m-row .tx small{display:block;font-weight:500;opacity:.6;font-size:.62rem;margin-top:2px}
 .m-chip{font-size:.58rem;font-weight:800;padding:4px 10px;border-radius:20px;letter-spacing:.3px}
 .c-ok{background:rgba(39,174,96,.18);color:#27ae60}.c-go{background:rgba(245,166,35,.18);color:#f5a623}.c-wait{background:rgba(137,146,164,.2);color:#8892a4}
-.m-wk{display:grid;grid-template-columns:70px repeat(7,1fr);gap:7px 6px;font-size:.58rem}
+.m-wk{display:grid;grid-template-columns:48px repeat(7,1fr);gap:7px 6px;font-size:.58rem}
 .m-wk .h{padding:6px 0;text-align:center;font-weight:800;border-radius:6px;color:#fff}
 .m-wk .n{display:flex;align-items:center;font-weight:700;opacity:.85}
 .m-wk .c{height:36px;border-radius:6px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.54rem}
@@ -120,7 +135,6 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:1
 .gc-note{margin-top:18px;padding-top:16px;border-top:1px solid var(--border);text-align:center;font-size:.74rem;color:var(--muted)}
 .gate-error{color:var(--accent);font-size:.82rem;margin-top:10px;text-align:center;display:none;}
 @media (max-width:900px){.gate-left{display:none}.gate-right{flex:1 1 100%;padding:20px 16px}}
-@media (prefers-reduced-motion:reduce){.gc-bot svg,.gs-slide.on .m-bars i,.gs-slide.on .m-prog i{animation:none}.gs-slide{transition:none}}
 .btn-primary{width:100%;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:1rem;font-weight:600;cursor:pointer;}
 
 /* APP */
@@ -625,6 +639,8 @@ table.nc-table.dsc-table{min-width:0}
 </head>
 <body>
 
+<div id="save-alert" role="alert" style="display:none"><span></span><button type="button" onclick="if(window.RRFB&&RRFB.retryNow)RRFB.retryNow()">Retry now</button></div>
+<div id="update-bar" role="status"><span>A new version is ready.</span><button type="button" onclick="applyUpdate()">Update</button></div>
 <!-- GATE -->
 <div id="gate">
   <div class="gate-left">
@@ -632,10 +648,8 @@ table.nc-table.dsc-table{min-width:0}
     <h2 class="gl-head">Everything your store needs, <em>in one place.</em></h2>
     <p class="gl-sub">Daily counts, sales, deliveries and schedules, shared across your team's devices.</p>
     <div class="gs" id="gs" aria-roledescription="carousel" aria-label="What is inside the dashboard">
-      <div class="gs-win">
-        <div class="gs-bar"><i></i><i></i><i></i><div class="gs-tabs"><b data-t="dic">DIC</b><b>Yoda</b><b data-t="sales">Sales</b><b data-t="fcpo">FCPO</b><b>Print</b><b data-t="weekly">Schedule</b></div></div>
-        <div class="gs-stage">
-          <div class="gs-slide on" data-tab="dic" data-title="DIC" data-text="Count every product by day and see ADQ, deliveries and totals at a glance.">
+      <div class="gs-track">
+        <div class="gs-card" data-tab="dic" data-title="DIC" data-text="Count every product by day and see ADQ, deliveries and totals at a glance."><div class="gs-bar"><i></i><i></i><i></i><div class="gs-tabs"><b class="on">DIC</b><b>Yoda</b><b>Sales</b><b>FCPO</b><b>Print</b><b>Schedule</b></div></div><div class="gs-body">
             <table class="m-tbl"><thead><tr><th>Product</th><th>ADQ</th><th>Del 1</th><th>Del 2</th><th>Total</th></tr></thead><tbody>
               <tr class="g"><td colspan="5">JUNIOR</td></tr>
               <tr><td>BF JR</td><td class="adq">6</td><td class="d1">4</td><td class="d2">2</td><td class="tot">12</td></tr>
@@ -648,23 +662,22 @@ table.nc-table.dsc-table{min-width:0}
               <tr class="g"><td colspan="5">REGULAR</td></tr>
               <tr><td>BF REG</td><td class="adq">5</td><td class="d1">3</td><td class="d2">2</td><td class="tot">10</td></tr>
             </tbody></table>
-          </div>
-          <div class="gs-slide" data-tab="sales" data-title="Sales" data-text="Key in sales, TC, waste and discount, then track month-to-date against your target.">
+          </div></div>
+        <div class="gs-card" data-tab="sales" data-title="Sales" data-text="Key in sales, TC, waste and discount, then track month-to-date against your target."><div class="gs-bar"><i></i><i></i><i></i><div class="gs-tabs"><b>DIC</b><b>Yoda</b><b class="on">Sales</b><b>FCPO</b><b>Print</b><b>Schedule</b></div></div><div class="gs-body">
             <div class="m-cards"><div class="m-card"><small>Sales today</small><b>&#8369;48,250</b></div><div class="m-card"><small>TC</small><b>312</b></div><div class="m-card"><small>MTD vs target</small><b class="m-up">72%</b></div></div>
             <div class="m-bars"><i style="height:46%"></i><i style="height:62%"></i><i style="height:54%"></i><i style="height:78%"></i><i style="height:70%"></i><i style="height:95%"></i><i style="height:84%"></i></div>
             <div class="m-days"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
             <div class="m-prog"><i></i></div>
-          </div>
-          <div class="gs-slide" data-tab="fcpo" data-title="FCPO Delivery" data-text="Load order files and follow DRY, BAK and CHI deliveries from incoming to received.">
+          </div></div>
+        <div class="gs-card" data-tab="fcpo" data-title="FCPO Delivery" data-text="Load order files and follow DRY, BAK and CHI deliveries from incoming to received."><div class="gs-bar"><i></i><i></i><i></i><div class="gs-tabs"><b>DIC</b><b>Yoda</b><b>Sales</b><b class="on">FCPO</b><b>Print</b><b>Schedule</b></div></div><div class="gs-body">
             <div class="m-row"><div class="ic" style="background:#2980b9">DRY</div><div class="tx">Dry goods order<small>24 items &middot; toppers, bags, paper</small></div><span class="m-chip c-ok">Received</span></div>
             <div class="m-row"><div class="ic" style="background:#e67e22">BAK</div><div class="tx">Bakery order<small>18 items &middot; breads and pastries</small></div><span class="m-chip c-go">In transit</span></div>
             <div class="m-row"><div class="ic" style="background:#8e44ad">CHI</div><div class="tx">Cake order<small>31 items &middot; cakes, rolls and icing</small></div><span class="m-chip c-go">In transit</span></div>
             <div class="m-row"><div class="ic" style="background:#27ae60">DRY</div><div class="tx">Dry goods order<small>12 items &middot; next delivery day</small></div><span class="m-chip c-wait">Incoming</span></div>
-          </div>
-          <div class="gs-slide" data-tab="weekly" data-title="Schedule" data-text="Plan the week for your crew with a clear, color-coded shift grid.">
+          </div></div>
+        <div class="gs-card" data-tab="weekly" data-title="Schedule" data-text="Plan the week for your crew with a clear, color-coded shift grid."><div class="gs-bar"><i></i><i></i><i></i><div class="gs-tabs"><b>DIC</b><b>Yoda</b><b>Sales</b><b>FCPO</b><b>Print</b><b class="on">Schedule</b></div></div><div class="gs-body">
             <div class="m-wk"><div></div><div class="h" style="background:var(--mon)">Mon</div><div class="h" style="background:var(--tue)">Tue</div><div class="h" style="background:#7f8c8d">Wed</div><div class="h" style="background:var(--thu)">Thu</div><div class="h" style="background:var(--fri)">Fri</div><div class="h" style="background:var(--sat)">Sat</div><div class="h" style="background:var(--sun)">Sun</div><div class="n">Alex</div><div class="c s">7-4</div><div class="c s">7-4</div><div class="c o"></div><div class="c m">12-9</div><div class="c s">7-4</div><div class="c s">7-4</div><div class="c o"></div><div class="n">Bea</div><div class="c m">12-9</div><div class="c o"></div><div class="c s">7-4</div><div class="c s">7-4</div><div class="c o"></div><div class="c m">12-9</div><div class="c m">12-9</div><div class="n">Carlo</div><div class="c o"></div><div class="c m">12-9</div><div class="c m">12-9</div><div class="c o"></div><div class="c s">7-4</div><div class="c s">7-4</div><div class="c s">7-4</div><div class="n">Dana</div><div class="c s">7-4</div><div class="c s">7-4</div><div class="c o"></div><div class="c s">7-4</div><div class="c m">12-9</div><div class="c o"></div><div class="c s">7-4</div><div class="n">Eli</div><div class="c m">12-9</div><div class="c m">12-9</div><div class="c s">7-4</div><div class="c o"></div><div class="c s">7-4</div><div class="c m">12-9</div><div class="c o"></div></div>
-          </div>
-        </div>
+          </div></div>
       </div>
       <div class="gs-cap"><strong id="gs-title">DIC</strong><span id="gs-text">Count every product by day and see ADQ, deliveries and totals at a glance.</span></div>
       <div class="gs-dots" id="gs-dots"><button type="button" class="on" aria-label="DIC"></button><button type="button" aria-label="Sales"></button><button type="button" aria-label="FCPO Delivery"></button><button type="button" aria-label="Schedule"></button></div>
@@ -2110,6 +2123,66 @@ function autoSaveFirebase(immediate=false){
   window.RRFB.saveDay(firebaseSnapshot(), immediate);
 }
 
+
+// Puts a saved day on the screen. initial=true on the first load (also restores product settings and the kept sales fields);
+// later calls come from another phone's changes and only refresh the entries.
+function applyDayData(data,initial){
+  Object.assign(counts, data.dic||{});
+  Object.assign(sold, data.sold||{});
+  Object.assign(delData, data.delivery||{});
+  adqData=data.adq||{};
+  adqMeta=data.adqMeta||{};
+  if(data.count){Object.keys(countCounts).forEach(k=>countCounts[k]=data.count[k]||{});}
+  mtdVarData=data.mtdVar||{};
+  ydicData=data.ydic||{};
+  if(initial){
+    if(!productConfigLoaded){if(data.managedProducts) managedProducts=data.managedProducts;if(data.managedProductTypes) managedProductTypes=data.managedProductTypes;}
+    applyProductSettings();persistLocalProductSettings();
+  }
+  const daily=data.sales?.daily||{}, mtd=data.sales?.mtd||{};
+  const fields=[['sales',daily.sales],['tc',daily.tc],['waste',daily.waste],['discount',daily.discount]];
+  if(initial)fields.push(['grab',daily.grab],['fpanda',daily.fpanda],['mtd-tgt',mtd.mtd_tgt],['mtd-ly',mtd.mtd_ly],['mtd',mtd.mtd],['ac',mtd.ac]);
+  fields.forEach(([id,v])=>{
+    const el=document.getElementById('s-'+id);
+    if(!el||v===undefined||v===null||(!initial&&document.activeElement===el))return;
+    const n=Number(v)||0;
+    el.dataset.raw=n?String(n):'';el.value=n?n.toLocaleString('en-PH'):'';
+  });
+}
+function rerenderAfterLoad(){
+  buildTable('cake',CAKE_PRODUCTS,CAKE_DAYS,true);
+  buildTable('bread',BREAD_PRODUCTS,BREAD_DAYS,false);
+  buildTable('polv',POLV_PRODUCTS,BREAD_DAYS,false);
+  buildCountTable('cnt-cake',CAKE_PRODUCTS,CAKE_COUNT_DAYS,true);
+  buildCountTable('cnt-bread',BREAD_PRODUCTS,BREAD_COUNT_DAYS,false);
+  buildCountTable('cnt-polv',POLV_PRODUCTS,BREAD_COUNT_DAYS,false);
+  buildSoldTable('cake',CAKE_PRODUCTS,CAKE_DAYS,true);
+  buildSoldTable('bread',BREAD_PRODUCTS,BREAD_DAYS,false);
+  buildSoldTable('polv',POLV_PRODUCTS,BREAD_DAYS,false);
+  renderPSTable();
+  renderYDICTable();
+  renderManagedProducts();
+  ['cake','bread','polv'].forEach(tid=>{ const ps=tid==='cake'?CAKE_PRODUCTS:tid==='bread'?BREAD_PRODUCTS:POLV_PRODUCTS; ps.forEach(p=>{if(p.code)recalcWithPacks(tid,p.code);}); });
+  updateMTD();
+  refreshCountVariances();
+}
+// Another phone changed today's entries. Never interrupt someone who is typing or has a count window open:
+// return false and the sync layer holds the update back (and keeps protecting it from being overwritten) until we are free.
+let dayWatching=false;
+function remoteBusy(){
+  if(document.querySelector('.modal-overlay.open'))return true;
+  const a=document.activeElement;
+  return !!(a&&a!==document.body&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'||a.isContentEditable)&&!a.closest('#gate'));
+}
+function onRemoteDay(data){
+  if(!firebaseHydrated)return false;
+  if(!data)return true;
+  if(remoteBusy())return false;
+  applyDayData(data,false);
+  rerenderAfterLoad();
+  if(window.RRFB&&window.RRFB.setStatus)window.RRFB.setStatus('↻ Updated from another device');
+  return true;
+}
 async function loadFirebaseData(){
   if(!window.RRFB?.loadDay) return;
   await loadProductSettings();
@@ -2117,21 +2190,7 @@ async function loadFirebaseData(){
   try{
     const data=await window.RRFB.loadDay();
     if(data){
-      Object.assign(counts, data.dic||{});
-      Object.assign(sold, data.sold||{});
-      Object.assign(delData, data.delivery||{});
-      adqData=data.adq||{};
-      adqMeta=data.adqMeta||{};
-      if(data.count){Object.keys(countCounts).forEach(k=>countCounts[k]=data.count[k]||{});}
-      mtdVarData=data.mtdVar||{};
-      ydicData=data.ydic||{};
-      if(!productConfigLoaded){if(data.managedProducts) managedProducts=data.managedProducts;if(data.managedProductTypes) managedProductTypes=data.managedProductTypes;}
-      applyProductSettings();persistLocalProductSettings();
-      const daily=data.sales?.daily||{}, mtd=data.sales?.mtd||{};
-      [['sales',daily.sales],['tc',daily.tc],['waste',daily.waste],['discount',daily.discount],['grab',daily.grab],['fpanda',daily.fpanda],['mtd-tgt',mtd.mtd_tgt],['mtd-ly',mtd.mtd_ly],['mtd',mtd.mtd],['ac',mtd.ac]].forEach(([id,v])=>{
-        const el=document.getElementById('s-'+id);
-        if(el && v!==undefined && v!==null){el.value=v;el.dataset.raw=v;}
-      });
+      applyDayData(data,true);
     }else{
       // First Firebase run: preserve existing browser-stored ADQ/Sales data.
       loadADQ();
@@ -2140,22 +2199,9 @@ async function loadFirebaseData(){
     await loadSalesKeep();
     firebaseHydrated=true;
     // Re-render the existing tables from the Firebase state.
-    buildTable('cake',CAKE_PRODUCTS,CAKE_DAYS,true);
-    buildTable('bread',BREAD_PRODUCTS,BREAD_DAYS,false);
-    buildTable('polv',POLV_PRODUCTS,BREAD_DAYS,false);
-    buildCountTable('cnt-cake',CAKE_PRODUCTS,CAKE_COUNT_DAYS,true);
-    buildCountTable('cnt-bread',BREAD_PRODUCTS,BREAD_COUNT_DAYS,false);
-    buildCountTable('cnt-polv',POLV_PRODUCTS,BREAD_COUNT_DAYS,false);
-    buildSoldTable('cake',CAKE_PRODUCTS,CAKE_DAYS,true);
-    buildSoldTable('bread',BREAD_PRODUCTS,BREAD_DAYS,false);
-    buildSoldTable('polv',POLV_PRODUCTS,BREAD_DAYS,false);
-    renderPSTable();
-    renderYDICTable();
-    renderManagedProducts();
-    ['cake','bread','polv'].forEach(tid=>{ const ps=tid==='cake'?CAKE_PRODUCTS:tid==='bread'?BREAD_PRODUCTS:POLV_PRODUCTS; ps.forEach(p=>{if(p.code)recalcWithPacks(tid,p.code);}); });
-    updateMTD();
-    refreshCountVariances();
+    rerenderAfterLoad();
     if(window.RRFB.setStatus) window.RRFB.setStatus('✓ Firebase synced');
+    if(window.RRFB.watchDay&&!dayWatching){dayWatching=true;window.RRFB.watchDay(onRemoteDay);}
     // Migrate existing browser data only when this date had no Firebase document.
     if(!data) autoSaveFirebase(true);
   }catch(e){
@@ -2175,20 +2221,43 @@ function gateTogglePw(){
 }
 (function(){
   const root=document.getElementById('gs');if(!root)return;
-  const slides=[...root.querySelectorAll('.gs-slide')],dots=[...root.querySelectorAll('#gs-dots button')],tabs=[...root.querySelectorAll('.gs-tabs b')];
+  const track=root.querySelector('.gs-track'),cards=[...root.querySelectorAll('.gs-card')],dots=[...root.querySelectorAll('#gs-dots button')];
   const title=document.getElementById('gs-title'),text=document.getElementById('gs-text'),gate=document.getElementById('gate');
-  let i=0,t=0;
+  const N=cards.length;let i=0,t=0;
+  // the three-card stage is drawn 700px wide and scaled down to fit narrower screens
+  function fit(){const w=root.clientWidth;if(w>50)track.style.zoom=Math.min(1,w/700);}
+  // the current card is clear in the middle; the one before and the one after are blurred on each side
   function show(n){
-    i=(n+slides.length)%slides.length;
-    slides.forEach((s,k)=>s.classList.toggle('on',k===i));
+    i=(n+N)%N;
+    cards.forEach((c,k)=>{const d=(k-i+N)%N;c.classList.remove('p-cur','p-next','p-prev','p-hide');c.classList.add(d===0?'p-cur':d===1?'p-next':d===N-1?'p-prev':'p-hide');});
     dots.forEach((d,k)=>d.classList.toggle('on',k===i));
-    const s=slides[i];title.textContent=s.dataset.title;text.textContent=s.dataset.text;
-    tabs.forEach(b=>b.classList.toggle('on',b.dataset.t===s.dataset.tab));
+    title.textContent=cards[i].dataset.title;text.textContent=cards[i].dataset.text;
   }
   function loop(){clearInterval(t);t=setInterval(()=>{if(gate.style.display==='none')return;show(i+1);},4500);}
   dots.forEach((d,k)=>d.addEventListener('click',()=>{show(k);loop();}));
+  cards.forEach((c,k)=>c.addEventListener('click',()=>{if(!c.classList.contains('p-cur')){show(k);loop();}}));
+  window.addEventListener('resize',fit);fit();
   show(0);loop();
 })();
+
+// ── Installable app + offline copy ──
+let waitingWorker=null;
+function showUpdate(w){waitingWorker=w;const b=document.getElementById('update-bar');if(b)b.style.display='flex';}
+function applyUpdate(){
+  if(window.RRFB&&RRFB.hasUnsaved&&RRFB.hasUnsaved()){alert('Some changes are still being saved. Wait until the top says "Saved", then tap Update.');return;}
+  if(waitingWorker)waitingWorker.postMessage('SKIP_WAITING');else location.reload();
+}
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('sw.js').then(reg=>{
+      if(reg.waiting&&navigator.serviceWorker.controller)showUpdate(reg.waiting);
+      reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)showUpdate(w);});});
+      setInterval(()=>reg.update().catch(()=>{}),30*60*1000);
+    }).catch(err=>console.warn('[App] offline copy not available:',err));
+    let reloading=false;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;location.reload();});
+  });
+}
 function authError(msg){const e=document.getElementById('gate-error');e.textContent=msg||'';e.style.display=msg?'block':'none';}
 function showGate(){
   document.getElementById('app').style.display='none';
@@ -2226,7 +2295,7 @@ async function doLogin(){
       c==='auth/operation-not-allowed'?'Email/password sign-in is not turned on in Firebase yet.':
       'Wrong username or password.');
   }
-  btn.disabled=false;btn.textContent='Sign in';
+  btn.disabled=false;btn.textContent='Log in';
 }
 function doLogout(){
   if(!confirm('Sign out of RR Dashboard?'))return;
