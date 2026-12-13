@@ -3,7 +3,7 @@
 // version; with no signal the last saved copy opens, so the app still starts.
 const CACHE = 'rr-app-v1';
 const SHELL = ['./', 'index.html', 'firebase-sync.js', 'firebase-config.js', 'manifest.webmanifest',
-               'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
+               'icons/favicon.svg', 'icons/favicon-64.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
   // No skipWaiting here: a new version waits until the person taps "Update", so nothing is reloaded in the middle of typing.
