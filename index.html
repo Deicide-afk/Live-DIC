@@ -122,7 +122,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:1
 .gate-right{flex:0 0 min(500px,100%);display:flex;align-items:center;justify-content:center;padding:32px 28px;background:var(--bg);}
 .gate-box{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:34px 30px 26px;width:100%;max-width:400px;text-align:left;box-shadow:0 18px 50px rgba(0,0,0,.28);}
 [data-theme="light"] .gate-box{background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.12);}
-.gc-bot{display:flex;justify-content:center;margin-bottom:6px}.gc-bot svg{width:92px;height:72px;animation:gcFloat 3.6s ease-in-out infinite}
+.gc-bot{display:flex;justify-content:center;margin-bottom:6px;perspective:520px;animation:gcFloat 3.6s ease-in-out infinite}.gc-bot svg{width:92px;height:72px;transform-style:preserve-3d;transition:transform .18s ease-out;filter:drop-shadow(0 10px 8px rgba(0,0,0,.32))}
 @keyframes gcFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .gate-box h1{font-size:1.5rem;margin-bottom:4px;color:var(--text);text-align:center;font-weight:800;}
 .gate-box p{font-size:.84rem;color:var(--muted);margin-bottom:22px;text-align:center;}
@@ -271,7 +271,7 @@ table.dic-table tr:nth-child(even) td{background:var(--row-even);}
 .reorder-bar{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:.7rem;color:var(--muted)}
 .reorder-btn{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 14px;font-size:.72rem;font-weight:700;cursor:pointer;font-family:inherit}
 body.reorder-on .reorder-btn{background:var(--accent);color:#fff;border-color:var(--accent)}
-body.reorder-on td.product-name[data-pc]{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:1px dashed var(--accent2);outline-offset:-2px}
+body.reorder-on td.product-name[data-pc],body.reorder-on td[data-rdt]{cursor:grab!important;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:1px dashed var(--accent2);outline-offset:-2px}
 tr.rd-dragging{opacity:.35}
 tr.rd-before>td{box-shadow:inset 0 3px 0 var(--accent)}
 tr.rd-after>td{box-shadow:inset 0 -3px 0 var(--accent)}
@@ -645,7 +645,31 @@ table.nc-table.dsc-table{min-width:0}
 <!-- GATE -->
 <div id="gate">
   <div class="gate-left">
-    <div class="gl-brand"><svg viewBox="30 50 180 140" aria-hidden="true" focusable="false"><path d="M67 81V63M173 81V63" stroke="#9aabb3" stroke-width="9" stroke-linecap="round"/><circle cx="67" cy="59" r="7" fill="#b9c6cc"/><circle cx="173" cy="59" r="7" fill="#b9c6cc"/><path d="M39 111 Q43 76 78 72 H162 Q197 76 201 111 L207 151 Q210 179 184 185 H56 Q30 179 33 151Z" fill="#dce5e9"/><path d="M42 126 Q46 94 79 91 H161 Q194 94 198 126 L201 151 Q203 169 182 174 H58 Q37 169 39 151Z" fill="#0b3c66"/><rect x="75" y="116" width="18" height="39" rx="9" fill="#08d2e8"/><rect x="147" y="116" width="18" height="39" rx="9" fill="#08d2e8"/><circle cx="84" cy="135" r="6.2" fill="#071827"/><circle cx="156" cy="135" r="6.2" fill="#071827"/><circle cx="82" cy="132.5" r="2" fill="#fff"/><circle cx="154" cy="132.5" r="2" fill="#fff"/><rect x="101" y="158" width="38" height="12" rx="6" fill="#08d2e8"/></svg><span>RR Dashboard</span></div>
+    <div class="gl-brand"><svg viewBox="30 50 180 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><defs><linearGradient id="shH" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#fbfdfd"/><stop offset=".42" stop-color="#dde6ea"/><stop offset="1" stop-color="#a3b4bd"/></linearGradient>
+<linearGradient id="vsH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17609e"/><stop offset=".55" stop-color="#0b3c66"/><stop offset="1" stop-color="#052846"/></linearGradient>
+<linearGradient id="eyH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86f7ff"/><stop offset=".5" stop-color="#08d2e8"/><stop offset="1" stop-color="#038aa0"/></linearGradient>
+<radialGradient id="baH" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#c6d2d8"/><stop offset="1" stop-color="#7a8d96"/></radialGradient>
+<linearGradient id="boH" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3f7f8"/><stop offset=".5" stop-color="#d6e0e5"/><stop offset="1" stop-color="#a7b8c0"/></linearGradient>
+<linearGradient id="arH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f8fa"/><stop offset=".55" stop-color="#c6d2d9"/><stop offset="1" stop-color="#8a9da7"/></linearGradient>
+<radialGradient id="joH" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#e2eaee"/><stop offset=".55" stop-color="#9fb0b9"/><stop offset="1" stop-color="#65777f"/></radialGradient>
+<radialGradient id="coH" cx=".36" cy=".3" r=".9"><stop offset="0" stop-color="#9ef9ff"/><stop offset=".45" stop-color="#08bfd6"/><stop offset="1" stop-color="#035f73"/></radialGradient>
+<filter id="blH" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="3"/></filter><clipPath id="rrmLensLH"><rect x="75" y="116" width="18" height="39" rx="9"/></clipPath><clipPath id="rrmLensRH"><rect x="147" y="116" width="18" height="39" rx="9"/></clipPath></defs><path d="M67 81V63M173 81V63" stroke="#8a9ca5" stroke-width="9" stroke-linecap="round"/>
+      <path d="M64.5 80V64M170.5 80V64" stroke="#eef3f5" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>
+      <circle cx="67" cy="59" r="7.5" fill="url(#baH)"/><circle cx="173" cy="59" r="7.5" fill="url(#baH)"/>
+      <path d="M39 111 Q43 76 78 72 H162 Q197 76 201 111 L207 151 Q210 179 184 185 H56 Q30 179 33 151Z" fill="url(#shH)" stroke="#7f929b" stroke-opacity=".55" stroke-width="1.2"/>
+      <path d="M45 108 Q49 80 80 75.5 H160 Q191 80 195 108 Q158 91 120 91 Q82 91 45 108Z" fill="#fff" opacity=".5"/>
+      <path d="M36 152 Q34 178 58 183.5 H182 Q206 178 204 152 Q203 176 182 180 H58 Q37 176 36 152Z" fill="#5f7480" opacity=".4"/>
+      <path d="M42 126 Q46 94 79 91 H161 Q194 94 198 126 L201 151 Q203 169 182 174 H58 Q37 169 39 151Z" fill="url(#vsH)" stroke="#031a30" stroke-opacity=".55" stroke-width="1.6"/>
+      <path d="M49 124 Q53 98 80 94.5 H124 Q94 108 88 129 Q68 125 49 129Z" fill="#fff" opacity=".13"/>
+      <g>
+        <rect x="75" y="116" width="18" height="39" rx="9" fill="url(#eyH)"/>
+        <rect x="147" y="116" width="18" height="39" rx="9" fill="url(#eyH)"/>
+        <g clip-path="url(#rrmLensLH)"><g><circle cx="84" cy="135" r="6.2" fill="#071827"/><circle cx="82" cy="132.5" r="2" fill="#fff"/></g></g>
+        <g clip-path="url(#rrmLensRH)"><g><circle cx="156" cy="135" r="6.2" fill="#071827"/><circle cx="154" cy="132.5" r="2" fill="#fff"/></g></g>
+        <ellipse cx="81" cy="123" rx="2.4" ry="3.4" fill="#fff" opacity=".5"/><ellipse cx="153" cy="123" rx="2.4" ry="3.4" fill="#fff" opacity=".5"/>
+      </g>
+      <rect x="101" y="158" width="38" height="12" rx="6" fill="url(#eyH)"/>
+      <rect x="106" y="159.5" width="20" height="2.6" rx="1.3" fill="#fff" opacity=".45"/></svg><span>RR Dashboard</span></div>
     <h2 class="gl-head">Everything your store needs, <em>in one place.</em></h2>
     <p class="gl-sub">Daily counts, sales, deliveries and schedules, shared across your team's devices.</p>
     <div class="gs" id="gs" aria-roledescription="carousel" aria-label="What is inside the dashboard">
@@ -686,7 +710,31 @@ table.nc-table.dsc-table{min-width:0}
   </div>
   <div class="gate-right">
     <div class="gate-box">
-      <div class="gc-bot"><svg viewBox="30 50 180 140" aria-hidden="true" focusable="false"><path d="M67 81V63M173 81V63" stroke="#9aabb3" stroke-width="9" stroke-linecap="round"/><circle cx="67" cy="59" r="7" fill="#b9c6cc"/><circle cx="173" cy="59" r="7" fill="#b9c6cc"/><path d="M39 111 Q43 76 78 72 H162 Q197 76 201 111 L207 151 Q210 179 184 185 H56 Q30 179 33 151Z" fill="#dce5e9"/><path d="M42 126 Q46 94 79 91 H161 Q194 94 198 126 L201 151 Q203 169 182 174 H58 Q37 169 39 151Z" fill="#0b3c66"/><rect x="75" y="116" width="18" height="39" rx="9" fill="#08d2e8"/><rect x="147" y="116" width="18" height="39" rx="9" fill="#08d2e8"/><circle cx="84" cy="135" r="6.2" fill="#071827"/><circle cx="156" cy="135" r="6.2" fill="#071827"/><circle cx="82" cy="132.5" r="2" fill="#fff"/><circle cx="154" cy="132.5" r="2" fill="#fff"/><rect x="101" y="158" width="38" height="12" rx="6" fill="#08d2e8"/></svg></div>
+      <div class="gc-bot"><svg viewBox="30 50 180 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><defs><linearGradient id="shL" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#fbfdfd"/><stop offset=".42" stop-color="#dde6ea"/><stop offset="1" stop-color="#a3b4bd"/></linearGradient>
+<linearGradient id="vsL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17609e"/><stop offset=".55" stop-color="#0b3c66"/><stop offset="1" stop-color="#052846"/></linearGradient>
+<linearGradient id="eyL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86f7ff"/><stop offset=".5" stop-color="#08d2e8"/><stop offset="1" stop-color="#038aa0"/></linearGradient>
+<radialGradient id="baL" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#c6d2d8"/><stop offset="1" stop-color="#7a8d96"/></radialGradient>
+<linearGradient id="boL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3f7f8"/><stop offset=".5" stop-color="#d6e0e5"/><stop offset="1" stop-color="#a7b8c0"/></linearGradient>
+<linearGradient id="arL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f8fa"/><stop offset=".55" stop-color="#c6d2d9"/><stop offset="1" stop-color="#8a9da7"/></linearGradient>
+<radialGradient id="joL" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#e2eaee"/><stop offset=".55" stop-color="#9fb0b9"/><stop offset="1" stop-color="#65777f"/></radialGradient>
+<radialGradient id="coL" cx=".36" cy=".3" r=".9"><stop offset="0" stop-color="#9ef9ff"/><stop offset=".45" stop-color="#08bfd6"/><stop offset="1" stop-color="#035f73"/></radialGradient>
+<filter id="blL" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="3"/></filter><clipPath id="rrmLensLL"><rect x="75" y="116" width="18" height="39" rx="9"/></clipPath><clipPath id="rrmLensRL"><rect x="147" y="116" width="18" height="39" rx="9"/></clipPath></defs><path d="M67 81V63M173 81V63" stroke="#8a9ca5" stroke-width="9" stroke-linecap="round"/>
+      <path d="M64.5 80V64M170.5 80V64" stroke="#eef3f5" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>
+      <circle cx="67" cy="59" r="7.5" fill="url(#baL)"/><circle cx="173" cy="59" r="7.5" fill="url(#baL)"/>
+      <path d="M39 111 Q43 76 78 72 H162 Q197 76 201 111 L207 151 Q210 179 184 185 H56 Q30 179 33 151Z" fill="url(#shL)" stroke="#7f929b" stroke-opacity=".55" stroke-width="1.2"/>
+      <path d="M45 108 Q49 80 80 75.5 H160 Q191 80 195 108 Q158 91 120 91 Q82 91 45 108Z" fill="#fff" opacity=".5"/>
+      <path d="M36 152 Q34 178 58 183.5 H182 Q206 178 204 152 Q203 176 182 180 H58 Q37 176 36 152Z" fill="#5f7480" opacity=".4"/>
+      <path d="M42 126 Q46 94 79 91 H161 Q194 94 198 126 L201 151 Q203 169 182 174 H58 Q37 169 39 151Z" fill="url(#vsL)" stroke="#031a30" stroke-opacity=".55" stroke-width="1.6"/>
+      <path d="M49 124 Q53 98 80 94.5 H124 Q94 108 88 129 Q68 125 49 129Z" fill="#fff" opacity=".13"/>
+      <g>
+        <rect x="75" y="116" width="18" height="39" rx="9" fill="url(#eyL)"/>
+        <rect x="147" y="116" width="18" height="39" rx="9" fill="url(#eyL)"/>
+        <g clip-path="url(#rrmLensLL)"><g><circle cx="84" cy="135" r="6.2" fill="#071827"/><circle cx="82" cy="132.5" r="2" fill="#fff"/></g></g>
+        <g clip-path="url(#rrmLensRL)"><g><circle cx="156" cy="135" r="6.2" fill="#071827"/><circle cx="154" cy="132.5" r="2" fill="#fff"/></g></g>
+        <ellipse cx="81" cy="123" rx="2.4" ry="3.4" fill="#fff" opacity=".5"/><ellipse cx="153" cy="123" rx="2.4" ry="3.4" fill="#fff" opacity=".5"/>
+      </g>
+      <rect x="101" y="158" width="38" height="12" rx="6" fill="url(#eyL)"/>
+      <rect x="106" y="159.5" width="20" height="2.6" rx="1.3" fill="#fff" opacity=".45"/></svg></div>
       <h1>RR Dashboard</h1>
       <p>Sign in to continue</p>
       <div id="gate-checking" style="font-size:.8rem;color:var(--muted);text-align:center">Checking sign-in…</div>
@@ -858,6 +906,7 @@ table.nc-table.dsc-table{min-width:0}
         </div>
         <div class="fcpo-hint" id="fc-add-msg" style="margin-top:8px">The new product becomes the number you type; everything below it moves down one. Leave the number empty to add it at the end.</div>
       </details>
+      <div class="reorder-bar"><button type="button" class="reorder-btn" onclick="toggleReorder()">Reorder</button><span class="reorder-hint" style="display:none">Press and drag a product to move it. Press Done when finished.</span></div>
       <div class="fcpo-scroll" id="fc-host"></div>
     </div>
   </div>
@@ -871,6 +920,7 @@ table.nc-table.dsc-table{min-width:0}
         <span class="fcpo-status"></span>
       </div>
       <div class="fcpo-notes" id="fcpo-notes"></div>
+      <div class="reorder-bar"><button type="button" class="reorder-btn" onclick="toggleReorder()">Reorder</button><span class="reorder-hint" style="display:none">Press and drag a product to move it. Press Done when finished.</span></div>
       <div class="fcpo-scroll" id="fcpo-incoming-host"></div>
     </div>
   </div>
@@ -1630,6 +1680,39 @@ function applyProductOrder(){
  });
 }
 let reorderOn=false;
+const RD_HANDLE='td.product-name[data-pc],td[data-rdt]';
+// Forecast: rows live in fcState.rows (products and group headings, each with an id)
+function moveFcRow(id,refTr,after){
+ const rows=fcState.rows,from=rows.findIndex(r=>r.id===id);if(from<0)return false;
+ const item=rows[from];let refId;
+ if(refTr.classList.contains('group-row')){refId=refTr.dataset.rdg;after=true;}
+ else{const td=refTr.querySelector('td[data-rdt="fc"]');refId=td&&td.dataset.rdk;}
+ const ref=rows.find(r=>r.id===refId);if(!ref||ref===item)return false;
+ rows.splice(from,1);rows.splice(rows.indexOf(ref)+(after?1:0),0,item);
+ fcSaveSoon(true);return true;
+}
+// FCPO › Incoming DRY list: its own saved order
+function moveDry(code,refTr,after){
+ const list=fcpoDryList(),from=list.indexOf(code);if(from<0)return false;
+ const td=refTr.querySelector('td[data-rdt="dry"]'),refCode=td&&td.dataset.rdk;
+ if(!refCode||refCode===code||list.indexOf(refCode)<0)return false;
+ list.splice(from,1);list.splice(list.indexOf(refCode)+(after?1:0),0,code);
+ if(!productOrder)productOrder={};productOrder.dry=list;
+ persistManagedProducts().catch(err=>console.error('[Products] order save failed:',err));
+ refreshProductTables();return true;
+}
+function moveRow(s,refTr,after){
+ if(s.type==='fc')return moveFcRow(s.code,refTr,after);
+ if(s.type==='dry')return moveDry(s.code,refTr,after);
+ return moveProduct(s.tid,s.code,refTr,after);
+}
+function orderBySaved(list,saved){
+ if(!Array.isArray(saved)||!saved.length)return list;
+ const have=new Set(list),out=[],used=new Set();
+ saved.forEach(c=>{if(have.has(c)&&!used.has(c)){out.push(c);used.add(c);}});
+ list.forEach((c,i)=>{if(used.has(c))return;let pos=0;for(let j=i-1;j>=0;j--){if(used.has(list[j])){pos=out.indexOf(list[j])+1;break;}}out.splice(pos,0,c);used.add(c);});
+ return out;
+}
 function toggleReorder(){
  reorderOn=!reorderOn;document.body.classList.toggle('reorder-on',reorderOn);
  document.querySelectorAll('.reorder-btn').forEach(b=>{b.textContent=reorderOn?'Done':'Reorder';});
@@ -1654,7 +1737,7 @@ function moveProduct(tid,code,refTr,after){
   const el=document.elementFromPoint(x,y),tr=el&&el.closest&&el.closest('tr');
   if(!tr||tr.parentNode!==d.tbody||tr===d.tr)return null;
   if(tr.classList.contains('group-row'))return {tr,after:true};
-  if(!tr.querySelector('td.product-name[data-pc]'))return null;
+  if(!tr.querySelector(RD_HANDLE))return null;
   const r=tr.getBoundingClientRect();return {tr,after:y>r.top+r.height/2};
  };
  const scroller=el=>{for(let n=el;n&&n!==document.body;n=n.parentElement){const o=getComputedStyle(n).overflowY;if((o==='auto'||o==='scroll')&&n.scrollHeight>n.clientHeight+2)return n;}return null;};
@@ -1664,12 +1747,12 @@ function moveProduct(tid,code,refTr,after){
   s.tr.classList.remove('rd-dragging');clear();
   const t=(commit&&s.on&&document.contains(s.tr))?target(e.clientX,e.clientY):null;
   d=null;
-  if(t)moveProduct(s.tid,s.code,t.tr,t.after);
+  if(t)moveRow(s,t.tr,t.after);
  }
  document.addEventListener('pointerdown',e=>{
   if(!reorderOn||(e.pointerType==='mouse'&&e.button!==0))return;
-  const td=e.target.closest&&e.target.closest('td.product-name[data-pc]');if(!td)return;
-  d={td,tr:td.closest('tr'),tbody:td.closest('tbody'),tid:td.dataset.tid,code:td.dataset.pc,x:e.clientX,y:e.clientY,on:false,id:e.pointerId};
+  const td=e.target.closest&&e.target.closest(RD_HANDLE);if(!td)return;
+  d={td,tr:td.closest('tr'),tbody:td.closest('tbody'),type:td.dataset.rdt||'prod',tid:td.dataset.tid,code:td.dataset.pc||td.dataset.rdk,x:e.clientX,y:e.clientY,on:false,id:e.pointerId};
   try{td.setPointerCapture(e.pointerId);}catch(err){}
  });
  document.addEventListener('pointermove',e=>{
@@ -1677,7 +1760,7 @@ function moveProduct(tid,code,refTr,after){
   if(!d.on){
    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;
    d.on=true;d.tr.classList.add('rd-dragging');
-   ghost=document.createElement('div');ghost.className='rd-ghost';ghost.textContent=d.td.textContent.trim();document.body.appendChild(ghost);
+   ghost=document.createElement('div');ghost.className='rd-ghost';ghost.textContent=d.td.dataset.rdl||d.td.textContent.trim();document.body.appendChild(ghost);
   }
   e.preventDefault();
   ghost.style.left=(e.clientX+12)+'px';ghost.style.top=(e.clientY+12)+'px';
@@ -1688,7 +1771,7 @@ function moveProduct(tid,code,refTr,after){
  },{passive:false});
  document.addEventListener('pointerup',e=>{if(d&&e.pointerId===d.id)end(true,e);});
  document.addEventListener('pointercancel',e=>{if(d&&e.pointerId===d.id)end(false,e);});
- document.addEventListener('click',e=>{if(reorderOn&&e.target.closest&&e.target.closest('td.product-name[data-pc]')){e.stopPropagation();e.preventDefault();}},true);
+ document.addEventListener('click',e=>{if(reorderOn&&e.target.closest&&e.target.closest(RD_HANDLE)){e.stopPropagation();e.preventDefault();}},true);
 })();
 function addManagedProduct(){
  const code=document.getElementById('pm-code').value.trim();const tid=document.getElementById('pm-category').value;
@@ -2239,6 +2322,12 @@ function gateTogglePw(){
   cards.forEach((c,k)=>c.addEventListener('click',()=>{if(!c.classList.contains('p-cur')){show(k);loop();}}));
   window.addEventListener('resize',fit);fit();
   show(0);loop();
+  // Jarvis on the sign-in card turns to look at the mouse, like a 3D model
+  const jv=document.querySelector('.gc-bot svg');
+  if(jv&&gate){
+    gate.addEventListener('pointermove',e=>{const r=jv.getBoundingClientRect(),dx=Math.max(-1,Math.min(1,(e.clientX-(r.left+r.width/2))/420)),dy=Math.max(-1,Math.min(1,(e.clientY-(r.top+r.height/2))/320));jv.style.transform='rotateY('+(dx*24).toFixed(1)+'deg) rotateX('+(-dy*18).toFixed(1)+'deg)';},{passive:true});
+    gate.addEventListener('pointerleave',()=>{jv.style.transform='';});
+  }
 })();
 
 // ── Installable app + offline copy ──
@@ -5701,9 +5790,14 @@ function ossName(el){
 
 // ── print / save as PDF (A4 landscape, same design) ──────────
 function ossPrintDoc(st){
-  var W=1450,k=1040/W;
+  var W=1450,k=1040/W;   // the form is 1450px wide and is scaled to the width of an A4 landscape page
   return '<!doctype html><html><head><meta charset="utf-8"><title>OSS Attendance '+ossEsc(ossPeriod(st.month,st.cut).text)+'</title><style>@page{size:A4 landscape;margin:.4in}html,body{margin:0;background:#fff}'+
-    OSS_SHEET_CSS+'.oss-box{width:'+Math.round(W*k)+'px;height:'+Math.round(400*k)+'px;overflow:hidden}.oss-box>div{width:'+W+'px;transform:scale('+k+');transform-origin:0 0}</style></head><body><div class="oss-box"><div>'+ossSheetHtml(st,'print')+'</div></div></body></html>';
+    OSS_SHEET_CSS+
+    // taller rows for the printout so the form fills the page instead of sitting as a thin strip at the top
+    '.oss-sheet .ttl td{height:54px}.oss-sheet .spc td{height:60px}.oss-sheet .bx td{height:42px}.oss-sheet .hd th{height:66px}.oss-sheet tr.dr td{height:72px;font-size:15.5px}.oss-sheet .sg td{height:50px}'+
+    // the page is centred both ways; its height is a little under the printable area so it can never spill onto a second sheet
+    '.oss-page{height:700px;display:flex;align-items:center;justify-content:center;overflow:hidden}.oss-box{width:'+Math.round(W*k)+'px;overflow:hidden}.oss-box>div{width:'+W+'px;transform:scale('+k+');transform-origin:0 0}</style></head><body><div class="oss-page"><div class="oss-box"><div>'+
+    ossSheetHtml(st,'print')+'</div></div></div><script>window.onload=function(){var b=document.querySelector(".oss-box");b.style.height=Math.ceil(b.firstChild.offsetHeight*'+k+')+"px";};<\/script></body></html>';
 }
 function ossPrint(){
   var html=ossPrintDoc(ossState);
@@ -6350,7 +6444,7 @@ function fcpoDryList(){
   const off=new Set((typeof disabledProducts!=='undefined'&&disabledProducts.dry)||[]);
   const out=FCPO_DRY.filter(c=>!off.has(c));
   ((typeof managedProducts!=='undefined'&&managedProducts.dry)||[]).forEach(c=>{if(!out.includes(c)&&!off.has(c))out.push(c);});
-  return out;
+  return orderBySaved(out,typeof productOrder!=='undefined'&&productOrder?productOrder.dry:null);
 }
 // Link an item code (10 or 18 digits) to a product, e.g. from Manage Products.
 async function fcpoSetCode(code,product){
@@ -6368,9 +6462,9 @@ function fcpoSections(){
       rows.push({code:p.code});
     });
     const clean=rows.filter((r,i)=>!r.group||(rows[i+1]&&!rows[i+1].group));
-    secs.push({label,rows:clean});
+    secs.push({label,tid:label.includes('Cakes')?'cake':label.includes('Polvoron')?'polv':'bread',rows:clean});
   });
-  secs.push({label:'📦 DRY',rows:fcpoDryList().map(c=>({code:c}))});
+  secs.push({label:'📦 DRY',tid:'dry',rows:fcpoDryList().map(c=>({code:c}))});
   return secs;
 }
 function fcpoAllProducts(){const out=[];fcpoSections().forEach(s=>s.rows.forEach(r=>{if(r.code)out.push(r.code);}));return out;}
@@ -6587,8 +6681,8 @@ function fcpoRenderIncoming(){
     html+='<div class="section-label"'+(idx?' style="margin-top:16px"':'')+'>'+escapeHTML(s.label)+'</div>';
     html+='<table class="dic-table fcpo-table"><thead>'+head+'</thead><tbody>';
     s.rows.forEach(r=>{
-      if(r.group){html+='<tr class="group-row"><td colspan="'+(dates.length+1)+'">'+escapeHTML(r.group)+'</td></tr>';return;}
-      html+='<tr><td class="product-name fcpo-prodcol" style="cursor:default">'+escapeHTML(pLabel(r.code))+'</td>';
+      if(r.group){html+='<tr class="group-row" data-pg="'+escapeHTML(r.group)+'" data-tid="'+s.tid+'"><td colspan="'+(dates.length+1)+'">'+escapeHTML(r.group)+'</td></tr>';return;}
+      html+='<tr><td class="product-name fcpo-prodcol" '+(s.tid==='dry'?'data-rdt="dry" data-rdk="'+escapeHTML(r.code)+'"':'data-pc="'+escapeHTML(r.code)+'" data-tid="'+s.tid+'"')+'>'+escapeHTML(pLabel(r.code))+'</td>';
       dates.forEach(d=>{
         const v=(agg.cells[r.code]||{})[fcpoDateToIso(d)];
         html+='<td class="count-cell'+(v?' has-value':'')+'">'+(v?v:'')+'</td>';
@@ -6772,7 +6866,7 @@ function fcRender(){
     +'<th style="min-width:64px">Order</th><th style="width:26px"></th></tr></thead><tbody>';
   let n=0;
   fcState.rows.forEach(r=>{
-    if(r.t==='g'){h+='<tr class="group-row"><td colspan="7">'+escapeHTML(r.label)+'</td></tr>';return;}
+    if(r.t==='g'){h+='<tr class="group-row" data-rdg="'+escapeHTML(r.id)+'"><td colspan="7">'+escapeHTML(r.label)+'</td></tr>';return;}
     n++;
     const prod=fcResolve(r,prods,maps),c18=fcCode18(r.code);
     let oh=prod!==''&&ydicData[prod]!==undefined?ydicData[prod]:undefined;
@@ -6782,7 +6876,8 @@ function fcRender(){
     let sub='';
     sub='<div class="fc-sub'+(prod?'':' none')+'"><select onchange="fcSetLink(\''+r.id+'\',this.value)" title="Product this row pulls On hand / Del from">'+fcLinkOptions(prod)+'</select></div>';
     const ov=ord[r.id]!==undefined?ord[r.id]:'';
-    h+='<tr><td class="fc-num">'+n+'</td><td class="fc-code">'+escapeHTML(pLabel(r.code||''))+'</td>'
+    const rd=' data-rdt="fc" data-rdk="'+escapeHTML(r.id)+'" data-rdl="'+escapeHTML((r.desc||r.code||'').slice(0,40))+'"';
+    h+='<tr><td class="fc-num"'+rd+'>'+n+'</td><td class="fc-code"'+rd+'>'+escapeHTML(pLabel(r.code||''))+'</td>'
       +'<td class="fc-desc">'+escapeHTML(r.desc)+sub+'</td>'
       +'<td style="text-align:center;font-weight:700;color:#93c5fd">'+(oh!==undefined?fcFmt(oh):dash)+'</td>'
       +'<td style="text-align:center;font-weight:700;color:#86efac">'+(dl!==undefined?fcFmt(dl):dash)+'</td>'
@@ -6956,52 +7051,71 @@ window.addEventListener('rr-firebase-ready',function(){if(fcLoaded)fcLoad();});
 <button id="help-fab" onclick="helpOpen()" aria-label="Jarvis (Help)" title="Jarvis — Help">
 <svg id="rrm" viewBox="0 0 240 280" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <defs>
+    <linearGradient id="shM" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#fbfdfd"/><stop offset=".42" stop-color="#dde6ea"/><stop offset="1" stop-color="#a3b4bd"/></linearGradient>
+<linearGradient id="vsM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17609e"/><stop offset=".55" stop-color="#0b3c66"/><stop offset="1" stop-color="#052846"/></linearGradient>
+<linearGradient id="eyM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86f7ff"/><stop offset=".5" stop-color="#08d2e8"/><stop offset="1" stop-color="#038aa0"/></linearGradient>
+<radialGradient id="baM" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#c6d2d8"/><stop offset="1" stop-color="#7a8d96"/></radialGradient>
+<linearGradient id="boM" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3f7f8"/><stop offset=".5" stop-color="#d6e0e5"/><stop offset="1" stop-color="#a7b8c0"/></linearGradient>
+<linearGradient id="arM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f8fa"/><stop offset=".55" stop-color="#c6d2d9"/><stop offset="1" stop-color="#8a9da7"/></linearGradient>
+<radialGradient id="joM" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#e2eaee"/><stop offset=".55" stop-color="#9fb0b9"/><stop offset="1" stop-color="#65777f"/></radialGradient>
+<radialGradient id="coM" cx=".36" cy=".3" r=".9"><stop offset="0" stop-color="#9ef9ff"/><stop offset=".45" stop-color="#08bfd6"/><stop offset="1" stop-color="#035f73"/></radialGradient>
+<filter id="blM" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="3"/></filter>
     <clipPath id="rrmLensL"><rect x="75" y="116" width="18" height="39" rx="9"/></clipPath>
     <clipPath id="rrmLensR"><rect x="147" y="116" width="18" height="39" rx="9"/></clipPath>
   </defs>
+  <ellipse cx="120" cy="276" rx="50" ry="5.5" fill="#000" opacity=".34" filter="url(#blM)"/>
   <g class="rrm-bob">
-    <path d="M75 168 Q120 155 165 168 L174 239 Q170 270 145 274 L95 274 Q70 270 66 239Z" fill="#dce5e9"/>
-    <path d="M75 218 Q88 239 120 239 Q152 239 165 218 L170 246 Q165 269 144 273 L96 273 Q75 269 70 246Z" fill="#cbd6dc"/>
-    <rect x="106" y="151" width="28" height="25" rx="5" fill="#aebdc4"/>
-    <circle cx="120" cy="207" r="16" fill="#08bfd6"/>
+    <path d="M75 168 Q120 155 165 168 L174 239 Q170 270 145 274 L95 274 Q70 270 66 239Z" fill="url(#boM)" stroke="#8fa1aa" stroke-opacity=".6" stroke-width="1.2"/>
+    <path d="M75 218 Q88 239 120 239 Q152 239 165 218 L170 246 Q165 269 144 273 L96 273 Q75 269 70 246Z" fill="#8fa1aa" opacity=".38"/>
+    <path d="M80 172 Q120 160 160 172 L163 190 Q120 178 77 190Z" fill="#fff" opacity=".4"/>
+    <rect x="106" y="151" width="28" height="25" rx="5" fill="url(#arM)" stroke="#8fa1aa" stroke-width="1.4"/>
+    <circle cx="120" cy="207" r="19.5" fill="#6c7f88" opacity=".55"/>
+    <circle cx="120" cy="207" r="16" fill="url(#coM)"/>
+    <ellipse cx="114" cy="200" rx="6" ry="3.4" fill="#fff" opacity=".55"/>
     <g id="rrmHead">
-      <path d="M67 81V63M173 81V63" stroke="#9aabb3" stroke-width="9" stroke-linecap="round"/>
-      <circle cx="67" cy="59" r="7" fill="#b9c6cc"/><circle cx="173" cy="59" r="7" fill="#b9c6cc"/>
-      <path d="M39 111 Q43 76 78 72 H162 Q197 76 201 111 L207 151 Q210 179 184 185 H56 Q30 179 33 151Z" fill="#dce5e9"/>
-      <path d="M42 126 Q46 94 79 91 H161 Q194 94 198 126 L201 151 Q203 169 182 174 H58 Q37 169 39 151Z" fill="#0b3c66"/>
+      <path d="M67 81V63M173 81V63" stroke="#8a9ca5" stroke-width="9" stroke-linecap="round"/>
+      <path d="M64.5 80V64M170.5 80V64" stroke="#eef3f5" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>
+      <circle cx="67" cy="59" r="7.5" fill="url(#baM)"/><circle cx="173" cy="59" r="7.5" fill="url(#baM)"/>
+      <path d="M39 111 Q43 76 78 72 H162 Q197 76 201 111 L207 151 Q210 179 184 185 H56 Q30 179 33 151Z" fill="url(#shM)" stroke="#7f929b" stroke-opacity=".55" stroke-width="1.2"/>
+      <path d="M45 108 Q49 80 80 75.5 H160 Q191 80 195 108 Q158 91 120 91 Q82 91 45 108Z" fill="#fff" opacity=".5"/>
+      <path d="M36 152 Q34 178 58 183.5 H182 Q206 178 204 152 Q203 176 182 180 H58 Q37 176 36 152Z" fill="#5f7480" opacity=".4"/>
+      <path d="M42 126 Q46 94 79 91 H161 Q194 94 198 126 L201 151 Q203 169 182 174 H58 Q37 169 39 151Z" fill="url(#vsM)" stroke="#031a30" stroke-opacity=".55" stroke-width="1.6"/>
+      <path d="M49 124 Q53 98 80 94.5 H124 Q94 108 88 129 Q68 125 49 129Z" fill="#fff" opacity=".13"/>
       <g class="rrm-lids">
-        <rect x="75" y="116" width="18" height="39" rx="9" fill="#08d2e8"/>
-        <rect x="147" y="116" width="18" height="39" rx="9" fill="#08d2e8"/>
+        <rect x="75" y="116" width="18" height="39" rx="9" fill="url(#eyM)"/>
+        <rect x="147" y="116" width="18" height="39" rx="9" fill="url(#eyM)"/>
         <g clip-path="url(#rrmLensL)"><g id="rrmEyeL"><circle cx="84" cy="135" r="6.2" fill="#071827"/><circle cx="82" cy="132.5" r="2" fill="#fff"/></g></g>
         <g clip-path="url(#rrmLensR)"><g id="rrmEyeR"><circle cx="156" cy="135" r="6.2" fill="#071827"/><circle cx="154" cy="132.5" r="2" fill="#fff"/></g></g>
+        <ellipse cx="81" cy="123" rx="2.4" ry="3.4" fill="#fff" opacity=".5"/><ellipse cx="153" cy="123" rx="2.4" ry="3.4" fill="#fff" opacity=".5"/>
       </g>
-      <rect x="101" y="158" width="38" height="12" rx="6" fill="#08d2e8"/>
+      <rect x="101" y="158" width="38" height="12" rx="6" fill="url(#eyM)"/>
+      <rect x="106" y="159.5" width="20" height="2.6" rx="1.3" fill="#fff" opacity=".45"/>
     </g>
     <g id="rrmArmR" transform="translate(186 179)">
       <g class="rrm-rot">
-        <rect x="0" y="-7" width="28" height="14" rx="7" fill="#c8d3d9" stroke="#aebdc4" stroke-width="2"/>   
-        <rect x="26" y="-6" width="22" height="12" rx="6" fill="#d6dfe4" stroke="#aebdc4" stroke-width="2"/>  
-        <circle cx="26" cy="0" r="7" fill="#9aabb3"/>                                                          
-        <rect x="50" y="-3.2" width="19" height="6.4" rx="3.2" fill="#dce5e9" stroke="#aebdc4" stroke-width="2"/> 
-        <circle cx="50" cy="-8" r="4" fill="#dce5e9" stroke="#aebdc4" stroke-width="2"/>                       
-        <circle cx="50" cy="8" r="4" fill="#dce5e9" stroke="#aebdc4" stroke-width="2"/>
-        <circle cx="48" cy="0" r="9" fill="#dce5e9" stroke="#aebdc4" stroke-width="2"/>                        
-        <circle cx="66.5" cy="0" r="2" fill="#08d2e8"/>                                                        
+        <rect x="0" y="-7" width="28" height="14" rx="7" fill="url(#arM)" stroke="#8fa1aa" stroke-width="1.6"/>
+        <rect x="26" y="-6" width="22" height="12" rx="6" fill="url(#arM)" stroke="#8fa1aa" stroke-width="1.6"/>
+        <circle cx="26" cy="0" r="7" fill="url(#joM)"/>
+        <rect x="50" y="-3.2" width="19" height="6.4" rx="3.2" fill="url(#arM)" stroke="#8fa1aa" stroke-width="1.6"/>
+        <circle cx="50" cy="-8" r="4" fill="url(#arM)" stroke="#8fa1aa" stroke-width="1.6"/>
+        <circle cx="50" cy="8" r="4" fill="url(#arM)" stroke="#8fa1aa" stroke-width="1.6"/>
+        <circle cx="48" cy="0" r="9" fill="url(#arM)" stroke="#8fa1aa" stroke-width="1.6"/>
+        <circle cx="66.5" cy="0" r="2" fill="#08d2e8"/>
       </g>
-      <circle r="10" fill="#9aabb3"/><circle r="6.5" fill="#b6c4ca"/>                                          
+      <circle r="10.5" fill="url(#joM)"/><circle r="6" fill="#b9c8ce"/><ellipse cx="-2.5" cy="-3" rx="3" ry="2" fill="#fff" opacity=".6"/>
     </g>
     <g id="rrmArmL" transform="translate(54 179) scale(-1 1)">
       <g class="rrm-rot">
-        <rect x="0" y="-7" width="28" height="14" rx="7" fill="#c8d3d9" stroke="#aebdc4" stroke-width="2"/>
-        <rect x="26" y="-6" width="22" height="12" rx="6" fill="#d6dfe4" stroke="#aebdc4" stroke-width="2"/>
-        <circle cx="26" cy="0" r="7" fill="#9aabb3"/>
-        <rect x="50" y="-3.2" width="19" height="6.4" rx="3.2" fill="#dce5e9" stroke="#aebdc4" stroke-width="2"/>
-        <circle cx="50" cy="-8" r="4" fill="#dce5e9" stroke="#aebdc4" stroke-width="2"/>
-        <circle cx="50" cy="8" r="4" fill="#dce5e9" stroke="#aebdc4" stroke-width="2"/>
-        <circle cx="48" cy="0" r="9" fill="#dce5e9" stroke="#aebdc4" stroke-width="2"/>
+        <rect x="0" y="-7" width="28" height="14" rx="7" fill="url(#arM)" stroke="#8fa1aa" stroke-width="1.6"/>
+        <rect x="26" y="-6" width="22" height="12" rx="6" fill="url(#arM)" stroke="#8fa1aa" stroke-width="1.6"/>
+        <circle cx="26" cy="0" r="7" fill="url(#joM)"/>
+        <rect x="50" y="-3.2" width="19" height="6.4" rx="3.2" fill="url(#arM)" stroke="#8fa1aa" stroke-width="1.6"/>
+        <circle cx="50" cy="-8" r="4" fill="url(#arM)" stroke="#8fa1aa" stroke-width="1.6"/>
+        <circle cx="50" cy="8" r="4" fill="url(#arM)" stroke="#8fa1aa" stroke-width="1.6"/>
+        <circle cx="48" cy="0" r="9" fill="url(#arM)" stroke="#8fa1aa" stroke-width="1.6"/>
         <circle cx="66.5" cy="0" r="2" fill="#08d2e8"/>
       </g>
-      <circle r="10" fill="#9aabb3"/><circle r="6.5" fill="#b6c4ca"/>
+      <circle r="10.5" fill="url(#joM)"/><circle r="6" fill="#b9c8ce"/><ellipse cx="-2.5" cy="-3" rx="3" ry="2" fill="#fff" opacity=".6"/>
     </g>
   </g>
   <text class="rrm-bang" x="168" y="62" font-size="46" aria-hidden="true">!</text>
@@ -7010,7 +7124,31 @@ window.addEventListener('rr-firebase-ready',function(){if(fcLoaded)fcLoad();});
 </button>
 <div id="help-overlay" onclick="if(event.target===this)helpClose()">
   <div id="help-panel" role="dialog" aria-label="Jarvis">
-    <div class="help-head"><span class="help-title"><svg viewBox="30 50 180 140" aria-hidden="true" focusable="false"><path d="M67 81V63M173 81V63" stroke="#9aabb3" stroke-width="9" stroke-linecap="round"/><circle cx="67" cy="59" r="7" fill="#b9c6cc"/><circle cx="173" cy="59" r="7" fill="#b9c6cc"/><path d="M39 111 Q43 76 78 72 H162 Q197 76 201 111 L207 151 Q210 179 184 185 H56 Q30 179 33 151Z" fill="#dce5e9"/><path d="M42 126 Q46 94 79 91 H161 Q194 94 198 126 L201 151 Q203 169 182 174 H58 Q37 169 39 151Z" fill="#0b3c66"/><rect x="75" y="116" width="18" height="39" rx="9" fill="#08d2e8"/><rect x="147" y="116" width="18" height="39" rx="9" fill="#08d2e8"/><circle cx="84" cy="135" r="6.2" fill="#071827"/><circle cx="156" cy="135" r="6.2" fill="#071827"/><circle cx="82" cy="132.5" r="2" fill="#fff"/><circle cx="154" cy="132.5" r="2" fill="#fff"/><rect x="101" y="158" width="38" height="12" rx="6" fill="#08d2e8"/></svg> Jarvis · How can I help?</span><button class="help-x" onclick="helpClose()" aria-label="Close">✕</button></div>
+    <div class="help-head"><span class="help-title"><svg viewBox="30 50 180 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><defs><linearGradient id="shC" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#fbfdfd"/><stop offset=".42" stop-color="#dde6ea"/><stop offset="1" stop-color="#a3b4bd"/></linearGradient>
+<linearGradient id="vsC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17609e"/><stop offset=".55" stop-color="#0b3c66"/><stop offset="1" stop-color="#052846"/></linearGradient>
+<linearGradient id="eyC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86f7ff"/><stop offset=".5" stop-color="#08d2e8"/><stop offset="1" stop-color="#038aa0"/></linearGradient>
+<radialGradient id="baC" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#c6d2d8"/><stop offset="1" stop-color="#7a8d96"/></radialGradient>
+<linearGradient id="boC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3f7f8"/><stop offset=".5" stop-color="#d6e0e5"/><stop offset="1" stop-color="#a7b8c0"/></linearGradient>
+<linearGradient id="arC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f8fa"/><stop offset=".55" stop-color="#c6d2d9"/><stop offset="1" stop-color="#8a9da7"/></linearGradient>
+<radialGradient id="joC" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#e2eaee"/><stop offset=".55" stop-color="#9fb0b9"/><stop offset="1" stop-color="#65777f"/></radialGradient>
+<radialGradient id="coC" cx=".36" cy=".3" r=".9"><stop offset="0" stop-color="#9ef9ff"/><stop offset=".45" stop-color="#08bfd6"/><stop offset="1" stop-color="#035f73"/></radialGradient>
+<filter id="blC" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="3"/></filter><clipPath id="rrmLensLC"><rect x="75" y="116" width="18" height="39" rx="9"/></clipPath><clipPath id="rrmLensRC"><rect x="147" y="116" width="18" height="39" rx="9"/></clipPath></defs><path d="M67 81V63M173 81V63" stroke="#8a9ca5" stroke-width="9" stroke-linecap="round"/>
+      <path d="M64.5 80V64M170.5 80V64" stroke="#eef3f5" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>
+      <circle cx="67" cy="59" r="7.5" fill="url(#baC)"/><circle cx="173" cy="59" r="7.5" fill="url(#baC)"/>
+      <path d="M39 111 Q43 76 78 72 H162 Q197 76 201 111 L207 151 Q210 179 184 185 H56 Q30 179 33 151Z" fill="url(#shC)" stroke="#7f929b" stroke-opacity=".55" stroke-width="1.2"/>
+      <path d="M45 108 Q49 80 80 75.5 H160 Q191 80 195 108 Q158 91 120 91 Q82 91 45 108Z" fill="#fff" opacity=".5"/>
+      <path d="M36 152 Q34 178 58 183.5 H182 Q206 178 204 152 Q203 176 182 180 H58 Q37 176 36 152Z" fill="#5f7480" opacity=".4"/>
+      <path d="M42 126 Q46 94 79 91 H161 Q194 94 198 126 L201 151 Q203 169 182 174 H58 Q37 169 39 151Z" fill="url(#vsC)" stroke="#031a30" stroke-opacity=".55" stroke-width="1.6"/>
+      <path d="M49 124 Q53 98 80 94.5 H124 Q94 108 88 129 Q68 125 49 129Z" fill="#fff" opacity=".13"/>
+      <g>
+        <rect x="75" y="116" width="18" height="39" rx="9" fill="url(#eyC)"/>
+        <rect x="147" y="116" width="18" height="39" rx="9" fill="url(#eyC)"/>
+        <g clip-path="url(#rrmLensLC)"><g><circle cx="84" cy="135" r="6.2" fill="#071827"/><circle cx="82" cy="132.5" r="2" fill="#fff"/></g></g>
+        <g clip-path="url(#rrmLensRC)"><g><circle cx="156" cy="135" r="6.2" fill="#071827"/><circle cx="154" cy="132.5" r="2" fill="#fff"/></g></g>
+        <ellipse cx="81" cy="123" rx="2.4" ry="3.4" fill="#fff" opacity=".5"/><ellipse cx="153" cy="123" rx="2.4" ry="3.4" fill="#fff" opacity=".5"/>
+      </g>
+      <rect x="101" y="158" width="38" height="12" rx="6" fill="url(#eyC)"/>
+      <rect x="106" y="159.5" width="20" height="2.6" rx="1.3" fill="#fff" opacity=".45"/></svg> Jarvis · How can I help?</span><button class="help-x" onclick="helpClose()" aria-label="Close">✕</button></div>
     <div id="help-body"></div>
     <div class="help-foot">
       <input id="help-input" type="text" placeholder="Type your question…" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key==='Enter')helpAsk()">

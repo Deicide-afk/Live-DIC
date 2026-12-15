@@ -48,3 +48,22 @@ bubblewrap fingerprint  # prints the SHA-256 for assetlinks.json
   }
 }]
 ```
+
+---
+## Your site is on GitHub Pages (deicide-afk.github.io) – extra notes
+- `firebase.json` (ignore list / headers) only applies to Firebase Hosting, so it has no effect on GitHub Pages. Keep the source zips out of the repo.
+- GitHub Pages cannot set cache headers; the service worker already handles updates, so nothing is needed.
+
+## The address bar / link at the top of the app (the "web shortcut" look)
+Android only hides it when the website vouches for the app ("Digital Asset Links"). It shows when that check fails. Two things are needed:
+1. **`.nojekyll`** in the repo root (included in this update). Without it GitHub Pages hides every folder that starts with a dot, including `.well-known`.
+2. **`.well-known/assetlinks.json`** in the repo root, using the `assetlinks.json` file from the PWABuilder zip. On github.com: *Add file → Create new file*, type `.well-known/assetlinks.json` as the name, paste the file's text, commit.
+   - It must be at the **root of the domain**: `https://deicide-afk.github.io/.well-known/assetlinks.json` must open and show the JSON. If your app lives at `deicide-afk.github.io/SOMETHING/`, the file has to go in the repository named exactly `deicide-afk.github.io` instead.
+3. Check it: https://developers.google.com/digital-asset-links/tools/generator → enter the site and the package name, press *Test statement*.
+4. **Uninstall the APK and install it again** (Android remembers the failed check), with Chrome up to date.
+
+## Changing the splash screen / icon
+The splash screen is baked into the APK when PWABuilder builds it. After deploying the new icons, run PWABuilder again with the **same package ID and the same signing key**, then install the new APK over the old one.
+
+## Never share
+`signing.keystore` and `signing-key-info.txt` (it holds the passwords). Only `assetlinks.json` is public.
