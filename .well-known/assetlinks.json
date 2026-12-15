@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.deicide_afk.twa",
+        "sha256_cert_fingerprints": ["20:4C:4B:B4:6B:9D:01:A0:96:77:11:51:6E:76:77:0C:3C:2A:55:A7:20:51:AC:6A:3C:D2:CB:FD:2A:46:54:A5"]
+      }
+    }]
