@@ -941,9 +941,9 @@ table.nc-table.dsc-table{min-width:0}
         <div class="sales-card"><label>Sales</label><div class="peso-wrap"><span class="peso-sign">₱</span><input type="text" inputmode="decimal" id="s-sales" placeholder="0" oninput="fmtSales(this)"/></div></div>
         <div class="sales-card"><label>TC</label><div class="peso-wrap"><span class="peso-sign">₱</span><input type="text" inputmode="decimal" id="s-tc" placeholder="0" oninput="fmtSales(this)"/></div></div>
         <div class="sales-card"><label>Waste</label><div class="peso-wrap"><span class="peso-sign">₱</span><input type="text" inputmode="decimal" id="s-waste" placeholder="0" oninput="fmtSales(this)"/></div></div>
-        <div class="sales-card"><label>Discount</label><div class="peso-wrap"><span class="peso-sign">₱</span><input type="text" inputmode="decimal" id="s-discount" placeholder="0" oninput="fmtSales(this)"/></div></div>
+        <div class="sales-card"><label>Discount</label><div class="peso-wrap"><span class="peso-sign">₱</span><input type="text" inputmode="decimal" id="s-discount" placeholder="0" readonly aria-readonly="true" title="Automatically pulled from Sales → Discounts (PROMO AMT DISC)"/></div></div>
         <div class="sales-card"><label>MTD Waste</label><div class="peso-wrap"><span class="peso-sign">₱</span><input type="text" inputmode="decimal" id="s-grab" placeholder="0" oninput="fmtSales(this)"/></div></div>
-        <div class="sales-card"><label>MTD Discount</label><div class="peso-wrap"><span class="peso-sign">₱</span><input type="text" inputmode="decimal" id="s-fpanda" placeholder="0" oninput="fmtSales(this)"/></div></div>
+        <div class="sales-card"><label>MTD Discount</label><div class="peso-wrap"><span class="peso-sign">₱</span><input type="text" inputmode="decimal" id="s-fpanda" placeholder="0" readonly aria-readonly="true" title="Automatically calculated month-to-date from Sales → Discounts (PROMO AMT DISC)"/></div></div>
       </div>
       <button class="btn-save-sales" onclick="saveSales()">Save Today's Sales</button>
       <p class="sales-note" id="sales-save-note"></p>
@@ -5459,21 +5459,50 @@ function dscOpen(){
     dscReady=dscLoad(dscMonth);
   }
   document.getElementById('dsc-month').value=dscMonth;
-  dscRender();
+  dscRender();dscSyncSalesDiscounts();
 }
 function dscLocal(month){try{var r=LS.get(DSC_LS+month);return r?JSON.parse(r):null;}catch(e){return null;}}
+var dscSalesMonthCache=null,dscSalesMonthCacheKey='';
+function dscCurrentMonthKey(){var n=new Date();return n.getFullYear()+'-'+dscPad(n.getMonth()+1);}
+function dscSalesTotals(st){
+  var today=new Date(),month=dscCurrentMonthKey(),day=month+'-'+dscPad(today.getDate()),daily=0,mtd=0;
+  if(st&&st.month===month&&Array.isArray(st.names))st.names.forEach(function(x){
+    if(String(x.n||'').trim().toUpperCase()!=='PROMO AMT DISC')return;
+    Object.keys(x.d||{}).forEach(function(k){if(k.slice(0,7)===month){var a=Number(x.d[k]&&x.d[k][0])||0;mtd+=a;if(k===day)daily+=a;}});
+  });
+  return {daily:dscR2(daily),mtd:dscR2(mtd)};
+}
+function dscSetSalesField(id,value){var el=document.getElementById(id);if(!el)return;var n=Number(value)||0;el.dataset.raw=String(n);el.value=n.toLocaleString('en-PH',{minimumFractionDigits:0,maximumFractionDigits:2});}
+function dscSyncSalesDiscounts(){
+  var month=dscCurrentMonthKey(),st=null;
+  if(dscMonth===month&&dscState)st=dscState;
+  else if(dscSalesMonthCacheKey===month)st=dscSalesMonthCache;
+  else st=dscLocal(month);
+  if(st){dscSalesMonthCache=st;dscSalesMonthCacheKey=month;var t=dscSalesTotals(st);dscSetSalesField('s-discount',t.daily);dscSetSalesField('s-fpanda',t.mtd);return;}
+  // If the current month is not cached locally, retrieve it without changing the month shown in the Discounts tab.
+  if(window.RRFB&&window.RRFB.loadDiscounts){
+    window.RRFB.loadDiscounts(month).then(function(remote){
+      if(dscCurrentMonthKey()!==month)return;
+      var latest=dscMonth===month?dscState:(dscLocal(month)||remote);
+      if(latest&&remote&&(remote.updatedMs||0)>(latest.updatedMs||0))latest=remote;
+      latest=latest||dscNewState(month);dscSalesMonthCache=latest;dscSalesMonthCacheKey=month;
+      var t=dscSalesTotals(latest);dscSetSalesField('s-discount',t.daily);dscSetSalesField('s-fpanda',t.mtd);
+    }).catch(function(e){console.warn('[Sales] discount sync failed',e);});
+  }else{dscSetSalesField('s-discount',0);dscSetSalesField('s-fpanda',0);}
+}
 async function dscLoad(month){
   dscMonth=month;dscOpenNames={};
   var loc=dscLocal(month);
   dscState=loc?Object.assign(dscNewState(month),loc):dscNewState(month);
   var mi=document.getElementById('dsc-month');if(mi)mi.value=month;
   dscRender();
+  if(month===dscCurrentMonthKey()){dscSalesMonthCache=dscState;dscSalesMonthCacheKey=month;dscSyncSalesDiscounts();}
   if(window.RRFB&&window.RRFB.loadDiscounts){
     try{
       var remote=await window.RRFB.loadDiscounts(month);
       if(month!==dscMonth)return;
       if(remote&&remote.names&&(remote.updatedMs||0)>=(dscState.updatedMs||0)){
-        dscState=Object.assign(dscNewState(month),remote);dscRender();dscStatus('☁ Loaded from Firebase');
+        dscState=Object.assign(dscNewState(month),remote);dscRender();if(month===dscCurrentMonthKey()){dscSalesMonthCache=dscState;dscSalesMonthCacheKey=month;dscSyncSalesDiscounts();}dscStatus('☁ Loaded from Firebase');
       }else dscStatus(loc?'Loaded':'');
     }catch(e){console.warn('[Discounts] cloud load failed',e);dscStatus('Cloud unavailable – showing data saved on this device',false);}
   }
@@ -5496,7 +5525,7 @@ async function dscFlush(){
 }
 function dscClear(){
   if(!confirm('Clear all Discount data for '+dscMonthLabel(dscMonth)+'?'))return;
-  dscState=dscNewState(dscMonth);dscOpenNames={};dscPersist();dscRender();dscNotes(['Month cleared.']);
+  dscState=dscNewState(dscMonth);dscOpenNames={};if(dscMonth===dscCurrentMonthKey()){dscSalesMonthCache=dscState;dscSalesMonthCacheKey=dscMonth;dscSyncSalesDiscounts();}dscPersist();dscRender();dscNotes(['Month cleared.']);
 }
 
 // ── reading the PDF (same pdf.js the rest of the site uses) ──
@@ -5534,6 +5563,7 @@ async function dscHandleFiles(list){
                            :'✓ All '+dscState.rep.length+' totals match the report’s own sub-totals');
     }catch(e){console.error(e);notes.push('⚠ '+f.name+': '+e.message);}
   }
+  if(dscMonth===dscCurrentMonthKey()){dscSalesMonthCache=dscState;dscSalesMonthCacheKey=dscMonth;dscSyncSalesDiscounts();}
   dscPersist();dscRender();dscNotes(notes);
 }
 
