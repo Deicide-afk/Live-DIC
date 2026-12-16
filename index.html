@@ -834,6 +834,11 @@ table.nc-table.dsc-table{min-width:0}
       </div>
       <div class="ps-meta" id="ps-meta"></div>
       <div class="ps-result-info" id="ps-result-info"></div>
+      <details class="fcpo-codes" id="ps-unm-det" style="display:none">
+        <summary class="warn" id="ps-unm-sum"></summary>
+        <div class="fcpo-hint">These names in the sales report matched no product. Pick the product once — it is saved as that product's ADQ mapping name (Manage Products) and the report is recalculated right away. Quantity counts 1:1; for pack items (e.g. 5s) keep using the built-in list.</div>
+        <div id="ps-unm-body" style="overflow-x:auto"></div>
+      </details>
       <div style="overflow-x:auto">
         <table class="ps-table" id="ps-table">
           <thead><tr><th style="text-align:left">Product</th><th>Code</th><th>Qty Sold</th><th style='width:28px'>ADQ</th><th style='width:28px'>MIN</th><th style='width:28px'>MAX</th></tr></thead>
@@ -3565,7 +3570,7 @@ function parseSalesReport(raw){
     const n=Math.round((d2-d1)/86400000)+1;
     if(n>=1&&n<=93){days=n;from=`${pm[1].padStart(2,'0')}/${pm[2].padStart(2,'0')}/${pm[3]}`;to=`${pm[4].padStart(2,'0')}/${pm[5].padStart(2,'0')}/${pm[6]}`;}
   }
-  const totals={};
+  const totals={},unmatched={};
   lines.forEach(line=>{
     const parts=line.split('\t');
     if(parts.length<3)return;
@@ -3580,16 +3585,51 @@ function parseSalesReport(raw){
       .replace(/\s+/g,' ');
     if(ADQ_SKIP.some(s=>lower.includes(s)))return;
     if(parts.length===6&&isNaN(parseInt(parts[1])))return;
+    let ignored=false;
     for(const[kw,code,pack] of getADQMappings()){
-      if(pack===0)continue;
+      if(pack===0){if(lower.includes(kw.toLowerCase()))ignored=true;continue;}
       if(lower.includes(kw.toLowerCase())){
         if(!totals[code])totals[code]=0;
         totals[code]+=qty*(pack||1);
         return;
       }
     }
+    // Nothing matched: keep it so the person can assign a product (same idea as the Delivery tab).
+    if(!ignored)unmatched[lower]=(unmatched[lower]||0)+qty;
   });
-  return {totals,store,from,to,days};
+  return {totals,store,from,to,days,unmatched};
+}
+
+// ── ADQ unmatched names (report names that match no product yet) ──
+let lastADQ={raw:'',file:''};
+let adqUnmatched={};            // lower-cased report name -> qty
+const adqIgnored=new Set();     // names the person chose to ignore (this session)
+function renderPSUnmatched(){
+  const det=document.getElementById('ps-unm-det');if(!det)return;
+  const rows=Object.entries(adqUnmatched).sort((a,b)=>b[1]-a[1]);
+  if(!rows.length){det.style.display='none';return;}
+  det.style.display='';
+  det.open=true;
+  document.getElementById('ps-unm-sum').textContent=`⚠ ${rows.length} unmatched name${rows.length>1?'s':''} in the report — assign a product`;
+  let h='<table class="dic-table fcpo-maptable" style="min-width:420px"><thead><tr><th>Name in report</th><th>Qty</th><th>Product</th></tr></thead><tbody>';
+  rows.forEach(([name,qty])=>{
+    h+=`<tr><td style="text-align:left;font-size:.62rem">${escapeHTML(name)}</td><td>${qty}</td>`
+      +`<td><select onchange="psAssignUnmatched('${encodeURIComponent(name)}',this.value)">`
+      +delProductOptions(false).replace('</option>','</option><option value="__ignore__">🚫 Not a product — ignore</option>')
+      +`</select></td></tr>`;
+  });
+  document.getElementById('ps-unm-body').innerHTML=h+'</tbody></table>';
+}
+function psAssignUnmatched(encName,code){
+  if(!code)return;
+  const name=decodeURIComponent(encName);
+  if(code==='__ignore__'){adqIgnored.add(name);delete adqUnmatched[name];renderPSUnmatched();return;}
+  const m=productMappings[code]||{adq:'',delivery:''};
+  const list=(m.adq||'').split('|').map(x=>x.trim()).filter(Boolean);
+  if(!list.some(x=>x.toLowerCase()===name))list.push(name);
+  productMappings[code]={adq:list.join(' | '),delivery:m.delivery||''};
+  persistManagedProducts().catch(err=>console.error('[Products] cloud save failed:',err));
+  if(lastADQ.raw)calcADQ(lastADQ.raw,lastADQ.file); // recalculate with the new name
 }
 
 function calcADQ(raw,fileName){
@@ -3598,6 +3638,10 @@ function calcADQ(raw,fileName){
   if(!raw||!String(raw).trim()){info.style.color='var(--red,#f87171)';info.textContent='That file is empty.';return;}
   const rep=parseSalesReport(raw);
   const matched=Object.keys(rep.totals).length;
+  lastADQ={raw,file:fileName};
+  adqUnmatched={};
+  Object.entries(rep.unmatched||{}).forEach(([n,q])=>{if(!adqIgnored.has(n))adqUnmatched[n]=q;});
+  renderPSUnmatched();
   if(!matched){
     // Don't wipe the saved numbers because of a wrong file.
     info.style.color='var(--red,#f87171)';
@@ -3631,7 +3675,8 @@ function calcADQ(raw,fileName){
       const mae=document.getElementById(`max-${tid}-${sc}`);if(mae)mae.textContent=max?max.toFixed(1):'';
     });
   });
-  info.textContent=`✓ ${matched} products calculated and saved.`+(rep.days?'':' (No period found in the file, so 15 days was assumed.)');
+  const unmN=Object.keys(adqUnmatched).length;
+  info.textContent=`✓ ${matched} products calculated and saved.`+(unmN?` ⚠ ${unmN} name${unmN>1?'s':''} in the report matched no product — see below.`:'')+(rep.days?'':' (No period found in the file, so 15 days was assumed.)');
 }
 
 function clearPS(){
