@@ -274,6 +274,15 @@ body.reorder-on .reorder-btn{background:var(--accent);color:#fff;border-color:va
 body.reorder-on td.product-name[data-pc],body.reorder-on td[data-rdt]{cursor:grab!important;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:1px dashed var(--accent2);outline-offset:-2px}
 tr.rd-dragging{opacity:.35}
 .wow-bar{flex-wrap:wrap}
+.wow-btn{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 14px;font-size:.72rem;font-weight:700;cursor:pointer;font-family:inherit}
+tr.wow-gap td{color:var(--muted);font-style:italic;font-size:.62rem;border-bottom:1px dashed var(--border);background:transparent}
+tr.wow-gap td.product-name{cursor:pointer}
+.wow-why-box label{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:.68rem}
+.wow-why-box .wow-ps{margin:8px 0 2px;font-size:.66rem;font-weight:700;color:var(--accent2)}
+.wow-why-box input[type=number],.wow-why-box input[type=text],.wow-why-box select{width:100%;box-sizing:border-box;padding:6px;margin:2px 0 6px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:inherit;font-size:.72rem}
+.wow-why-box .wow-row{display:flex;gap:6px;flex-wrap:wrap}
+.wow-why-box .wow-row button{margin-top:4px}
+.wow-why-box .wow-sub{font-size:.6rem;color:var(--muted);margin:0 0 6px}
 .wow-opts{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;font-size:.62rem;color:var(--muted)}
 .wow-opts label{display:flex;align-items:center;gap:5px;cursor:pointer}
 .wow-reset{background:none;border:0;color:var(--muted);font-size:.62rem;text-decoration:underline;cursor:pointer;font-family:inherit;white-space:nowrap}
@@ -957,16 +966,17 @@ table.nc-table.dsc-table{min-width:0}
     <div class="dic-fit dic-container">
       <div class="reorder-bar wow-bar">
         <button type="button" class="reorder-btn" onclick="toggleReorder()">Reorder</button>
-        <button type="button" class="reorder-btn" onclick="wowCopyCol(1)">Copy Day 1</button>
-        <button type="button" class="reorder-btn" onclick="wowCopyCol(2)">Copy Day 2</button>
-        <button type="button" class="reorder-btn" onclick="wowCopyCol(3)">Copy Day 3</button>
-        <button type="button" class="reorder-btn" onclick="wowCopyCol(4)">Copy QTY Sold</button>
-        <button type="button" class="reorder-btn" onclick="wowCopyCol(0)">Copy all</button>
+        <button type="button" class="wow-btn" onclick="wowPanel()">＋ Add / Remove</button>
+        <button type="button" class="wow-btn" onclick="wowCopyCol(1)">Copy Day 1</button>
+        <button type="button" class="wow-btn" onclick="wowCopyCol(2)">Copy Day 2</button>
+        <button type="button" class="wow-btn" onclick="wowCopyCol(3)">Copy Day 3</button>
+        <button type="button" class="wow-btn" onclick="wowCopyCol(4)">Copy QTY Sold</button>
+        <button type="button" class="wow-btn" onclick="wowCopyCol(0)">Copy all</button>
         <span class="reorder-hint" style="display:none">Press and drag a product name to move it. Press Done when finished.</span>
       </div>
       <div class="wow-opts">
         <label><input type="checkbox" id="wow-inc-head" onchange="wowHeadToggle(this.checked)"> Leave a blank line for each heading (Cakes, JUNIOR…) when copying</label>
-        <button type="button" class="wow-reset" onclick="wowResetOrder()">Reset order</button>
+        <button type="button" class="wow-reset" onclick="wowResetOrder()">Reset layout</button>
       </div>
       <div class="wow-msg" id="wow-msg"></div>
       <div class="wow-warn" id="wow-warn" style="display:none"></div>
@@ -7653,6 +7663,14 @@ document.addEventListener('keydown',e=>{
 // Reads the DIC counts and relabels them:  Day 1 = DIC Day 1 + Day 2,  Day 2 = DIC Day 3,  Day 3 = DIC Day 4  (LA is left out).
 // Has its own product order (saved with the other product settings as productOrder.wow) and copies a whole day column as plain numbers.
 const WOW_SECTIONS=[['cake','🎂 Cakes'],['bread','🍞 Breads & PBDs'],['polv','🍬 Polvoron']];
+// Blank rows ("gaps"): each one stands for N empty lines when copying. Kept in productOrder.wowGaps as JSON strings [id,n,label].
+function wowGaps(){
+  const a=(productOrder&&productOrder.wowGaps)||[];
+  return a.map(t=>{try{const [id,n,label]=JSON.parse(t);return {id:String(id),n:Math.max(1,Math.min(99,parseInt(n,10)||1)),label:String(label||'')};}catch(e){return null;}}).filter(Boolean);
+}
+function wowSetGaps(list){if(!productOrder)productOrder={};productOrder.wowGaps=list.map(g=>JSON.stringify([g.id,g.n,g.label]));}
+function wowHidden(){return new Set((productOrder&&productOrder.wowHidden)||[]);}
+function wowSave(){persistManagedProducts().catch(err=>console.error('[WOW Temp] save failed:',err));}
 function wowBaseList(){
   const out=[];
   WOW_SECTIONS.forEach(([tid,label])=>{
@@ -7663,20 +7681,23 @@ function wowBaseList(){
       else out.push({type:'prod',key:tid+'|'+p.code,tid,code:p.code,label:pLabel(p.code)});
     });
   });
+  wowGaps().forEach(g=>out.push({type:'gap',key:'x:'+g.id,id:g.id,n:g.n,label:g.label}));
   return out;
 }
-function wowItems(){
+// all=true keeps hidden products in the list (needed when saving an order); otherwise they are left out
+function wowItems(all){
   const base=wowBaseList(),byKey=new Map(base.map(x=>[x.key,x]));
   const keys=orderBySaved(base.map(x=>x.key),productOrder&&productOrder.wow);
-  return keys.map(k=>byKey.get(k));
+  const hid=wowHidden(),items=keys.map(k=>byKey.get(k));
+  return all?items:items.filter(x=>!(x.type==='prod'&&hid.has(x.key)));
 }
 function wowVisible(items){
   return items.filter((it,i)=>{
-    if(it.type==='prod')return true;
+    if(it.type==='prod'||it.type==='gap')return true;
     for(let j=i+1;j<items.length;j++){
       const n=items[j];
       if(n.type==='prod')return true;
-      if(n.type==='sec'||it.type==='grp')return false; // reached the next heading before any product
+      if(n.type==='sec'||(it.type==='grp'&&n.type==='grp'))return false; // reached the next heading before any product
     }
     return false;
   });
@@ -7731,6 +7752,7 @@ function wowRender(){
     const k=escapeHTML(it.key);
     if(it.type==='sec'){h+=`<tr class="group-row wow-sec" data-wk="${k}"><td colspan="5">${escapeHTML(it.label)}</td></tr>`;return;}
     if(it.type==='grp'){h+=`<tr class="group-row" data-wk="${k}"><td colspan="5">${escapeHTML(it.label)}</td></tr>`;return;}
+    if(it.type==='gap'){h+=`<tr class="wow-gap" data-wk="${k}"><td class="product-name" data-rdt="wow" data-rdk="${k}" data-rdl="blank ×${it.n}" onclick="wowGapEdit(this.dataset.rdk)">⬚ blank × ${it.n}${it.label?' — '+escapeHTML(it.label):''}</td><td colspan="4"></td></tr>`;return;}
     h+=`<tr data-wk="${k}"><td class="product-name" data-rdt="wow" data-rdk="${k}" data-rdl="${escapeHTML(it.label)}" onclick="wowWhy(this.dataset.rdk)">${escapeHTML(it.label)}</td>`;
     wowRow4(it).forEach((v,i)=>{h+=`<td class="count-cell${i===3?' wow-qty':''}${v!==''&&v!==0?' has-value':''}">${v}</td>`;});
     h+='</tr>';
@@ -7763,29 +7785,95 @@ function wowWhy(key){
   document.getElementById('wow-why-box').innerHTML=h;
   document.getElementById('wow-why').style.display='flex';
 }
+function wowOverlay(html){document.getElementById('wow-why-box').innerHTML=html;document.getElementById('wow-why').style.display='flex';}
+function wowPanel(note){
+  const vis=wowVisible(wowItems());
+  const opts=['<option value="">At the end of the list</option>'].concat(vis.map(it=>{
+    const lbl=it.type==='gap'?`⬚ blank × ${it.n}${it.label?' — '+it.label:''}`:it.type==='prod'?it.label:'▸ '+it.label;
+    return `<option value="${escapeHTML(it.key)}">After: ${escapeHTML(lbl)}</option>`;}));
+  const hid=wowHidden();let prods='';
+  wowBaseList().forEach(it=>{
+    if(it.type==='sec')prods+=`<div class="wow-ps">${escapeHTML(it.label)}</div>`;
+    else if(it.type==='prod')prods+=`<label><input type="checkbox" data-k="${escapeHTML(it.key)}" ${hid.has(it.key)?'':'checked'} onchange="wowToggleProd(this.dataset.k,this.checked)"> ${escapeHTML(it.label)}</label>`;
+  });
+  wowOverlay(`<h4>Add / Remove</h4>
+    ${note?`<div class="wow-sub" style="color:var(--green,#4ade80)">${escapeHTML(note)}</div>`:''}
+    <div class="wow-ps">Blank rows — to line up the paste</div>
+    <div class="wow-sub">A blank row copies as empty lines, so pasted numbers skip those cells in Excel. Drag it into place with Reorder.</div>
+    <input type="number" id="wow-g-n" min="1" max="99" value="1" inputmode="numeric" placeholder="How many blank lines">
+    <input type="text" id="wow-g-l" maxlength="30" placeholder="Label (optional, only shown here, e.g. TOTAL)">
+    <select id="wow-g-at">${opts.join('')}</select>
+    <button type="button" onclick="wowGapAdd()">Add blank row</button>
+    <div class="wow-ps" style="margin-top:12px">Products shown in WOW Temp</div>
+    <div class="wow-sub">Untick to hide a product here only. DIC is not changed.</div>
+    <div class="wow-row"><button type="button" onclick="wowShowAll()">Show all</button></div>
+    ${prods}
+    <button type="button" onclick="wowWhyClose()">Done</button>`);
+}
+function wowGapAdd(){
+  const n=Math.max(1,Math.min(99,parseInt(document.getElementById('wow-g-n').value,10)||1));
+  const label=document.getElementById('wow-g-l').value.trim().slice(0,30);
+  const at=document.getElementById('wow-g-at').value;
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5),gk='x:'+id;
+  const list=wowGaps();list.push({id,n,label});wowSetGaps(list);
+  const keys=wowItems(true).map(x=>x.key).filter(k=>k!==gk);
+  const i=at?keys.indexOf(at):-1;keys.splice(i>=0?i+1:keys.length,0,gk);
+  productOrder.wow=keys;wowSave();wowRender();wowPanel(`Added a blank row of ${n} line${n>1?'s':''}.`);
+}
+function wowGapEdit(key){
+  if(reorderOn)return;
+  const g=wowGaps().find(x=>'x:'+x.id===key);if(!g)return;
+  wowOverlay(`<h4>Blank row</h4>
+    <div class="wow-sub">Copies as this many empty lines.</div>
+    <input type="number" id="wow-e-n" min="1" max="99" value="${g.n}" inputmode="numeric">
+    <input type="text" id="wow-e-l" maxlength="30" value="${escapeHTML(g.label)}" placeholder="Label (optional)">
+    <div class="wow-row">
+      <button type="button" data-id="${escapeHTML(g.id)}" onclick="wowGapSave(this.dataset.id)">Save</button>
+      <button type="button" data-id="${escapeHTML(g.id)}" onclick="wowGapDelete(this.dataset.id)">Delete</button>
+      <button type="button" onclick="wowWhyClose()">Cancel</button>
+    </div>`);
+}
+function wowGapSave(id){
+  const list=wowGaps(),g=list.find(x=>x.id===id);if(!g)return;
+  g.n=Math.max(1,Math.min(99,parseInt(document.getElementById('wow-e-n').value,10)||1));
+  g.label=document.getElementById('wow-e-l').value.trim().slice(0,30);
+  wowSetGaps(list);wowSave();wowRender();wowWhyClose();
+}
+function wowGapDelete(id){
+  wowSetGaps(wowGaps().filter(x=>x.id!==id));
+  if(productOrder.wow)productOrder.wow=productOrder.wow.filter(k=>k!=='x:'+id);
+  wowSave();wowRender();wowWhyClose();
+}
+function wowToggleProd(key,on){
+  const h=wowHidden();if(on)h.delete(key);else h.add(key);
+  if(!productOrder)productOrder={};
+  if(h.size)productOrder.wowHidden=[...h];else delete productOrder.wowHidden;
+  wowSave();wowRender();
+}
+function wowShowAll(){if(productOrder)delete productOrder.wowHidden;wowSave();wowRender();wowPanel('All products are shown.');}
 function wowWhyClose(){const e=document.getElementById('wow-why');if(e)e.style.display='none';}
 function wowHeadOn(){try{return LS.get('rr-wow-head')==='1';}catch(e){return false;}}
 function wowHeadToggle(on){try{LS.set('rr-wow-head',on?'1':'0');}catch(e){}}
 function moveWow(key,refTr,after){
-  const keys=wowItems().map(x=>x.key),from=keys.indexOf(key),refKey=refTr.dataset.wk;
+  const keys=wowItems(true).map(x=>x.key),from=keys.indexOf(key),refKey=refTr.dataset.wk;
   if(from<0||!refKey||refKey===key||keys.indexOf(refKey)<0)return false;
   if(refTr.classList.contains('group-row'))after=true; // dropping on a heading puts it just under that heading
   keys.splice(from,1);keys.splice(keys.indexOf(refKey)+(after?1:0),0,key);
   if(!productOrder)productOrder={};productOrder.wow=keys;
-  persistManagedProducts().catch(err=>console.error('[WOW Temp] order save failed:',err));
+  wowSave();
   wowRender();return true;
 }
 function wowResetOrder(){
-  if(!productOrder||!productOrder.wow)return;
-  if(!confirm('Put the WOW Temp products back in DIC order?'))return;
-  delete productOrder.wow;
-  persistManagedProducts().catch(err=>console.error('[WOW Temp] order save failed:',err));
-  wowRender();
+  if(!productOrder||!(productOrder.wow||productOrder.wowGaps||productOrder.wowHidden))return;
+  if(!confirm('Put WOW Temp back to DIC order, show every product and remove all blank rows?'))return;
+  delete productOrder.wow;delete productOrder.wowGaps;delete productOrder.wowHidden;
+  wowSave();wowRender();wowWhyClose();
 }
 // n = 1..3 a day column, 4 = QTY Sold, 0 = all four columns side by side (tab separated)
 function wowCopyCol(n){
   const heads=wowHeadOn(),lines=[];let rows=0;
   wowVisible(wowItems()).forEach(it=>{
+    if(it.type==='gap'){for(let i=0;i<it.n;i++)lines.push('');return;}
     if(it.type!=='prod'){if(heads)lines.push('');return;}
     const v=wowRow4(it);rows++;
     lines.push(n?String(v[n-1]):v.join('\t'));
