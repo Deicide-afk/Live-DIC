@@ -279,6 +279,14 @@ tr.rd-dragging{opacity:.35}
 .wow-reset{background:none;border:0;color:var(--muted);font-size:.62rem;text-decoration:underline;cursor:pointer;font-family:inherit;white-space:nowrap}
 .wow-msg{min-height:16px;font-size:.68rem;font-weight:700;color:var(--green,#4ade80);margin:0 0 2px}
 .wow-warn{font-size:.62rem;color:#f5a623;margin:0 0 6px;line-height:1.4}
+.wow-why{position:fixed;inset:0;z-index:1500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px}
+.wow-why-box{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:14px;max-width:460px;width:100%;max-height:85vh;overflow:auto;font-size:.72rem}
+.wow-why-box h4{margin:0 0 8px;font-size:.85rem;color:var(--accent2)}
+.wow-why-box table{width:100%;border-collapse:collapse;margin:6px 0}
+.wow-why-box th,.wow-why-box td{border:1px solid var(--border);padding:4px 5px;text-align:center;font-size:.64rem}
+.wow-why-box td:first-child{text-align:left}
+.wow-why-box .tot td{font-weight:700;background:var(--row-even)}
+.wow-why-box button{margin-top:8px;padding:6px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-weight:700;cursor:pointer;font-family:inherit}
 .wow-hint{font-size:.58rem;color:var(--muted);margin:0 0 6px}
 table.wow-table th.day-header{cursor:pointer;width:22%}
 table.wow-table th.day-header span{font-weight:400;font-size:.56rem}
@@ -959,7 +967,8 @@ table.nc-table.dsc-table{min-width:0}
       </div>
       <div class="wow-msg" id="wow-msg"></div>
       <div class="wow-warn" id="wow-warn" style="display:none"></div>
-      <div class="wow-hint">Day 1 = DIC Day 1 + Day 2 &nbsp;·&nbsp; Day 2 = DIC Day 3 &nbsp;·&nbsp; Day 3 = DIC Day 4 &nbsp;·&nbsp; pack counts (BM 5, BM 10…) are included in their product &nbsp;·&nbsp; tap a Day header to copy that column</div>
+      <div class="wow-hint">Day 1 = DIC Day 1 + Day 2 &nbsp;·&nbsp; Day 2 = DIC Day 3 &nbsp;·&nbsp; Day 3 = DIC Day 4 &nbsp;·&nbsp; pack counts (BM 5, BM 10…) are included in their product &nbsp;·&nbsp; tap a Day header to copy that column &nbsp;·&nbsp; tap a product to see how its numbers add up</div>
+      <div class="wow-why" id="wow-why" style="display:none" onclick="if(event.target===this)wowWhyClose()"><div class="wow-why-box" id="wow-why-box"></div></div>
       <table class="dic-table wow-table" id="wow-table"><thead id="wow-thead"></thead><tbody id="wow-tbody"></tbody></table>
     </div>
   </div>
@@ -7712,7 +7721,7 @@ function wowRender(){
     const k=escapeHTML(it.key);
     if(it.type==='sec'){h+=`<tr class="group-row wow-sec" data-wk="${k}"><td colspan="4">${escapeHTML(it.label)}</td></tr>`;return;}
     if(it.type==='grp'){h+=`<tr class="group-row" data-wk="${k}"><td colspan="4">${escapeHTML(it.label)}</td></tr>`;return;}
-    h+=`<tr data-wk="${k}"><td class="product-name" data-rdt="wow" data-rdk="${k}" data-rdl="${escapeHTML(it.label)}">${escapeHTML(it.label)}</td>`;
+    h+=`<tr data-wk="${k}"><td class="product-name" data-rdt="wow" data-rdk="${k}" data-rdl="${escapeHTML(it.label)}" onclick="wowWhy(this.dataset.rdk)">${escapeHTML(it.label)}</td>`;
     wowValues(it).forEach(v=>{h+=`<td class="count-cell${v!==''&&v!==0?' has-value':''}">${v}</td>`;});
     h+='</tr>';
   });
@@ -7721,6 +7730,28 @@ function wowRender(){
   if(wn){wn.style.display=un.length?'':'none';wn.textContent=un.length?'⚠ Pack counts with no product row here, so not included: '+un.join(' · ')+'. Add those products in Add/Remove Product to include them.':'';}
   const cb=document.getElementById('wow-inc-head');if(cb)cb.checked=wowHeadOn();
 }
+// Tap a product: where do its three numbers come from?
+function wowWhy(key){
+  if(reorderOn)return;
+  const it=wowBaseList().find(x=>x.key===key);if(!it||it.type!=='prod')return;
+  const ks=['d1','d2','d3','d4'],me=wowKey(it.code),c=(counts[it.tid]&&counts[it.tid][it.code])||{};
+  const cell=v=>v===null?'—':v;
+  let h=`<h4>${escapeHTML(it.label)}</h4><table><tr><th></th><th>DIC<br>Day 1</th><th>DIC<br>Day 2</th><th>DIC<br>Day 3</th><th>DIC<br>Day 4</th></tr>`;
+  h+=`<tr><td>Own count</td>${ks.map(k=>`<td>${cell(wowNum(c,k))}</td>`).join('')}</tr>`;
+  wowPacks().forEach(({tid:pt,p})=>{
+    const idx=(p.targets||[]).findIndex(t=>wowKey(t)===me);if(idx<0)return;
+    const pc=(counts[pt]&&counts[pt][p.code])||{},f=(p.mult||1)*((p.targetMult||[])[idx]||1);
+    h+=`<tr><td>${escapeHTML(p.code)} ×${f}</td>${ks.map(k=>{const v=wowNum(pc,k);return `<td>${v===null?'—':v+' → '+v*f}</td>`;}).join('')}</tr>`;
+  });
+  const dv=ks.map(k=>wowDay(it.tid,it.code,k));
+  h+=`<tr class="tot"><td>Total</td>${dv.map(cell).map(v=>`<td>${v}</td>`).join('')}</tr></table>`;
+  const w3=wowValues(it);
+  h+=`<div>WOW Day 1 = DIC Day 1 + Day 2 = <b>${w3[0]===''?'—':w3[0]}</b><br>WOW Day 2 = DIC Day 3 = <b>${w3[1]===''?'—':w3[1]}</b><br>WOW Day 3 = DIC Day 4 = <b>${w3[2]===''?'—':w3[2]}</b></div>`;
+  h+=`<button type="button" onclick="wowWhyClose()">Close</button>`;
+  document.getElementById('wow-why-box').innerHTML=h;
+  document.getElementById('wow-why').style.display='flex';
+}
+function wowWhyClose(){const e=document.getElementById('wow-why');if(e)e.style.display='none';}
 function wowHeadOn(){try{return LS.get('rr-wow-head')==='1';}catch(e){return false;}}
 function wowHeadToggle(on){try{LS.set('rr-wow-head',on?'1':'0');}catch(e){}}
 function moveWow(key,refTr,after){
