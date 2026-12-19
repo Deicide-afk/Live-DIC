@@ -278,6 +278,7 @@ tr.rd-dragging{opacity:.35}
 .wow-opts label{display:flex;align-items:center;gap:5px;cursor:pointer}
 .wow-reset{background:none;border:0;color:var(--muted);font-size:.62rem;text-decoration:underline;cursor:pointer;font-family:inherit;white-space:nowrap}
 .wow-msg{min-height:16px;font-size:.68rem;font-weight:700;color:var(--green,#4ade80);margin:0 0 2px}
+.wow-warn{font-size:.62rem;color:#f5a623;margin:0 0 6px;line-height:1.4}
 .wow-hint{font-size:.58rem;color:var(--muted);margin:0 0 6px}
 table.wow-table th.day-header{cursor:pointer;width:22%}
 table.wow-table th.day-header span{font-weight:400;font-size:.56rem}
@@ -957,6 +958,7 @@ table.nc-table.dsc-table{min-width:0}
         <button type="button" class="wow-reset" onclick="wowResetOrder()">Reset order</button>
       </div>
       <div class="wow-msg" id="wow-msg"></div>
+      <div class="wow-warn" id="wow-warn" style="display:none"></div>
       <div class="wow-hint">Day 1 = DIC Day 1 + Day 2 &nbsp;·&nbsp; Day 2 = DIC Day 3 &nbsp;·&nbsp; Day 3 = DIC Day 4 &nbsp;·&nbsp; pack counts (BM 5, BM 10…) are included in their product &nbsp;·&nbsp; tap a Day header to copy that column</div>
       <table class="dic-table wow-table" id="wow-table"><thead id="wow-thead"></thead><tbody id="wow-tbody"></tbody></table>
     </div>
@@ -7656,19 +7658,43 @@ function wowItems(){
   const keys=orderBySaved(base.map(x=>x.key),productOrder&&productOrder.wow);
   return keys.map(k=>byKey.get(k));
 }
+function wowVisible(items){
+  return items.filter((it,i)=>{
+    if(it.type==='prod')return true;
+    for(let j=i+1;j<items.length;j++){
+      const n=items[j];
+      if(n.type==='prod')return true;
+      if(n.type==='sec'||it.type==='grp')return false; // reached the next heading before any product
+    }
+    return false;
+  });
+}
 function wowNum(c,k){const v=c[k];if(v===undefined||v===null||v==='')return null;const n=Number(v);return isNaN(n)?null:n;}
 // One DIC day (d1..d4) for a product = its own count + every pack that feeds it (count x pack size x target multiplier),
 // taken from the same DIC day the pack was typed in. null when nothing was entered for that day.
+function wowKey(c){return String(c||'').trim().toLowerCase();}
+function wowPacks(){const out=[];WOW_SECTIONS.forEach(([tid])=>productArray(tid).forEach(p=>{if(p.pack)out.push({tid,p});}));return out;}
 function wowDay(tid,code,k){
   const c=(counts[tid]&&counts[tid][code])||{};
   let tot=wowNum(c,k),any=tot!==null;tot=tot||0;
-  productArray(tid).forEach(p=>{
-    if(!p.pack)return;
-    const idx=(p.targets||[]).indexOf(code);if(idx<0)return;
-    const pv=wowNum((counts[tid]&&counts[tid][p.code])||{},k);if(pv===null)return;
+  const me=wowKey(code);
+  wowPacks().forEach(({tid:pt,p})=>{
+    const idx=(p.targets||[]).findIndex(t=>wowKey(t)===me);if(idx<0)return;
+    const pv=wowNum((counts[pt]&&counts[pt][p.code])||{},k);if(pv===null)return;
     tot+=pv*(p.mult||1)*((p.targetMult||[])[idx]||1);any=true;
   });
   return any?tot:null;
+}
+// Packs that have numbers typed in DIC but feed a product with no row here (so those pieces cannot be shown anywhere)
+function wowUnplaced(){
+  const have=new Set(wowBaseList().filter(x=>x.type==='prod').map(x=>wowKey(x.code))),out=[];
+  wowPacks().forEach(({tid,p})=>{
+    const c=(counts[tid]&&counts[tid][p.code])||{};
+    if(!['d1','d2','d3','d4'].some(k=>wowNum(c,k)!==null))return;
+    const miss=(p.targets||[]).filter(t=>!have.has(wowKey(t)));
+    if(miss.length)out.push(`${p.code} → ${miss.join(', ')}`);
+  });
+  return out;
 }
 // [Day 1, Day 2, Day 3] as numbers, or '' when nothing is entered
 function wowValues(it){
@@ -7682,7 +7708,7 @@ function wowRender(){
   const hd=n=>`<th class="day-header" onclick="wowCopyCol(${n})">Day ${n}<br><span>📋 copy</span></th>`;
   thead.innerHTML='<tr><th>Product</th>'+hd(1)+hd(2)+hd(3)+'</tr>';
   let h='';
-  wowItems().forEach(it=>{
+  wowVisible(wowItems()).forEach(it=>{
     const k=escapeHTML(it.key);
     if(it.type==='sec'){h+=`<tr class="group-row wow-sec" data-wk="${k}"><td colspan="4">${escapeHTML(it.label)}</td></tr>`;return;}
     if(it.type==='grp'){h+=`<tr class="group-row" data-wk="${k}"><td colspan="4">${escapeHTML(it.label)}</td></tr>`;return;}
@@ -7691,6 +7717,8 @@ function wowRender(){
     h+='</tr>';
   });
   tbody.innerHTML=h;
+  const un=wowUnplaced(),wn=document.getElementById('wow-warn');
+  if(wn){wn.style.display=un.length?'':'none';wn.textContent=un.length?'⚠ Pack counts with no product row here, so not included: '+un.join(' · ')+'. Add those products in Add/Remove Product to include them.':'';}
   const cb=document.getElementById('wow-inc-head');if(cb)cb.checked=wowHeadOn();
 }
 function wowHeadOn(){try{return LS.get('rr-wow-head')==='1';}catch(e){return false;}}
@@ -7714,7 +7742,7 @@ function wowResetOrder(){
 // n = 1..3 for one day column, 0 for all three side by side (tab separated)
 function wowCopyCol(n){
   const heads=wowHeadOn(),lines=[];let rows=0;
-  wowItems().forEach(it=>{
+  wowVisible(wowItems()).forEach(it=>{
     if(it.type!=='prod'){if(heads)lines.push('');return;}
     const v=wowValues(it);rows++;
     lines.push(n?String(v[n-1]):v.join('\t'));
