@@ -957,7 +957,7 @@ table.nc-table.dsc-table{min-width:0}
         <button type="button" class="wow-reset" onclick="wowResetOrder()">Reset order</button>
       </div>
       <div class="wow-msg" id="wow-msg"></div>
-      <div class="wow-hint">Day 1 = DIC Day 1 + Day 2 &nbsp;·&nbsp; Day 2 = DIC Day 3 &nbsp;·&nbsp; Day 3 = DIC Day 4 &nbsp;·&nbsp; tap a Day header to copy that column</div>
+      <div class="wow-hint">Day 1 = DIC Day 1 + Day 2 &nbsp;·&nbsp; Day 2 = DIC Day 3 &nbsp;·&nbsp; Day 3 = DIC Day 4 &nbsp;·&nbsp; pack counts (BM 5, BM 10…) are included in their product &nbsp;·&nbsp; tap a Day header to copy that column</div>
       <table class="dic-table wow-table" id="wow-table"><thead id="wow-thead"></thead><tbody id="wow-tbody"></tbody></table>
     </div>
   </div>
@@ -7644,7 +7644,7 @@ function wowBaseList(){
   WOW_SECTIONS.forEach(([tid,label])=>{
     out.push({type:'sec',key:'#'+tid,label});
     productArray(tid).forEach(p=>{
-      if(p.pack)return; // pack rows only feed other products' totals
+      if(p.pack)return; // pack rows have no row of their own here: their count is added into the product they feed
       if(p.group)out.push({type:'grp',key:'@'+tid+'|'+p.group,label:p.group});
       else out.push({type:'prod',key:tid+'|'+p.code,tid,code:p.code,label:pLabel(p.code)});
     });
@@ -7657,10 +7657,22 @@ function wowItems(){
   return keys.map(k=>byKey.get(k));
 }
 function wowNum(c,k){const v=c[k];if(v===undefined||v===null||v==='')return null;const n=Number(v);return isNaN(n)?null:n;}
+// One DIC day (d1..d4) for a product = its own count + every pack that feeds it (count x pack size x target multiplier),
+// taken from the same DIC day the pack was typed in. null when nothing was entered for that day.
+function wowDay(tid,code,k){
+  const c=(counts[tid]&&counts[tid][code])||{};
+  let tot=wowNum(c,k),any=tot!==null;tot=tot||0;
+  productArray(tid).forEach(p=>{
+    if(!p.pack)return;
+    const idx=(p.targets||[]).indexOf(code);if(idx<0)return;
+    const pv=wowNum((counts[tid]&&counts[tid][p.code])||{},k);if(pv===null)return;
+    tot+=pv*(p.mult||1)*((p.targetMult||[])[idx]||1);any=true;
+  });
+  return any?tot:null;
+}
 // [Day 1, Day 2, Day 3] as numbers, or '' when nothing is entered
 function wowValues(it){
-  const c=(counts[it.tid]&&counts[it.tid][it.code])||{};
-  const d1=wowNum(c,'d1'),d2=wowNum(c,'d2'),d3=wowNum(c,'d3'),d4=wowNum(c,'d4');
+  const d1=wowDay(it.tid,it.code,'d1'),d2=wowDay(it.tid,it.code,'d2'),d3=wowDay(it.tid,it.code,'d3'),d4=wowDay(it.tid,it.code,'d4');
   const a=(d1===null&&d2===null)?'':(d1||0)+(d2||0);
   return [a,d3===null?'':d3,d4===null?'':d4];
 }
