@@ -288,7 +288,9 @@ tr.rd-dragging{opacity:.35}
 .wow-why-box .tot td{font-weight:700;background:var(--row-even)}
 .wow-why-box button{margin-top:8px;padding:6px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-weight:700;cursor:pointer;font-family:inherit}
 .wow-hint{font-size:.58rem;color:var(--muted);margin:0 0 6px}
-table.wow-table th.day-header{cursor:pointer;width:22%}
+table.wow-table th.day-header{cursor:pointer;width:18%}
+table.wow-table th.wow-qty{background:#1f6f5c}
+table.wow-table td.wow-qty{border-left:2px solid var(--border)}
 table.wow-table th.day-header span{font-weight:400;font-size:.56rem}
 table.wow-table{min-width:0!important}
 table.wow-table .group-row.wow-sec td{font-size:.72rem;letter-spacing:1px}
@@ -958,7 +960,8 @@ table.nc-table.dsc-table{min-width:0}
         <button type="button" class="reorder-btn" onclick="wowCopyCol(1)">Copy Day 1</button>
         <button type="button" class="reorder-btn" onclick="wowCopyCol(2)">Copy Day 2</button>
         <button type="button" class="reorder-btn" onclick="wowCopyCol(3)">Copy Day 3</button>
-        <button type="button" class="reorder-btn" onclick="wowCopyCol(0)">Copy all 3</button>
+        <button type="button" class="reorder-btn" onclick="wowCopyCol(4)">Copy QTY Sold</button>
+        <button type="button" class="reorder-btn" onclick="wowCopyCol(0)">Copy all</button>
         <span class="reorder-hint" style="display:none">Press and drag a product name to move it. Press Done when finished.</span>
       </div>
       <div class="wow-opts">
@@ -967,7 +970,7 @@ table.nc-table.dsc-table{min-width:0}
       </div>
       <div class="wow-msg" id="wow-msg"></div>
       <div class="wow-warn" id="wow-warn" style="display:none"></div>
-      <div class="wow-hint">Day 1 = DIC Day 1 + Day 2 &nbsp;·&nbsp; Day 2 = DIC Day 3 &nbsp;·&nbsp; Day 3 = DIC Day 4 &nbsp;·&nbsp; pack counts (BM 5, BM 10…) are included in their product &nbsp;·&nbsp; tap a Day header to copy that column &nbsp;·&nbsp; tap a product to see how its numbers add up</div>
+      <div class="wow-hint">Day 1 = DIC Day 1 + Day 2 &nbsp;·&nbsp; Day 2 = DIC Day 3 &nbsp;·&nbsp; Day 3 = DIC Day 4 &nbsp;·&nbsp; QTY Sold = ADQ tab Qty Sold &nbsp;·&nbsp; pack counts (BM 5, BM 10…) are included in their product &nbsp;·&nbsp; tap a Day header to copy that column &nbsp;·&nbsp; tap a product to see how its numbers add up</div>
       <div class="wow-why" id="wow-why" style="display:none" onclick="if(event.target===this)wowWhyClose()"><div class="wow-why-box" id="wow-why-box"></div></div>
       <table class="dic-table wow-table" id="wow-table"><thead id="wow-thead"></thead><tbody id="wow-tbody"></tbody></table>
     </div>
@@ -7711,18 +7714,25 @@ function wowValues(it){
   const a=(d1===null&&d2===null)?'':(d1||0)+(d2||0);
   return [a,d3===null?'':d3,d4===null?'':d4];
 }
+// QTY Sold = the Qty Sold column of the ADQ (Product Sold) tab, i.e. the report total for the product
+function wowQty(it){
+  const d=adqData&&adqData[it.code];
+  if(!d||d.qty===undefined||d.qty===null||d.qty==='')return '';
+  const n=Number(d.qty);return isNaN(n)?'':Math.round(n*100)/100;
+}
+function wowRow4(it){return wowValues(it).concat([wowQty(it)]);}
 function wowRender(){
   const thead=document.getElementById('wow-thead'),tbody=document.getElementById('wow-tbody');
   if(!thead||!tbody)return;
-  const hd=n=>`<th class="day-header" onclick="wowCopyCol(${n})">Day ${n}<br><span>📋 copy</span></th>`;
-  thead.innerHTML='<tr><th>Product</th>'+hd(1)+hd(2)+hd(3)+'</tr>';
+  const hd=n=>`<th class="day-header${n===4?' wow-qty':''}" onclick="wowCopyCol(${n})">${n===4?'QTY Sold':'Day '+n}<br><span>📋 copy</span></th>`;
+  thead.innerHTML='<tr><th>Product</th>'+hd(1)+hd(2)+hd(3)+hd(4)+'</tr>';
   let h='';
   wowVisible(wowItems()).forEach(it=>{
     const k=escapeHTML(it.key);
-    if(it.type==='sec'){h+=`<tr class="group-row wow-sec" data-wk="${k}"><td colspan="4">${escapeHTML(it.label)}</td></tr>`;return;}
-    if(it.type==='grp'){h+=`<tr class="group-row" data-wk="${k}"><td colspan="4">${escapeHTML(it.label)}</td></tr>`;return;}
+    if(it.type==='sec'){h+=`<tr class="group-row wow-sec" data-wk="${k}"><td colspan="5">${escapeHTML(it.label)}</td></tr>`;return;}
+    if(it.type==='grp'){h+=`<tr class="group-row" data-wk="${k}"><td colspan="5">${escapeHTML(it.label)}</td></tr>`;return;}
     h+=`<tr data-wk="${k}"><td class="product-name" data-rdt="wow" data-rdk="${k}" data-rdl="${escapeHTML(it.label)}" onclick="wowWhy(this.dataset.rdk)">${escapeHTML(it.label)}</td>`;
-    wowValues(it).forEach(v=>{h+=`<td class="count-cell${v!==''&&v!==0?' has-value':''}">${v}</td>`;});
+    wowRow4(it).forEach((v,i)=>{h+=`<td class="count-cell${i===3?' wow-qty':''}${v!==''&&v!==0?' has-value':''}">${v}</td>`;});
     h+='</tr>';
   });
   tbody.innerHTML=h;
@@ -7747,6 +7757,8 @@ function wowWhy(key){
   h+=`<tr class="tot"><td>Total</td>${dv.map(cell).map(v=>`<td>${v}</td>`).join('')}</tr></table>`;
   const w3=wowValues(it);
   h+=`<div>WOW Day 1 = DIC Day 1 + Day 2 = <b>${w3[0]===''?'—':w3[0]}</b><br>WOW Day 2 = DIC Day 3 = <b>${w3[1]===''?'—':w3[1]}</b><br>WOW Day 3 = DIC Day 4 = <b>${w3[2]===''?'—':w3[2]}</b></div>`;
+  const q=wowQty(it);
+  h+=`<div style="margin-top:4px">QTY Sold (ADQ tab) = <b>${q===''?'—':q}</b></div>`;
   h+=`<button type="button" onclick="wowWhyClose()">Close</button>`;
   document.getElementById('wow-why-box').innerHTML=h;
   document.getElementById('wow-why').style.display='flex';
@@ -7770,16 +7782,16 @@ function wowResetOrder(){
   persistManagedProducts().catch(err=>console.error('[WOW Temp] order save failed:',err));
   wowRender();
 }
-// n = 1..3 for one day column, 0 for all three side by side (tab separated)
+// n = 1..3 a day column, 4 = QTY Sold, 0 = all four columns side by side (tab separated)
 function wowCopyCol(n){
   const heads=wowHeadOn(),lines=[];let rows=0;
   wowVisible(wowItems()).forEach(it=>{
     if(it.type!=='prod'){if(heads)lines.push('');return;}
-    const v=wowValues(it);rows++;
+    const v=wowRow4(it);rows++;
     lines.push(n?String(v[n-1]):v.join('\t'));
   });
   wowClip(lines.join('\n')).then(ok=>{
-    wowMsg(ok?`✓ ${n?'Day '+n:'All 3 days'} copied — ${rows} products, no names. Paste it into Excel.`:'Could not copy. Your browser blocked it — try again.',ok);
+    wowMsg(ok?`✓ ${n===4?'QTY Sold':n?'Day '+n:'All columns'} copied — ${rows} products, no names. Paste it into Excel.`:'Could not copy. Your browser blocked it — try again.',ok);
   });
 }
 async function wowClip(text){
