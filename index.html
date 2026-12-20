@@ -8082,14 +8082,17 @@ function wowCopyCategory(category){
     // Stops at the next heading (MAMON goes on past other headings) or at a ✂ marker / new section, e.g. where Pastries start.
     for(let i=head+1;i<all.length;i++){
       const it=all[i];
-      if(it.type==='sec'||it.type==='cut')break;
+      if(it.type==='sec'||(it.type==='cut'&&it.which==='start'))break;
+      if(it.type==='cut')continue; // the Cakes end marker is not a boundary here
       if(it.type==='grp'){if(target==='MAMON')continue;break;}
       if(it.type==='gap'){for(let k=0;k<it.n;k++)lines.push('');continue;}
       const value=wowRow4(it)[col];count++;
       lines.push(value===null||value===undefined?'':String(value));
     }
     while(lines.length&&lines[lines.length-1]==='')lines.pop(); // blanks after the last product are not needed
-  }else{
+  }
+  if(!count){
+    lines=[];
     const first=all.findIndex(isCat);
     let last=-1;all.forEach((it,i)=>{if(isCat(it))last=i;});
     for(let i=first;first>=0&&i<=last;i++){
