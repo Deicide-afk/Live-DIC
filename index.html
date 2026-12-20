@@ -8085,7 +8085,7 @@ function wowCopyCategory(category){
     const value=vals[col];
     return value===null||value===undefined?'':String(value);
   });
-  wowClip(lines.join('\r\n')).then(ok=>{
+  wowClip(lines.join('\n')).then(ok=>{
     const columnName=['Day 1','Day 2','Day 3','QTY Sold'][col];
     const note=target==='MAMON'
       ? ' — paste the four values into their matching MAMON rows individually (the Excel template lists them in different places)'
