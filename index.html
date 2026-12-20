@@ -274,6 +274,11 @@ body.reorder-on .reorder-btn{background:var(--accent);color:#fff;border-color:va
 body.reorder-on td.product-name[data-pc],body.reorder-on td[data-rdt]{cursor:grab!important;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:1px dashed var(--accent2);outline-offset:-2px}
 tr.rd-dragging{opacity:.35}
 .wow-bar{flex-wrap:wrap}
+.wow-part{justify-content:flex-start;gap:6px}
+.wow-part button{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:5px 14px;font-size:.7rem;font-weight:700;cursor:pointer;font-family:inherit}
+.wow-part button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+tr.wow-cut td{background:rgba(233,69,96,.12);color:var(--accent2);font-weight:700;font-size:.6rem;border-top:2px solid var(--accent);border-bottom:2px solid var(--accent)}
+tr.wow-cut td.product-name{cursor:pointer}
 .wow-btn{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 14px;font-size:.72rem;font-weight:700;cursor:pointer;font-family:inherit}
 tr.wow-gap td{color:var(--muted);font-style:italic;font-size:.62rem;border-bottom:1px dashed var(--border);background:transparent}
 tr.wow-gap td.product-name{cursor:pointer}
@@ -973,6 +978,12 @@ table.nc-table.dsc-table{min-width:0}
         <button type="button" class="wow-btn" onclick="wowCopyCol(4)">Copy QTY Sold</button>
         <button type="button" class="wow-btn" onclick="wowCopyCol(0)">Copy all</button>
         <span class="reorder-hint" style="display:none">Press and drag a product name to move it. Press Done when finished.</span>
+      </div>
+      <div class="wow-opts wow-part" id="wow-part">
+        <span>Copy:</span>
+        <button type="button" data-part="all" onclick="wowSetPart('all')">All</button>
+        <button type="button" data-part="cakes" onclick="wowSetPart('cakes')">Cakes</button>
+        <button type="button" data-part="pastries" onclick="wowSetPart('pastries')">Pastries</button>
       </div>
       <div class="wow-opts">
         <label><input type="checkbox" id="wow-inc-head" onchange="wowHeadToggle(this.checked)"> Leave a blank line for each heading (Cakes, JUNIOR…) when copying</label>
@@ -7675,13 +7686,15 @@ function wowBaseList(){
   const out=[];
   WOW_SECTIONS.forEach(([tid,label])=>{
     out.push({type:'sec',key:'#'+tid,label});
+    let curGrp='';
     productArray(tid).forEach(p=>{
       if(p.pack)return; // pack rows have no row of their own here: their count is added into the product they feed
-      if(p.group)out.push({type:'grp',key:'@'+tid+'|'+p.group,label:p.group});
-      else out.push({type:'prod',key:tid+'|'+p.code,tid,code:p.code,label:pLabel(p.code)});
+      if(p.group){curGrp=p.group;out.push({type:'grp',key:'@'+tid+'|'+p.group,label:p.group});}
+      else out.push({type:'prod',key:tid+'|'+p.code,tid,code:p.code,label:pLabel(p.code),grp:curGrp,managed:!!p.managed});
     });
   });
   wowGaps().forEach(g=>out.push({type:'gap',key:'x:'+g.id,id:g.id,n:g.n,label:g.label}));
+  ((productOrder&&productOrder.wowCuts)||[]).forEach(w=>{if(w==='end'||w==='start')out.push({type:'cut',key:'c:'+w,which:w});});
   return out;
 }
 // all=true keeps hidden products in the list (needed when saving an order); otherwise they are left out
@@ -7693,7 +7706,7 @@ function wowItems(all){
 }
 function wowVisible(items){
   return items.filter((it,i)=>{
-    if(it.type==='prod'||it.type==='gap')return true;
+    if(it.type==='prod'||it.type==='gap'||it.type==='cut')return true;
     for(let j=i+1;j<items.length;j++){
       const n=items[j];
       if(n.type==='prod')return true;
@@ -7752,6 +7765,7 @@ function wowRender(){
     const k=escapeHTML(it.key);
     if(it.type==='sec'){h+=`<tr class="group-row wow-sec" data-wk="${k}"><td colspan="5">${escapeHTML(it.label)}</td></tr>`;return;}
     if(it.type==='grp'){h+=`<tr class="group-row" data-wk="${k}"><td colspan="5">${escapeHTML(it.label)}</td></tr>`;return;}
+    if(it.type==='cut'){h+=`<tr class="wow-cut" data-wk="${k}"><td class="product-name" data-rdt="wow" data-rdk="${k}" data-rdl="${it.which==='end'?'Cakes end':'Pastries start'}" onclick="wowCutEdit(this.dataset.rdk)">✂ ${it.which==='end'?'Cakes end here':'Pastries start here'}</td><td colspan="4">${it.which==='end'?'rows above = Copy Cakes':'rows below = Copy Pastries'}</td></tr>`;return;}
     if(it.type==='gap'){h+=`<tr class="wow-gap" data-wk="${k}"><td class="product-name" data-rdt="wow" data-rdk="${k}" data-rdl="blank ×${it.n}" onclick="wowGapEdit(this.dataset.rdk)">⬚ blank × ${it.n}${it.label?' — '+escapeHTML(it.label):''}</td><td colspan="4"></td></tr>`;return;}
     h+=`<tr data-wk="${k}"><td class="product-name" data-rdt="wow" data-rdk="${k}" data-rdl="${escapeHTML(it.label)}" onclick="wowWhy(this.dataset.rdk)">${escapeHTML(it.label)}</td>`;
     wowRow4(it).forEach((v,i)=>{h+=`<td class="count-cell${i===3?' wow-qty':''}${v!==''&&v!==0?' has-value':''}">${v}</td>`;});
@@ -7761,6 +7775,7 @@ function wowRender(){
   const un=wowUnplaced(),wn=document.getElementById('wow-warn');
   if(wn){wn.style.display=un.length?'':'none';wn.textContent=un.length?'⚠ Pack counts with no product row here, so not included: '+un.join(' · ')+'. Add those products in Add/Remove Product to include them.':'';}
   const cb=document.getElementById('wow-inc-head');if(cb)cb.checked=wowHeadOn();
+  wowPartUI();
 }
 // Tap a product: where do its three numbers come from?
 function wowWhy(key){
@@ -7789,8 +7804,11 @@ function wowOverlay(html){document.getElementById('wow-why-box').innerHTML=html;
 function wowPanel(note){
   const vis=wowVisible(wowItems());
   const opts=['<option value="">At the end of the list</option>'].concat(vis.map(it=>{
-    const lbl=it.type==='gap'?`⬚ blank × ${it.n}${it.label?' — '+it.label:''}`:it.type==='prod'?it.label:'▸ '+it.label;
+    const lbl=it.type==='gap'?`⬚ blank × ${it.n}${it.label?' — '+it.label:''}`:it.type==='prod'?it.label:it.type==='cut'?'✂ '+(it.which==='end'?'Cakes end':'Pastries start'):'▸ '+it.label;
     return `<option value="${escapeHTML(it.key)}">After: ${escapeHTML(lbl)}</option>`;}));
+  const rowOpts=vis.filter(it=>it.type!=='cut').map(it=>{
+    const lbl=it.type==='gap'?`⬚ blank × ${it.n}${it.label?' — '+it.label:''}`:it.type==='prod'?it.label:'▸ '+it.label;
+    return `<option value="${escapeHTML(it.key)}">${escapeHTML(lbl)}</option>`;}).join('');
   const hid=wowHidden();let prods='';
   wowBaseList().forEach(it=>{
     if(it.type==='sec')prods+=`<div class="wow-ps">${escapeHTML(it.label)}</div>`;
@@ -7804,6 +7822,14 @@ function wowPanel(note){
     <input type="text" id="wow-g-l" maxlength="30" placeholder="Label (optional, only shown here, e.g. TOTAL)">
     <select id="wow-g-at">${opts.join('')}</select>
     <button type="button" onclick="wowGapAdd()">Add blank row</button>
+    <div class="wow-ps" style="margin-top:12px">Split — Cakes / Pastries copy</div>
+    <div class="wow-sub">Copy Cakes takes the rows above ✂ Cakes end. Copy Pastries takes the rows below ✂ Pastries start. Rows between the two are left out of both. Copy Cakes also always skips the ICING items.</div>
+    <button type="button" onclick="wowAutoSplit()">Auto split (Cakes end at HCDC REG)</button>
+    <select id="wow-c-end">${rowOpts}</select>
+    <button type="button" onclick="wowCutSet('end')">Cakes end after this row</button>
+    <select id="wow-c-start">${rowOpts}</select>
+    <button type="button" onclick="wowCutSet('start')">Pastries start after this row</button>
+    <button type="button" onclick="wowCutClear()">Remove split</button>
     <div class="wow-ps" style="margin-top:12px">Products shown in WOW Temp</div>
     <div class="wow-sub">Untick to hide a product here only. DIC is not changed.</div>
     <div class="wow-row"><button type="button" onclick="wowShowAll()">Show all</button></div>
@@ -7844,6 +7870,48 @@ function wowGapDelete(id){
   if(productOrder.wow)productOrder.wow=productOrder.wow.filter(k=>k!=='x:'+id);
   wowSave();wowRender();wowWhyClose();
 }
+function wowPlaceCut(which,afterKey,note){
+  const ck='c:'+which;
+  const cuts=new Set((productOrder&&productOrder.wowCuts)||[]);cuts.add(which);
+  if(!productOrder)productOrder={};productOrder.wowCuts=[...cuts];
+  const keys=wowItems(true).map(x=>x.key).filter(k=>k!==ck);
+  const i=keys.indexOf(afterKey);keys.splice(i>=0?i+1:keys.length,0,ck);
+  productOrder.wow=keys;
+}
+function wowCutSet(which){
+  const at=document.getElementById(which==='end'?'wow-c-end':'wow-c-start').value;
+  wowPlaceCut(which,at);wowSave();wowRender();
+  wowPanel(which==='end'?'✂ Cakes end placed.':'✂ Pastries start placed.');
+}
+// Cakes end after HCDC REG (or the last cake that is not icing); Pastries start after the last cake-section row, so icing is skipped
+function wowAutoSplit(){
+  const vis=wowVisible(wowItems()).filter(x=>x.type!=='cut');
+  let end=vis.find(x=>x.type==='prod'&&/^hcdc/i.test(String(x.code).replace(/\s+/g,''))&&/reg/i.test(x.code));
+  if(!end){for(let i=vis.length-1;i>=0;i--){if(vis[i].type==='prod'&&vis[i].tid==='cake'&&vis[i].grp!=='ICING'){end=vis[i];break;}}}
+  if(!end){wowPanel('Could not find the last cake. Use the two lists below to place the markers.');return;}
+  let startKey=end.key;
+  const ei=vis.indexOf(end);
+  for(let i=ei+1;i<vis.length;i++){if(vis[i].tid==='cake'||(vis[i].type==='grp'&&/^@cake\|/.test(vis[i].key)))startKey=vis[i].key;}
+  wowPlaceCut('end',end.key);
+  wowPlaceCut('start',startKey===end.key?'c:end':startKey);
+  wowSave();wowRender();
+  wowPanel(`✂ Cakes end after ${end.label}.`+(startKey!==end.key?' Everything after it up to the Pastries marker is skipped.':''));
+}
+function wowCutClear(){
+  if(productOrder){delete productOrder.wowCuts;if(productOrder.wow)productOrder.wow=productOrder.wow.filter(k=>k!=='c:end'&&k!=='c:start');}
+  wowSave();wowRender();wowPanel('Split removed.');
+}
+function wowCutEdit(key){
+  if(reorderOn)return;
+  const which=key==='c:end'?'end':'start';
+  wowOverlay(`<h4>✂ ${which==='end'?'Cakes end here':'Pastries start here'}</h4>
+    <div class="wow-sub">${which==='end'?'Copy Cakes stops at the row above this marker.':'Copy Pastries starts at the row below this marker.'} Drag it with Reorder to move it.</div>
+    <div class="wow-row"><button type="button" onclick="wowCutRemoveOne('${which}')">Remove this marker</button><button type="button" onclick="wowWhyClose()">Cancel</button></div>`);
+}
+function wowCutRemoveOne(which){
+  if(productOrder){productOrder.wowCuts=(productOrder.wowCuts||[]).filter(w=>w!==which);if(!productOrder.wowCuts.length)delete productOrder.wowCuts;if(productOrder.wow)productOrder.wow=productOrder.wow.filter(k=>k!=='c:'+which);}
+  wowSave();wowRender();wowWhyClose();
+}
 function wowToggleProd(key,on){
   const h=wowHidden();if(on)h.delete(key);else h.add(key);
   if(!productOrder)productOrder={};
@@ -7864,22 +7932,45 @@ function moveWow(key,refTr,after){
   wowRender();return true;
 }
 function wowResetOrder(){
-  if(!productOrder||!(productOrder.wow||productOrder.wowGaps||productOrder.wowHidden))return;
-  if(!confirm('Put WOW Temp back to DIC order, show every product and remove all blank rows?'))return;
-  delete productOrder.wow;delete productOrder.wowGaps;delete productOrder.wowHidden;
+  if(!productOrder||!(productOrder.wow||productOrder.wowGaps||productOrder.wowHidden||productOrder.wowCuts))return;
+  if(!confirm('Put WOW Temp back to DIC order, show every product and remove all blank rows and split markers?'))return;
+  delete productOrder.wow;delete productOrder.wowGaps;delete productOrder.wowHidden;delete productOrder.wowCuts;
   wowSave();wowRender();wowWhyClose();
+}
+// Which part the copy buttons use: all | cakes (rows above ✂ Cakes end) | pastries (rows below ✂ Pastries start; anything between the two markers, e.g. icing, is skipped)
+function wowPart(){try{const v=LS.get('rr-wow-part');return v==='cakes'||v==='pastries'?v:'all';}catch(e){return 'all';}}
+function wowSetPart(v){
+  try{LS.set('rr-wow-part',v);}catch(e){}
+  wowPartUI();
+  if(v!=='all'&&!wowVisible(wowItems()).some(x=>x.type==='cut'&&x.which==='end'))wowMsg('No split yet. Open ＋ Add / Remove → Auto split.',false);
+}
+function wowPartUI(){
+  const cur=wowPart();
+  document.querySelectorAll('#wow-part button').forEach(b=>b.classList.toggle('on',b.dataset.part===cur));
+}
+function wowPartItems(items,part){
+  if(part==='all')return {ok:true,items};
+  const e=items.findIndex(x=>x.type==='cut'&&x.which==='end');if(e<0)return {ok:false};
+  const st=items.findIndex(x=>x.type==='cut'&&x.which==='start');
+  // Copy Cakes never includes the ICING group (BIL, RIL, WIL…), wherever it sits above the marker
+  const noIcing=x=>!((x.type==='prod'&&x.grp==='ICING'&&!x.managed)||(x.type==='grp'&&String(x.label).toUpperCase()==='ICING'));
+  return {ok:true,items:part==='cakes'?items.slice(0,e).filter(noIcing):items.slice((st>e?st:e)+1)};
 }
 // n = 1..3 a day column, 4 = QTY Sold, 0 = all four columns side by side (tab separated)
 function wowCopyCol(n){
-  const heads=wowHeadOn(),lines=[];let rows=0;
-  wowVisible(wowItems()).forEach(it=>{
+  const part=wowPart(),heads=wowHeadOn(),lines=[];let rows=0;
+  const sel=wowPartItems(wowVisible(wowItems()),part);
+  if(!sel.ok){wowMsg('Set the Cakes / Pastries split first: ＋ Add / Remove → Auto split.',false);return;}
+  sel.items.forEach(it=>{
+    if(it.type==='cut')return;
     if(it.type==='gap'){for(let i=0;i<it.n;i++)lines.push('');return;}
     if(it.type!=='prod'){if(heads)lines.push('');return;}
     const v=wowRow4(it);rows++;
     lines.push(n?String(v[n-1]):v.join('\t'));
   });
   wowClip(lines.join('\n')).then(ok=>{
-    wowMsg(ok?`✓ ${n===4?'QTY Sold':n?'Day '+n:'All columns'} copied — ${rows} products, no names. Paste it into Excel.`:'Could not copy. Your browser blocked it — try again.',ok);
+    const what=(n===4?'QTY Sold':n?'Day '+n:'All columns')+(part==='all'?'':part==='cakes'?' (Cakes)':' (Pastries)');
+    wowMsg(ok?`✓ ${what} copied — ${rows} products, ${lines.length} lines, no names. Paste it into Excel.`:'Could not copy. Your browser blocked it — try again.',ok);
   });
 }
 async function wowClip(text){
