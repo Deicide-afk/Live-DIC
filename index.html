@@ -8073,66 +8073,55 @@ function wowCopyCategory(category){
   const select=document.getElementById('wow-copy-column');
   const col=select?Math.max(0,Math.min(3,parseInt(select.value,10)||0)):0;
   const target=String(category||'').trim().toUpperCase();
-  // Use the user's current WOW Temp order. Hidden products stay excluded,
-  // while manually inserted blank rows are retained in the selected range.
-  const visible=wowVisible(wowItems());
-  const isTargetProduct=it=>it&&it.type==='prod'&&String(it.grp||'').trim().toUpperCase()===target;
-  let copyItems=[];
-
-  if(target==='MAMON'){
-    // MAMON is used as a custom Excel-layout section: copy every product
-    // manually placed after the MAMON heading, up to (but not including)
-    // the user's Pastries Start Here marker. This intentionally ignores each
-    // product's original group so reordered breads are all included.
-    const heading=visible.findIndex(it=>it&&it.type==='grp'&&String(it.label||'').trim().toUpperCase()==='MAMON');
-    if(heading>=0){
-      let end=visible.findIndex((it,i)=>i>heading&&it&&it.type==='cut'&&it.which==='start');
-      if(end<0)end=visible.findIndex((it,i)=>i>heading&&it&&it.type==='sec');
-      if(end<0)end=visible.length;
-      copyItems=visible.slice(heading+1,end).filter(it=>it&&(it.type==='prod'||it.type==='gap'));
+  const all=wowVisible(wowItems());
+  const isCat=it=>it.type==='prod' && String(it.grp||'').trim().toUpperCase()===target;
+  const head=all.findIndex(it=>it.type==='grp'&&String(it.label||'').trim().toUpperCase()===target);
+  let lines=[],count=0;
+  if(head>=0){
+    // Copy everything sitting under this category's heading, whatever group a product came from, so a re-ordered MAMON that holds all the breads copies in full.
+    // Stops at the next heading (MAMON goes on past other headings) or at a ✂ marker / new section, e.g. where Pastries start.
+    for(let i=head+1;i<all.length;i++){
+      const it=all[i];
+      if(it.type==='sec'||(it.type==='cut'&&it.which==='start'&&target!=='MAMON'))break; // MAMON is the whole bread list, so the Pastries marker does not end it
+      if(it.type==='cut')continue; // the Cakes end marker is not a boundary here
+      if(it.type==='grp'){if(target==='MAMON')continue;break;}
+      if(it.type==='gap'){for(let k=0;k<it.n;k++)lines.push('');continue;}
+      const value=wowRow4(it)[col];count++;
+      lines.push(value===null||value===undefined?'':String(value));
     }
+    while(lines.length&&lines[lines.length-1]==='')lines.pop(); // blanks after the last product are not needed
   }
-
-  // Other categories (and MAMON if there is no MAMON heading) use the
-  // original product-group matching, preserving blank rows between matches.
-  if(!copyItems.length){
-    const targetIndexes=[];
-    visible.forEach((it,i)=>{if(isTargetProduct(it))targetIndexes.push(i);});
-    if(!targetIndexes.length){
-      wowMsg(`No visible products found under ${target}. Check Add / Remove and product groups.`,false);
-      return;
+  if(!count){
+    lines=[];
+    const first=all.findIndex(isCat);
+    let last=-1;all.forEach((it,i)=>{if(isCat(it))last=i;});
+    // MAMON holds the whole bread block: take every product (any group) from its first product down to the ✂ Pastries start marker
+    const takeAny=target==='MAMON'&&first>=0;
+    if(takeAny){
+      const st=all.findIndex((it,i)=>i>first&&it.type==='cut'&&it.which==='start');
+      if(st>last)last=st;else if(st<0)last=Math.max(last,all.reduce((m,it,i)=>it.type==='prod'&&it.tid==='bread'?i:m,last));
     }
-    const first=targetIndexes[0],last=targetIndexes[targetIndexes.length-1];
-    for(let i=first;i<=last;i++){
-      const it=visible[i];
-      if(isTargetProduct(it)){copyItems.push(it);continue;}
-      if(it&&it.type==='gap'){
-        let prev=null,next=null;
-        for(let j=i-1;j>=first;j--){if(visible[j]&&visible[j].type==='prod'){prev=visible[j];break;}}
-        for(let j=i+1;j<=last;j++){if(visible[j]&&visible[j].type==='prod'){next=visible[j];break;}}
-        if(isTargetProduct(prev)||isTargetProduct(next))copyItems.push(it);
-      }
+    for(let i=first;first>=0&&i<=last;i++){
+      const it=all[i];
+      if(it.type==='gap'){for(let k=0;k<it.n;k++)lines.push('');continue;}
+      if(it.type!=='prod'||(!takeAny&&!isCat(it)))continue;
+      if(takeAny&&it.tid&&it.tid!=='bread')continue;
+      const value=wowRow4(it)[col];count++;
+      lines.push(value===null||value===undefined?'':String(value));
     }
+    while(lines.length&&lines[lines.length-1]==='')lines.pop();
   }
-
-  const lines=[];
-  copyItems.forEach(it=>{
-    if(it.type==='gap'){
-      const count=Math.max(1,Math.min(100,parseInt(it.n,10)||1));
-      for(let i=0;i<count;i++)lines.push('');
-      return;
-    }
-    const vals=wowRow4(it);
-    const value=vals[col];
-    lines.push(value===null||value===undefined?'':String(value));
-  });
-  const products=copyItems.filter(it=>it.type==='prod');
-  wowClip(lines.join('\r\n')).then(ok=>{
+  if(!count){
+    wowMsg(`No visible products found under ${target}. Check Add / Remove and product groups.`,false);
+    return;
+  }
+  const products={length:count};
+  wowClip(lines.join('\n')).then(ok=>{
     const columnName=['Day 1','Day 2','Day 3','QTY Sold'][col];
-    const note=target==='MAMON'
-      ? ' — copied the reordered MAMON section up to Pastries Start Here; paste at the first matching bread row in Excel'
+    const note=(target==='MAMON'&&products.length<=4)
+      ? ' — paste the four values into their matching MAMON rows individually (the Excel template lists them in different places)'
       : ' — paste at the first product row in that Excel category';
-    wowMsg(ok?`✓ ${target} ${columnName} copied (${products.length} products, ${lines.length-products.length} blank rows)${note}.`:'Could not copy. Your browser blocked it — try again.',ok);
+    wowMsg(ok?`✓ ${target} ${columnName} copied (${products.length} products)${note}.`:'Could not copy. Your browser blocked it — try again.',ok);
   });
 }
 function wowCopyCol(n){
