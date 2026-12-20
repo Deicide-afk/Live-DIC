@@ -8073,24 +8073,49 @@ function wowCopyCategory(category){
   const select=document.getElementById('wow-copy-column');
   const col=select?Math.max(0,Math.min(3,parseInt(select.value,10)||0)):0;
   const target=String(category||'').trim().toUpperCase();
-  const products=wowVisible(wowItems(true)).filter(it=>
-    it.type==='prod' && String(it.grp||'').trim().toUpperCase()===target
-  );
-  if(!products.length){
+  // Keep manually inserted WOW Temp blank rows when they sit within the
+  // selected category. The previous implementation filtered to products only,
+  // which silently discarded the user's gap rows and shifted Excel alignment.
+  const visible=wowVisible(wowItems(true));
+  const isTargetProduct=it=>it&&it.type==='prod'&&String(it.grp||'').trim().toUpperCase()===target;
+  const targetIndexes=[];
+  visible.forEach((it,i)=>{if(isTargetProduct(it))targetIndexes.push(i);});
+  if(!targetIndexes.length){
     wowMsg(`No visible products found under ${target}. Check Add / Remove and product groups.`,false);
     return;
   }
-  const lines=products.map(it=>{
+  const first=targetIndexes[0],last=targetIndexes[targetIndexes.length-1];
+  const copyItems=[];
+  for(let i=first;i<=last;i++){
+    const it=visible[i];
+    if(isTargetProduct(it)){copyItems.push(it);continue;}
+    if(it&&it.type==='gap'){
+      // A gap belongs to this category when the nearest product on either
+      // side belongs to it. Preserve the full configured gap count.
+      let prev=null,next=null;
+      for(let j=i-1;j>=first;j--){if(visible[j]&&visible[j].type==='prod'){prev=visible[j];break;}}
+      for(let j=i+1;j<=last;j++){if(visible[j]&&visible[j].type==='prod'){next=visible[j];break;}}
+      if(isTargetProduct(prev)||isTargetProduct(next))copyItems.push(it);
+    }
+  }
+  const lines=[];
+  copyItems.forEach(it=>{
+    if(it.type==='gap'){
+      const count=Math.max(1,Math.min(100,parseInt(it.n,10)||1));
+      for(let i=0;i<count;i++)lines.push('');
+      return;
+    }
     const vals=wowRow4(it);
     const value=vals[col];
-    return value===null||value===undefined?'':String(value);
+    lines.push(value===null||value===undefined?'':String(value));
   });
-  wowClip(lines.join('\n')).then(ok=>{
+  const products=copyItems.filter(it=>it.type==='prod');
+  wowClip(lines.join('\r\n')).then(ok=>{
     const columnName=['Day 1','Day 2','Day 3','QTY Sold'][col];
     const note=target==='MAMON'
       ? ' — paste the four values into their matching MAMON rows individually (the Excel template lists them in different places)'
       : ' — paste at the first product row in that Excel category';
-    wowMsg(ok?`✓ ${target} ${columnName} copied (${products.length} products)${note}.`:'Could not copy. Your browser blocked it — try again.',ok);
+    wowMsg(ok?`✓ ${target} ${columnName} copied (${products.length} products, ${lines.length-products.length} blank rows)${note}.`:'Could not copy. Your browser blocked it — try again.',ok);
   });
 }
 function wowCopyCol(n){
