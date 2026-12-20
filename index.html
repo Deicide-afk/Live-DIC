@@ -978,26 +978,28 @@ table.nc-table.dsc-table{min-width:0}
       <div class="reorder-bar wow-bar">
         <button type="button" class="reorder-btn" onclick="toggleReorder()">Reorder</button>
         <button type="button" class="wow-btn" onclick="wowPanel()">＋ Add / Remove</button>
-        <button type="button" class="wow-btn" onclick="wowCopyCol(1)">Copy Day 1</button>
-        <button type="button" class="wow-btn" onclick="wowCopyCol(2)">Copy Day 2</button>
-        <button type="button" class="wow-btn" onclick="wowCopyCol(3)">Copy Day 3</button>
-        <button type="button" class="wow-btn" onclick="wowCopyCol(4)">Copy QTY Sold</button>
-        <button type="button" class="wow-btn" onclick="wowCopyCol(0)">Copy all</button>
+        <label class="wow-btn" style="display:inline-flex;align-items:center;gap:6px">Column
+          <select id="wow-copy-column" style="border:0;background:transparent;color:inherit;font:inherit;max-width:120px">
+            <option value="0">Day 1</option>
+            <option value="1">Day 2</option>
+            <option value="2">Day 3</option>
+            <option value="3">QTY Sold</option>
+          </select>
+        </label>
         <span class="reorder-hint" style="display:none">Press and drag a product name to move it. Press Done when finished.</span>
       </div>
-      <div class="wow-opts wow-part" id="wow-part">
-        <span>Copy:</span>
-        <button type="button" data-part="all" onclick="wowSetPart('all')">All</button>
-        <button type="button" data-part="cakes" onclick="wowSetPart('cakes')">Cakes</button>
-        <button type="button" data-part="pastries" onclick="wowSetPart('pastries')">Pastries</button>
-      </div>
-      <div class="wow-opts">
-        <label><input type="checkbox" id="wow-inc-head" onchange="wowHeadToggle(this.checked)"> Leave a blank line for each heading (Cakes, JUNIOR…) when copying</label>
-        <button type="button" class="wow-reset" onclick="wowResetOrder()">Reset layout</button>
+      <div class="wow-opts" id="wow-category-copy">
+        <strong>Copy category:</strong>
+        <button type="button" class="wow-btn" onclick="wowCopyCategory('JUNIOR')">JUNIOR</button>
+        <button type="button" class="wow-btn" onclick="wowCopyCategory('PETITE')">PETITE</button>
+        <button type="button" class="wow-btn" onclick="wowCopyCategory('REGULAR')">REGULAR</button>
+        <button type="button" class="wow-btn" onclick="wowCopyCategory('ROLLS')">ROLLS</button>
+        <button type="button" class="wow-btn" onclick="wowCopyCategory('DEDICATION CAKES')">DEDICATION CAKES</button>
+        <button type="button" class="wow-btn" onclick="wowCopyCategory('MAMON')">MAMON</button>
       </div>
       <div class="wow-msg" id="wow-msg"></div>
       <div class="wow-warn" id="wow-warn" style="display:none"></div>
-      <div class="wow-hint">Day 1 = DIC Day 1 + Day 2 &nbsp;·&nbsp; Day 2 = DIC Day 3 &nbsp;·&nbsp; Day 3 = DIC Day 4 &nbsp;·&nbsp; QTY Sold = ADQ tab Qty Sold &nbsp;·&nbsp; pack counts (BM 5, BM 10…) are included in their product &nbsp;·&nbsp; tap a Day header to copy that column &nbsp;·&nbsp; for Excel paste at G20, enable blank headings so TOTAL formulas are preserved &nbsp;·&nbsp; tap a product to see how its numbers add up</div>
+      <div class="wow-hint">Choose Day 1, Day 2, Day 3 or QTY Sold, then click a category to copy only its product quantities. Paste at that category's first product row in Excel. Day 1 = DIC Day 1 + Day 2 &nbsp;·&nbsp; Day 2 = DIC Day 3 &nbsp;·&nbsp; Day 3 = DIC Day 4 &nbsp;·&nbsp; QTY Sold = ADQ tab Qty Sold &nbsp;·&nbsp; pack counts are included in their product.</div>
       <div class="wow-why" id="wow-why" style="display:none" onclick="if(event.target===this)wowWhyClose()"><div class="wow-why-box" id="wow-why-box"></div></div>
       <table class="dic-table wow-table" id="wow-table"><thead id="wow-thead"></thead><tbody id="wow-tbody"></tbody></table>
     </div>
@@ -7851,7 +7853,7 @@ function wowRow4(it){return wowValues(it).concat([wowQty(it)]);}
 function wowRender(){
   const thead=document.getElementById('wow-thead'),tbody=document.getElementById('wow-tbody');
   if(!thead||!tbody)return;
-  const hd=n=>`<th class="day-header${n===4?' wow-qty':''}" onclick="wowCopyCol(${n})">${n===4?'QTY Sold':'Day '+n}<br><span>📋 copy</span></th>`;
+  const hd=n=>`<th class="day-header${n===4?' wow-qty':''}">${n===4?'QTY Sold':'Day '+n}</th>`;
   thead.innerHTML='<tr><th>Product</th>'+hd(1)+hd(2)+hd(3)+hd(4)+'</tr>';
   let h='';
   wowVisible(wowItems()).forEach(it=>{
@@ -8067,18 +8069,30 @@ function wowPartItems(items,part){
   return {ok:true,items:part==='cakes'?items.slice(0,e).filter(noIcing):items.slice((st>e?st:e)+1)};
 }
 // n = 1..3 a day column, 4 = QTY Sold, 0 = all four columns side by side (tab separated)
-// Excel DAY1/DAY2/DAY3 template total formulas. The clipboard starts at G20,
-// so these offsets restore the template's formula cells instead of pasting blanks over them.
-const WOW_EXCEL_TOTAL_FORMULAS={
-  15:'=SUM(G20:INDIRECT(G$2&$B34))',
-  34:'=SUM(G39:INDIRECT(G$2&$B53))',
-  53:'=SUM(G58:INDIRECT(G$2&$B72))',
-  89:'=SUM(G78:INDIRECT(G$2&$B92))',
-  90:'=SUM(G94:INDIRECT(G$2&$B108))',
-  91:'=SUM(G109:INDIRECT(G$2&$B110))',
-  120:'=SUM(G115:INDIRECT(G$2&$B139))',
-  194:'=SUM(G144:INDIRECT(G$2&$B213))'
-};
+function wowCopyCategory(category){
+  const select=document.getElementById('wow-copy-column');
+  const col=select?Math.max(0,Math.min(3,parseInt(select.value,10)||0)):0;
+  const target=String(category||'').trim().toUpperCase();
+  const products=wowVisible(wowItems(true)).filter(it=>
+    it.type==='prod' && String(it.grp||'').trim().toUpperCase()===target
+  );
+  if(!products.length){
+    wowMsg(`No visible products found under ${target}. Check Add / Remove and product groups.`,false);
+    return;
+  }
+  const lines=products.map(it=>{
+    const vals=wowRow4(it);
+    const value=vals[col];
+    return value===null||value===undefined?'':String(value);
+  });
+  wowClip(lines.join('\\n')).then(ok=>{
+    const columnName=['Day 1','Day 2','Day 3','QTY Sold'][col];
+    const note=target==='MAMON'
+      ? ' — paste the four values into their matching MAMON rows individually (the Excel template lists them in different places)'
+      : ' — paste at the first product row in that Excel category';
+    wowMsg(ok?`✓ ${target} ${columnName} copied (${products.length} products)${note}.`:'Could not copy. Your browser blocked it — try again.',ok);
+  });
+}
 function wowCopyCol(n){
   const part=wowPart(),heads=wowHeadOn(),lines=[];let rows=0;
   if(part!=='all'&&!wowHasSplit())wowAutoSplitCore();
@@ -8091,20 +8105,9 @@ function wowCopyCol(n){
     const v=wowRow4(it);rows++;
     lines.push(n?String(v[n-1]):v.join('\t'));
   });
-  // Single-column copies are designed for pasting at G20 in the supplied inventory template.
-  // Only apply the formula-safe layout to a full copy; category-only copies remain ordinary snippets.
-  if(n>=1&&n<=4&&part==='all'){
-    if(!heads){wowMsg('For Excel-safe copying, first enable “Leave a blank line for each heading” so the template rows stay aligned.',false);return;}
-    const required=Math.max(...Object.keys(WOW_EXCEL_TOTAL_FORMULAS).map(Number));
-    if(lines.length<=required){wowMsg(`Excel-safe copy stopped: the layout has ${lines.length} lines, but the template needs at least ${required+1}. Check WOW Temp blank rows and product order.`,false);return;}
-    const bad=Object.keys(WOW_EXCEL_TOTAL_FORMULAS).map(Number).filter(i=>String(lines[i]??'').trim()!=='');
-    if(bad.length){wowMsg(`Excel-safe copy stopped: template total row(s) do not line up at G${bad.map(i=>i+20).join(', G')}. Adjust WOW Temp blank rows/order first; nothing was copied.`,false);return;}
-    Object.entries(WOW_EXCEL_TOTAL_FORMULAS).forEach(([i,f])=>{lines[Number(i)]=f;});
-  }
   wowClip(lines.join('\n')).then(ok=>{
     const what=(n===4?'QTY Sold':n?'Day '+n:'All columns')+(part==='all'?'':part==='cakes'?' (Cakes)':' (Pastries)');
-    const safe=(n>=1&&n<=4&&part==='all');
-    wowMsg(ok?`✓ ${what} copied — ${rows} products, ${lines.length} lines${safe?' with Excel TOTAL formulas preserved':''}. Paste at G20.`:'Could not copy. Your browser blocked it — try again.',ok);
+    wowMsg(ok?`✓ ${what} copied — ${rows} products, ${lines.length} lines, no names. Paste it into Excel.`:'Could not copy. Your browser blocked it — try again.',ok);
   });
 }
 async function wowClip(text){
