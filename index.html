@@ -997,6 +997,19 @@ table.nc-table.dsc-table{min-width:0}
         <button type="button" class="wow-btn" onclick="wowCopyCategory('DEDICATION CAKES')">DEDICATION CAKES</button>
         <button type="button" class="wow-btn" onclick="wowCopyCategory('MAMON')">MAMON</button>
       </div>
+      <div class="wow-opts" id="wow-xl" style="flex-wrap:wrap;justify-content:flex-start;gap:8px 12px;border:1px solid var(--border);border-radius:8px;padding:8px 10px">
+        <strong>Fill Excel template:</strong>
+        <label class="wow-btn" style="display:inline-flex;align-items:center;gap:6px">📂 Choose file<input type="file" id="wow-xl-file" accept=".xlsm,.xlsx" style="display:none" onchange="wowXlLoad(this)"></label>
+        <span id="wow-xl-name">no file</span>
+        <select id="wow-xl-sheet" style="display:none;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:5px 8px;font:inherit;font-size:.72rem"></select>
+        <label><input type="checkbox" id="wow-xl-c0" checked> Day 1 (L)</label>
+        <label><input type="checkbox" id="wow-xl-c1" checked> Day 2 (M)</label>
+        <label><input type="checkbox" id="wow-xl-c2" checked> Day 3 (N)</label>
+        <label><input type="checkbox" id="wow-xl-c3" checked> QTY Sold (G)</label>
+        <label><input type="checkbox" id="wow-xl-clear"> Clear cells that have no number</label>
+        <button type="button" class="wow-btn" onclick="wowXlFill()">⬇ Fill &amp; download</button>
+      </div>
+      <div class="wow-msg" id="wow-xl-msg" style="white-space:pre-wrap"></div>
       <div class="wow-msg" id="wow-msg"></div>
       <div class="wow-warn" id="wow-warn" style="display:none"></div>
       <div class="wow-hint">Choose Day 1, Day 2, Day 3 or QTY Sold, then click a category to copy only its product quantities. Paste at that category's first product row in Excel. Day 1 = DIC Day 1 + Day 2 &nbsp;·&nbsp; Day 2 = DIC Day 3 &nbsp;·&nbsp; Day 3 = DIC Day 4 &nbsp;·&nbsp; QTY Sold = ADQ tab Qty Sold &nbsp;·&nbsp; pack counts are included in their product.</div>
@@ -8155,6 +8168,183 @@ function wowMsg(t,ok){
   el.textContent=t;el.style.color=ok?'':'var(--red,#f87171)';
   clearTimeout(wowMsgTimer);wowMsgTimer=setTimeout(()=>{el.textContent='';},4000);
 }
+
+// ── WOW TEMP: fill the store's Excel template (.xlsm / .xlsx) with the WOW Temp numbers ──────────────
+// Only the quantity cells of ONE day sheet are edited, straight in the file's XML, so macros, buttons,
+// formulas, formats and every other sheet are left exactly as they were.
+const WOW_XL_COLS=['L','M','N','G'];          // Day 1, Day 2, Day 3 = ending inventory DAY 1..3 · QTY Sold = QTY SOLD
+const WOW_XL_FIRST_ROW=20;                    // product rows start here in the template
+// Template item codes for site products that the FCPO list does not carry
+const WOW_XL_ITEMS={'CM JR':'1000001117','MBC JR':'1000001968','MBC REG':'1000001969','CADC JR 1':'1000002002','CADC MED':'1000002003',
+  'RVCS':'1000002079','SCS':'1000002075','PVNPE 8':'4000004444','PVNPN 8':'4000004445','PVNCL 10':'4000007955','PVNCL 16':'4000004528',
+  'PVNASTD15':'4000007956','PVNASTD22':'4000007953','BUTTER PUTO':'1000000088'};
+let wowXl=null; // {buf,name,sheets:[{name,path,date}]}
+
+function wowXlItemCode(code){
+  if(WOW_XL_ITEMS[code])return WOW_XL_ITEMS[code];
+  if(typeof FCPO_SEED_MAP!=='undefined')for(const k in FCPO_SEED_MAP){if(FCPO_SEED_MAP[k]===code)return String(parseInt(k,10));}
+  return '';
+}
+function wowXlUnesc(x){return x.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');}
+function wowXlColNum(ref){const l=(ref.match(/^[A-Z]+/)||[''])[0];let n=0;for(let i=0;i<l.length;i++)n=n*26+(l.charCodeAt(i)-64);return n;}
+function wowXlSharedStrings(xml){
+  const out=[];let m;const re=/<si\b[^>]*>([\s\S]*?)<\/si>/g;
+  while((m=re.exec(xml))){let t='',tm;const tr=/<t\b[^>]*>([\s\S]*?)<\/t>/g;while((tm=tr.exec(m[1])))t+=wowXlUnesc(tm[1]);out.push(t);}
+  return out;
+}
+// the sheets of the workbook as [{name,path}]
+async function wowXlSheetList(zip){
+  const wbx=await zip.file('xl/workbook.xml').async('string');
+  const rels=await zip.file('xl/_rels/workbook.xml.rels').async('string');
+  const relMap={};
+  (rels.match(/<Relationship\b[^>]*>/g)||[]).forEach(t=>{
+    const id=(t.match(/\bId="([^"]*)"/)||[])[1],tg=(t.match(/\bTarget="([^"]*)"/)||[])[1];
+    if(id&&tg)relMap[id]=tg;
+  });
+  const out=[];
+  (wbx.match(/<sheet\b[^>]*>/g)||[]).forEach(t=>{
+    const name=wowXlUnesc((t.match(/\bname="([^"]*)"/)||[])[1]||''),rid=(t.match(/\br:id="([^"]*)"/)||[])[1];
+    let tg=relMap[rid];if(!tg)return;
+    tg=tg.charAt(0)==='/'?tg.slice(1):'xl/'+tg.replace(/^\.\//,'');
+    out.push({name,path:tg});
+  });
+  return out;
+}
+function wowXlCell(xml,ref){
+  const m=new RegExp('<c r="'+ref+'"([^>]*?)(?:/>|>([\\s\\S]*?)</c>)').exec(xml);
+  if(!m)return null;
+  return {attrs:m[1]||'',inner:m[2]||''};
+}
+// G17 date of a day sheet, as a Date (or null)
+function wowXlSheetDate(xml){
+  const c=wowXlCell(xml,'G17');if(!c)return null;
+  const v=(c.inner.match(/<v>([^<]*)<\/v>/)||[])[1];
+  if(v===undefined||c.attrs.indexOf(' t="')>=0&&!/ t="n"/.test(c.attrs))return null;
+  const n=Number(v);if(!isFinite(n)||n<20000||n>80000)return null;
+  return new Date(Date.UTC(1899,11,30)+Math.round(n)*86400000);
+}
+function wowXlSetCell(xml,ref,val){ // val = number, or null to clear the cell
+  const m=new RegExp('<c r="'+ref+'"([^>]*?)(/>|>([\\s\\S]*?)</c>)').exec(xml);
+  if(m){
+    if(m[3]&&/<f[\s>\/]/.test(m[3]))return {xml,skip:'formula'};
+    const attrs=m[1].replace(/\s(?:t|cm|vm)="[^"]*"/g,'');
+    const cell=val===null?'<c r="'+ref+'"'+attrs+'/>':'<c r="'+ref+'"'+attrs+'><v>'+val+'</v></c>';
+    return {xml:xml.slice(0,m.index)+cell+xml.slice(m.index+m[0].length)};
+  }
+  if(val===null)return {xml};
+  const rowNo=ref.replace(/^[A-Z]+/,'');
+  const rm=new RegExp('<row r="'+rowNo+'"([^>]*?)(/>|>([\\s\\S]*?)</row>)').exec(xml);
+  if(!rm)return {xml,skip:'row'};
+  const cellTxt='<c r="'+ref+'"><v>'+val+'</v></c>',colN=wowXlColNum(ref);
+  let rowXml;
+  if(rm[2]==='/>')rowXml='<row r="'+rowNo+'"'+rm[1]+'>'+cellTxt+'</row>';
+  else{
+    const inner=rm[3];let pos=inner.length,cm;const cre=/<c r="([A-Z]+)\d+"/g;
+    while((cm=cre.exec(inner))){if(wowXlColNum(cm[1])>colN){pos=cm.index;break;}}
+    rowXml='<row r="'+rowNo+'"'+rm[1]+'>'+inner.slice(0,pos)+cellTxt+inner.slice(pos)+'</row>';
+  }
+  return {xml:xml.slice(0,rm.index)+rowXml+xml.slice(rm.index+rm[0].length)};
+}
+// item code -> row number, read from column E of the sheet
+function wowXlRowIndex(xml,sst){
+  const rows={};let m;const re=/<c r="E(\d+)"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+  while((m=re.exec(xml))){
+    const row=Number(m[1]);if(row<WOW_XL_FIRST_ROW)continue;
+    const inner=m[3]||'';let v=(inner.match(/<v>([^<]*)<\/v>/)||[])[1];
+    if(v===undefined){const t=inner.match(/<t\b[^>]*>([^<]*)<\/t>/);v=t?wowXlUnesc(t[1]):undefined;}
+    else if(/ t="s"/.test(m[2]))v=sst[Number(v)];
+    if(v===undefined||v===null)continue;
+    v=String(v).trim();
+    if(!/^\d{7,}(\.0+)?$/.test(v))continue;
+    const key=String(parseInt(v,10));
+    if(rows[key]===undefined)rows[key]=row;
+  }
+  return rows;
+}
+// entries: [{label,item,vals:[day1,day2,day3,qty]}] · cols: indexes into WOW_XL_COLS · returns {bytes,written,...}
+async function wowXlBuild(buf,sheetName,entries,cols,clearEmpty){
+  const zip=await JSZip.loadAsync(buf);
+  const sheet=(await wowXlSheetList(zip)).find(s=>s.name===sheetName);
+  if(!sheet||!zip.file(sheet.path))throw new Error('Sheet '+sheetName+' was not found in this file.');
+  let xml=await zip.file(sheet.path).async('string');
+  const sst=zip.file('xl/sharedStrings.xml')?wowXlSharedStrings(await zip.file('xl/sharedStrings.xml').async('string')):[];
+  const rows=wowXlRowIndex(xml,sst);
+  const res={written:0,products:0,cleared:0,notInSheet:[],noCode:[],skipped:[]};
+  entries.forEach(e=>{
+    if(!e.item){res.noCode.push(e.label);return;}
+    const row=rows[e.item];
+    if(!row){res.notInSheet.push(e.label);return;}
+    let did=false;
+    cols.forEach(ci=>{
+      const v=e.vals[ci],empty=(v===''||v===null||v===undefined);
+      if(empty&&!clearEmpty)return;
+      const ref=WOW_XL_COLS[ci]+row,r=wowXlSetCell(xml,ref,empty?null:Number(v));
+      if(r.skip){res.skipped.push(ref+' ('+r.skip+')');return;}
+      xml=r.xml;did=true;if(empty)res.cleared++;else res.written++;
+    });
+    if(did)res.products++;
+  });
+  zip.file(sheet.path,xml,{createFolders:false});
+  // make Excel recalculate every formula (totals, attainment, ...) the moment the file opens
+  let wbx=await zip.file('xl/workbook.xml').async('string');
+  if(/<calcPr\b/.test(wbx)&&!/fullCalcOnLoad=/.test(wbx)){wbx=wbx.replace(/<calcPr\b/,'<calcPr fullCalcOnLoad="1"');zip.file('xl/workbook.xml',wbx,{createFolders:false});}
+  res.bytes=await zip.generateAsync({type:'uint8array',compression:'DEFLATE'});
+  return res;
+}
+
+// ── UI ──
+function wowXlSay(t,ok){const el=document.getElementById('wow-xl-msg');if(!el)return;el.textContent=t;el.style.color=ok?'':'var(--red,#f87171)';}
+function wowXlFmtDate(d){return d?d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'';}
+async function wowXlLoad(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  const sel=document.getElementById('wow-xl-sheet');
+  try{
+    if(typeof JSZip==='undefined')throw new Error('Excel library did not load – check your internet connection');
+    const buf=await f.arrayBuffer(),zip=await JSZip.loadAsync(buf);
+    const all=(await wowXlSheetList(zip)).filter(s=>/^DAY\s*\d+$/i.test(s.name));
+    if(!all.length)throw new Error('No DAY1, DAY2 … sheets found in this file.');
+    all.sort((a,b)=>parseInt(a.name.replace(/\D/g,''),10)-parseInt(b.name.replace(/\D/g,''),10));
+    for(const s of all){const z=zip.file(s.path);s.date=z?wowXlSheetDate(await z.async('string')):null;}
+    wowXl={buf,name:f.name,sheets:all};
+    const today=new Date(),tKey=Date.UTC(today.getFullYear(),today.getMonth(),today.getDate());
+    let pick=all.find(s=>s.date&&s.date.getTime()===tKey)||all[0];
+    sel.innerHTML='';
+    all.forEach(s=>{const o=document.createElement('option');o.value=s.name;o.textContent=s.name+(s.date?' · '+wowXlFmtDate(s.date):'');if(s===pick)o.selected=true;sel.appendChild(o);});
+    sel.style.display='';
+    document.getElementById('wow-xl-name').textContent=f.name;
+    wowXlSay('Loaded. Pick the day sheet (its date is shown), tick the columns to fill, then press Fill & download.',true);
+  }catch(e){
+    wowXl=null;sel.style.display='none';document.getElementById('wow-xl-name').textContent='no file';
+    wowXlSay('Could not open that file: '+(e&&e.message||e),false);
+  }
+  inp.value='';
+}
+async function wowXlFill(){
+  if(!wowXl){wowXlSay('Choose the Excel template first.',false);return;}
+  const sheetName=document.getElementById('wow-xl-sheet').value;
+  const cols=[0,1,2,3].filter(i=>document.getElementById('wow-xl-c'+i).checked);
+  if(!cols.length){wowXlSay('Tick at least one column to fill.',false);return;}
+  const clearEmpty=document.getElementById('wow-xl-clear').checked;
+  wowXlSay('Filling '+sheetName+' …',true);
+  try{
+    const prods=wowVisible(wowItems()).filter(it=>it.type==='prod');
+    const entries=prods.map(it=>({label:pLabel(it.code),item:wowXlItemCode(it.code),vals:wowRow4(it)}));
+    const res=await wowXlBuild(wowXl.buf,sheetName,entries,cols,clearEmpty);
+    const ext=(wowXl.name.match(/\.(xlsm|xlsx)$/i)||['','xlsm'])[1].toLowerCase();
+    const mime=ext==='xlsm'?'application/vnd.ms-excel.sheet.macroEnabled.12':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const blob=new Blob([res.bytes],{type:mime}),a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=wowXl.name.replace(/\.(xlsm|xlsx)$/i,'')+'_FILLED.'+ext;
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    let t='✓ '+sheetName+': '+res.written+' numbers written for '+res.products+' products'+(res.cleared?', '+res.cleared+' cells cleared':'')+'. Downloaded '+a.download+'.';
+    if(res.notInSheet.length)t+='\nNot found in the sheet (left alone): '+res.notInSheet.join(', ')+'.';
+    if(res.noCode.length)t+='\nNo template item code known for: '+res.noCode.join(', ')+'.';
+    if(res.skipped.length)t+='\nSkipped (formula or missing row): '+res.skipped.join(', ')+'.';
+    wowXlSay(t,true);
+  }catch(e){
+    console.error(e);wowXlSay('Could not fill the file: '+(e&&e.message||e),false);
+  }
+}
+
 </script>
 </body>
 </html>
