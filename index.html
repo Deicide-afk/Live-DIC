@@ -1010,6 +1010,8 @@ table.nc-table.dsc-table{min-width:0}
         <button type="button" class="wow-btn" onclick="wowXlFill()">⬇ Fill &amp; download</button>
       </div>
       <div class="wow-msg" id="wow-xl-msg" style="white-space:pre-wrap"></div>
+      <div class="wow-opts" id="wow-xl-map" style="display:none;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;border:1px solid var(--border);border-radius:8px;padding:8px 10px"></div>
+      <datalist id="wow-xl-items"></datalist>
       <div class="wow-msg" id="wow-msg"></div>
       <div class="wow-warn" id="wow-warn" style="display:none"></div>
       <div class="wow-hint">Choose Day 1, Day 2, Day 3 or QTY Sold, then click a category to copy only its product quantities. Paste at that category's first product row in Excel. Day 1 = DIC Day 1 + Day 2 &nbsp;·&nbsp; Day 2 = DIC Day 3 &nbsp;·&nbsp; Day 3 = DIC Day 4 &nbsp;·&nbsp; QTY Sold = ADQ tab Qty Sold &nbsp;·&nbsp; pack counts are included in their product.</div>
@@ -8181,6 +8183,8 @@ const WOW_XL_ITEMS={'CM JR':'1000001117','MBC JR':'1000001968','MBC REG':'100000
 let wowXl=null; // {buf,name,sheets:[{name,path,date}]}
 
 function wowXlItemCode(code){
+  // codes saved on this site (the FCPO list, including products you added yourself) come first
+  if(typeof fcpoState!=='undefined'&&fcpoState&&fcpoState.codeMap){for(const k in fcpoState.codeMap){if(fcpoState.codeMap[k]===code)return String(parseInt(k,10));}}
   if(WOW_XL_ITEMS[code])return WOW_XL_ITEMS[code];
   if(typeof FCPO_SEED_MAP!=='undefined')for(const k in FCPO_SEED_MAP){if(FCPO_SEED_MAP[k]===code)return String(parseInt(k,10));}
   return '';
@@ -8222,6 +8226,23 @@ function wowXlSheetDate(xml){
   if(v===undefined||c.attrs.indexOf(' t="')>=0&&!/ t="n"/.test(c.attrs))return null;
   const n=Number(v);if(!isFinite(n)||n<20000||n>80000)return null;
   return new Date(Date.UTC(1899,11,30)+Math.round(n)*86400000);
+}
+function wowXlCellText(c,sst){
+  if(!c)return '';
+  const inner=c.inner||'',v=(inner.match(/<v>([^<]*)<\/v>/)||[])[1];
+  if(v!==undefined)return / t="s"/.test(c.attrs)?(sst[Number(v)]||''):wowXlUnesc(v);
+  const t=inner.match(/<t\b[^>]*>([^<]*)<\/t>/);return t?wowXlUnesc(t[1]):'';
+}
+// [{item,name}] for every product row of a day sheet (code from column E, name from column F)
+function wowXlItemList(xml,sst){
+  const out=[];let m;const re=/<c r="E(\d+)"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+  while((m=re.exec(xml))){
+    const row=Number(m[1]);if(row<WOW_XL_FIRST_ROW)continue;
+    const v=wowXlCellText({attrs:m[2]||'',inner:m[3]||''},sst).trim();
+    if(!/^\d{7,}(\.0+)?$/.test(v))continue;
+    out.push({item:String(parseInt(v,10)),name:wowXlCellText(wowXlCell(xml,'F'+row),sst).trim()});
+  }
+  return out;
 }
 function wowXlSetCell(xml,ref,val){ // val = number, or null to clear the cell
   const m=new RegExp('<c r="'+ref+'"([^>]*?)(/>|>([\\s\\S]*?)</c>)').exec(xml);
@@ -8292,6 +8313,41 @@ async function wowXlBuild(buf,sheetName,entries,cols,clearEmpty){
   return res;
 }
 
+// ── Add the item code for a product the site has no code for ──
+function wowXlRenderMap(){
+  const box=document.getElementById('wow-xl-map'),dl=document.getElementById('wow-xl-items');if(!box)return;
+  if(dl){dl.innerHTML='';((wowXl&&wowXl.items)||[]).forEach(x=>{const o=document.createElement('option');o.value=x.item;o.label=x.name;o.textContent=x.name;dl.appendChild(o);});}
+  const missing=wowVisible(wowItems()).filter(it=>it.type==='prod'&&!wowXlItemCode(it.code));
+  box.innerHTML='';
+  if(!missing.length){box.style.display='none';return;}
+  box.style.display='flex';
+  const h=document.createElement('div');
+  h.innerHTML='<strong>Products with no item code yet</strong> — type the 10-digit item code (or pick it from the list) and press Save. It is also saved for FCPO.';
+  box.appendChild(h);
+  missing.forEach(it=>{
+    const row=document.createElement('div');row.style.cssText='display:flex;gap:6px;align-items:center;flex-wrap:wrap';
+    const nm=document.createElement('span');nm.style.cssText='min-width:96px;font-weight:700;color:var(--text)';nm.textContent=pLabel(it.code);
+    const inp=document.createElement('input');inp.setAttribute('list','wow-xl-items');inp.placeholder='10-digit item code';inp.inputMode='numeric';
+    inp.style.cssText='width:150px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:5px 8px;font:inherit;font-size:.72rem';
+    const hint=document.createElement('span');
+    inp.oninput=()=>{const n=String(parseInt(inp.value,10)),f=((wowXl&&wowXl.items)||[]).find(x=>x.item===n);hint.textContent=f?f.name:'';};
+    const btn=document.createElement('button');btn.type='button';btn.className='wow-btn';btn.textContent='Save';
+    btn.onclick=()=>wowXlSaveCode(it.code,inp.value);
+    row.appendChild(nm);row.appendChild(inp);row.appendChild(btn);row.appendChild(hint);box.appendChild(row);
+  });
+}
+async function wowXlSaveCode(product,raw){
+  const v=String(raw||'').trim();
+  if(!/^\d{10}$|^\d{18}$/.test(v)){wowXlSay('The item code must be 10 digits (or 18 with leading zeros).',false);return;}
+  try{
+    if(typeof fcpoEnsureLoaded==='function')await fcpoEnsureLoaded();
+    const other=fcpoState.codeMap[v.padStart(18,'0')];
+    if(other&&other!==product&&!confirm(v+' is already used for '+pLabel(other)+'. Use it for '+pLabel(product)+' instead?'))return;
+    await fcpoSetCode(v,product);
+    wowXlSay('✓ Saved '+pLabel(product)+' = '+String(parseInt(v,10))+'. Press Fill & download again to include it.',true);
+    wowXlRenderMap();
+  }catch(e){console.error(e);wowXlSay('Could not save the code: '+(e&&e.message||e),false);}
+}
 // ── UI ──
 function wowXlSay(t,ok){const el=document.getElementById('wow-xl-msg');if(!el)return;el.textContent=t;el.style.color=ok?'':'var(--red,#f87171)';}
 function wowXlFmtDate(d){return d?d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'';}
@@ -8305,13 +8361,17 @@ async function wowXlLoad(inp){
     if(!all.length)throw new Error('No DAY1, DAY2 … sheets found in this file.');
     all.sort((a,b)=>parseInt(a.name.replace(/\D/g,''),10)-parseInt(b.name.replace(/\D/g,''),10));
     for(const s of all){const z=zip.file(s.path);s.date=z?wowXlSheetDate(await z.async('string')):null;}
-    wowXl={buf,name:f.name,sheets:all};
+    const sstZ=zip.file('xl/sharedStrings.xml'),sstL=sstZ?wowXlSharedStrings(await sstZ.async('string')):[];
+    const items=wowXlItemList(await zip.file(all[0].path).async('string'),sstL);
+    wowXl={buf,name:f.name,sheets:all,items};
     const today=new Date(),tKey=Date.UTC(today.getFullYear(),today.getMonth(),today.getDate());
     let pick=all.find(s=>s.date&&s.date.getTime()===tKey)||all[0];
     sel.innerHTML='';
     all.forEach(s=>{const o=document.createElement('option');o.value=s.name;o.textContent=s.name+(s.date?' · '+wowXlFmtDate(s.date):'');if(s===pick)o.selected=true;sel.appendChild(o);});
     sel.style.display='';
     document.getElementById('wow-xl-name').textContent=f.name;
+    if(typeof fcpoEnsureLoaded==='function'){try{await fcpoEnsureLoaded();}catch(e){}}
+    wowXlRenderMap();
     wowXlSay('Loaded. Pick the day sheet (its date is shown), tick the columns to fill, then press Fill & download.',true);
   }catch(e){
     wowXl=null;sel.style.display='none';document.getElementById('wow-xl-name').textContent='no file';
@@ -8327,6 +8387,7 @@ async function wowXlFill(){
   const clearEmpty=document.getElementById('wow-xl-clear').checked;
   wowXlSay('Filling '+sheetName+' …',true);
   try{
+    if(typeof fcpoEnsureLoaded==='function'){try{await fcpoEnsureLoaded();}catch(e){}}
     const prods=wowVisible(wowItems()).filter(it=>it.type==='prod');
     const entries=prods.map(it=>({label:pLabel(it.code),item:wowXlItemCode(it.code),vals:wowRow4(it)}));
     const res=await wowXlBuild(wowXl.buf,sheetName,entries,cols,clearEmpty);
@@ -8337,9 +8398,9 @@ async function wowXlFill(){
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     let t='✓ '+sheetName+': '+res.written+' numbers written for '+res.products+' products'+(res.cleared?', '+res.cleared+' cells cleared':'')+'. Downloaded '+a.download+'.';
     if(res.notInSheet.length)t+='\nNot found in the sheet (left alone): '+res.notInSheet.join(', ')+'.';
-    if(res.noCode.length)t+='\nNo template item code known for: '+res.noCode.join(', ')+'.';
+    if(res.noCode.length)t+='\nNo item code yet for: '+res.noCode.join(', ')+' — add their codes in the box below, then fill again.';
     if(res.skipped.length)t+='\nSkipped (formula or missing row): '+res.skipped.join(', ')+'.';
-    wowXlSay(t,true);
+    wowXlSay(t,true);wowXlRenderMap();
   }catch(e){
     console.error(e);wowXlSay('Could not fill the file: '+(e&&e.message||e),false);
   }
