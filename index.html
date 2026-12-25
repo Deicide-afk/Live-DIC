@@ -1622,6 +1622,27 @@ let disabledProducts = {cake:[],bread:[],polv:[]};
 let productMappings = {};
 let productOrder = {};
 let productConfigLoaded = false;
+const BUILTIN_PRODUCTS = {cake:CAKE_PRODUCTS.slice(),bread:BREAD_PRODUCTS.slice(),polv:POLV_PRODUCTS.slice()};
+// Adding a product that was deleted before must also clear its "deleted" mark, or it vanishes on refresh.
+function undeleteProduct(tid,code){if(disabledProducts[tid])disabledProducts[tid]=disabledProducts[tid].filter(c=>c!==code);}
+// Another device changed the product list: rebuild it here without a refresh.
+function onRemoteProducts(remote){
+ if(!firebaseHydrated)return false;
+ if(!remote)return true;
+ if(remoteBusy())return false;
+ useRemoteProducts(remote);
+ ['cake','bread','polv'].forEach(tid=>{const arr=productArray(tid);arr.splice(0,arr.length,...BUILTIN_PRODUCTS[tid]);});
+ applyProductSettings();persistLocalProductSettings();
+ refreshProductTables();rerenderAfterLoad();
+ return true;
+}
+function useRemoteProducts(remote){
+ managedProducts=remote.products||{cake:[],bread:[],polv:[]};
+ managedProductTypes=remote.types||{};
+ disabledProducts=remote.disabled||{cake:[],bread:[],polv:[]};
+ productMappings=remote.mappings||{};
+ productOrder=remote.order||{};
+}
 function restoreLocalProducts(){
 try{
  const savedProducts=JSON.parse(LS.get('rr-managed-products')||'null');
@@ -1739,7 +1760,7 @@ async function pmPickItem(i){
  const ex=pmFindExisting(name);
  if(ex||it.t==='dry'){
   const target=ex||name;
-  if(!ex){if(!managedProducts.dry)managedProducts.dry=[];managedProducts.dry.push(name);}
+  if(!ex){if(!managedProducts.dry)managedProducts.dry=[];managedProducts.dry.push(name);undeleteProduct('dry',name);}
   addDel(target);
   if(typeof fcpoSetCode==='function')fcpoSetCode(it.c,target);
   persistManagedProducts().catch(err=>console.error('[Products] cloud save failed:',err));
@@ -1880,6 +1901,7 @@ function addManagedProduct(){
  const fcpoCodeRaw=((document.getElementById('pm-fcpo-code')||{}).value||'').trim();
  if(fcpoCodeRaw&&!/^\d{10}$|^\d{18}$/.test(fcpoCodeRaw)){msg.textContent='FCPO item code must be 10 or 18 digits (or leave it empty).';return;}
  if(!managedProducts[tid])managedProducts[tid]=[];managedProducts[tid].push(code);
+ undeleteProduct(tid,code);
  if(tid==='dry'){
   if(adqName||deliveryName)productMappings[code]={adq:adqName,delivery:deliveryName};
   ['pm-code','pm-adq-map','pm-del-map','pm-fcpo-code'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});msg.textContent='DRY product added. Saving settings…';
@@ -1955,11 +1977,7 @@ async function loadProductSettings(){
    // there are no shared customisations yet, rather than permission to use
    // stale device-local settings as the shared catalogue.
    if(remote){
-    managedProducts=remote.products||{cake:[],bread:[],polv:[]};
-    managedProductTypes=remote.types||{};
-    disabledProducts=remote.disabled||{cake:[],bread:[],polv:[]};
-    productMappings=remote.mappings||{};
-    productOrder=remote.order||{};
+    useRemoteProducts(remote);
    }else{
     // No shared document exists yet. Keep this device's cached settings so
     // existing PC changes are not discarded. If it has actual customisations,
@@ -2382,7 +2400,7 @@ async function loadFirebaseData(){
     // Re-render the existing tables from the Firebase state.
     rerenderAfterLoad();
     if(window.RRFB.setStatus) window.RRFB.setStatus('✓ Firebase synced');
-    if(window.RRFB.watchDay&&!dayWatching){dayWatching=true;window.RRFB.watchDay(onRemoteDay);}
+    if(window.RRFB.watchDay&&!dayWatching){dayWatching=true;window.RRFB.watchDay(onRemoteDay);if(window.RRFB.watchProductConfig)window.RRFB.watchProductConfig(onRemoteProducts);}
     // Migrate existing browser data only when this date had no Firebase document.
     if(!data) autoSaveFirebase(true);
   }catch(e){

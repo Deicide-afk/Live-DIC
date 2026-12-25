@@ -388,6 +388,28 @@ async function loadProductConfig() {
   const snap = await getWithBase(productConfigRef());
   return snap.exists() ? snap.data() : null;
 }
+// Live updates for the product list. Same idea as watchDay: a change is only marked as seen once the screen has applied it.
+let unsubProducts = null, retryProductsTimer = null;
+function watchProductConfig(cb) {
+  if (!CONFIGURED || !db) return;
+  if (unsubProducts) unsubProducts();
+  const ref = productConfigRef();
+  let latest = null;
+  const deliver = () => {
+    clearTimeout(retryProductsTimer);
+    const cur = stripMeta(clean(latest || {})), base = baselines.get(ref.path);
+    if (base && deepEqual(cur, base)) return;
+    let applied = false;
+    try { applied = cb(latest ? clone(latest) : null) !== false; } catch (e) { console.error(e); }
+    if (applied) baselines.set(ref.path, clone(cur));
+    else retryProductsTimer = setTimeout(deliver, 2000);
+  };
+  unsubProducts = onSnapshot(ref, (snap) => {
+    if (snap.metadata && snap.metadata.hasPendingWrites) return;
+    latest = snap.exists() ? snap.data() : null;
+    deliver();
+  }, (err) => console.warn('[Firebase] product live updates stopped:', err));
+}
 async function saveProductConfig(payload) {
   if (!CONFIGURED || !db) throw new Error('Firebase not configured');
   await writeState(productConfigRef(), payload, { deletes: 'all', label: 'Product settings', stamp: () => ({ updatedMs: Date.now() }) });
@@ -433,7 +455,7 @@ async function logHelp(entry) {
   try { await addDoc(scol('helpLog'), { ...clean(entry), at: serverTimestamp() }); }
   catch (err) { console.warn('[Firebase] help log failed:', err); }
 }
-window.RRFB = { watchDay, retryNow, hasUnsaved: () => !!(pendingState || flushing || failing.size), loadSalesKeep, saveSalesKeep, logHelp, loadForecast, saveForecast, loadFcpo, saveFcpo, dateKey, loadDay, saveDay, flushSave, loadWeeklySchedule, saveWeeklySchedule, loadDailyChecker, saveDailyChecker, clearDailyChecker, setStatus, loadNonCash, saveNonCash, listPmf, savePmf, deletePmf, loadDiscounts, saveDiscounts, loadOss, saveOss, loadMat, saveMat, loadProductConfig, saveProductConfig };
+window.RRFB = { watchDay, watchProductConfig, retryNow, hasUnsaved: () => !!(pendingState || flushing || failing.size), loadSalesKeep, saveSalesKeep, logHelp, loadForecast, saveForecast, loadFcpo, saveFcpo, dateKey, loadDay, saveDay, flushSave, loadWeeklySchedule, saveWeeklySchedule, loadDailyChecker, saveDailyChecker, clearDailyChecker, setStatus, loadNonCash, saveNonCash, listPmf, savePmf, deletePmf, loadDiscounts, saveDiscounts, loadOss, saveOss, loadMat, saveMat, loadProductConfig, saveProductConfig };
 // ── One user = one DIC ───────────────────────────────────────
 // After sign-in we read users/{uid} (only that user can read it, nobody can write it from the app).
 // It says which store the account belongs to, e.g. { storeId: "RR7024", storeName: "RR Waltermart Plaridel" }.
