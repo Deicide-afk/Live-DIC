@@ -29,7 +29,15 @@ service cloud.firestore {
     // ossAttendance, matAdjustments, config, fcpo, forecast ...) lives under stores/{storeId}/.
     // You can only touch the store your profile points to.
     match /stores/{storeId}/{document=**} {
-      allow read, write: if ownsStore(storeId);
+      allow read: if ownsStore(storeId);
+    }
+    // Past days are locked: the DIC of day D (document id YYYY-MM-DD) can only be written until midnight at the
+    // end of the next day, Philippine time (the extra day lets a phone that was offline send what it typed).
+    function dayIsOpen(day) {
+      return request.time < timestamp.date(int(day[0:4]), int(day[5:7]), int(day[8:10])) + duration.value(40, 'h');
+    }
+    match /stores/{storeId}/{area}/{docId} {
+      allow write: if ownsStore(storeId) && (area != 'daily' || dayIsOpen(docId));
     }
 
     match /{document=**} {

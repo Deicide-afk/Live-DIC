@@ -1,8 +1,8 @@
 // RR Dashboard – offline copy of the app itself (your data is kept by Firebase on the phone, not here).
 // index.html, firebase-sync.js and the other app files are "network first": when there is a signal you always get the newest
 // version; with no signal the last saved copy opens, so the app still starts.
-const CACHE = 'rr-app-v2';
-const SHELL = ['./', 'index.html', 'firebase-sync.js', 'firebase-config.js', 'manifest.webmanifest',
+const CACHE = 'rr-app-v3';
+const SHELL = ['./', 'index.html', 'firebase-sync.js', 'firebase-config.js', 'manifest.webmanifest', 'dic-history.js', 'sales-plan.js',
                'icons/favicon.svg', 'icons/favicon-64.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

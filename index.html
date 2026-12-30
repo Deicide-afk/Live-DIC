@@ -572,6 +572,40 @@ input.nc-in:focus,input.nc-rem:focus{outline:none;border-color:var(--accent2)}
 .pmf-chip.warn{color:#f5a623!important;border-color:#f5a623}
 .pmf-empty{font-size:.78rem;color:var(--muted);padding:14px;border:1px dashed var(--border);border-radius:12px;text-align:center}
 
+/* DIC HISTORY (calendar on the date, top left) */
+#today-display{cursor:pointer;border:1px solid var(--border);border-radius:8px;padding:4px 8px;white-space:nowrap}
+#today-display::after{content:' ▾'}
+.dh-cal{position:fixed;left:8px;z-index:200;width:min(290px,calc(100vw - 16px));background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.dh-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:.82rem}
+.dh-cal button{font-family:var(--font);border:1px solid transparent;border-radius:8px;background:var(--card);color:var(--text);cursor:pointer;font-weight:700}
+.dh-head button{width:34px;height:30px;font-size:1rem}
+.dh-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.dh-dow{font-size:.6rem;color:var(--muted);padding:2px 0}
+.dh-day{height:32px;font-size:.74rem}
+.dh-cal button:disabled{background:transparent;color:var(--muted);opacity:.35;cursor:default;font-weight:400}
+.dh-day.today{border-color:var(--accent2)}
+.dh-day.sel{background:var(--accent)!important;color:#fff}
+.dh-note{font-size:.65rem;color:var(--muted);margin-top:8px}
+#dh-view:empty,#tab-dic.dh-viewing #dic-live{display:none}
+.dh-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border:1px solid var(--accent2);border-radius:10px;padding:8px 10px;font-size:.75rem}
+.dh-banner button{font-family:var(--font);font-size:.7rem;font-weight:700;border:0;border-radius:8px;padding:6px 10px;background:var(--accent);color:#fff;cursor:pointer}
+#dh-view .product-name{cursor:default}
+@media screen and (max-width:700px){
+  #dh-view table.dic-table{table-layout:fixed}
+  #dh-view table.dic-table th:first-child{width:12.5%}
+}
+
+/* MTD TGT / MTD LY per-day list */
+.plan-card{cursor:pointer}
+.plan-card input[readonly]{cursor:pointer}
+.plan-card.open{border-color:var(--accent)}
+.plan-caret{color:var(--accent2)}
+#plan-days{margin-top:8px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px;max-height:300px;overflow-y:auto}
+.plan-title{font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;padding:2px 4px 6px}
+.plan-day{display:flex;width:100%;justify-content:space-between;gap:8px;background:none;border:0;border-top:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:.78rem;padding:9px 6px;cursor:pointer;text-align:left}
+.plan-day.on{background:var(--card)}
+.plan-empty{font-size:.75rem;color:var(--muted);padding:8px}
+
 /* DISCOUNTS */
 .dsc-row{cursor:pointer}
 .dsc-row:hover td{background:var(--card)}
@@ -840,7 +874,8 @@ table.nc-table.dsc-table{min-width:0}
 
   <!-- DIC TAB -->
   <div id="tab-dic" class="tab-content active">
-    <div class="dic-fit dic-container">
+    <div id="dh-view" class="dic-fit dic-container"></div>
+    <div class="dic-fit dic-container" id="dic-live">
       <div class="reorder-bar"><button type="button" class="reorder-btn" onclick="toggleReorder()">Reorder</button><span class="reorder-hint" style="display:none">Press and drag a product name to move it. Press Done when finished.</span></div>
       <div class="section-label">🎂 Cakes</div>
       <table class="dic-table" id="cake-table"><thead id="cake-thead"></thead><tbody id="cake-tbody"></tbody></table>
@@ -1045,13 +1080,15 @@ table.nc-table.dsc-table{min-width:0}
 
       <div class="section-label" style="padding-left:0;margin-top:16px">MTD</div>
       <div class="sales-grid" style="margin-top:10px">
-        <div class="sales-card"><label>MTD TGT</label><div class="peso-wrap"><span class="peso-sign">₱</span><input type="text" inputmode="decimal" id="s-mtd-tgt" placeholder="0" oninput="fmtSales(this);updateMTD()"/></div></div>
-        <div class="sales-card"><label>MTD LY</label><div class="peso-wrap"><span class="peso-sign">₱</span><input type="text" inputmode="decimal" id="s-mtd-ly" placeholder="0" oninput="fmtSales(this)"/></div></div>
+        <div class="sales-card plan-card" data-plan="tgt" role="button" tabindex="0"><label>MTD TGT <span class="plan-caret">▾</span></label><div class="peso-wrap"><span class="peso-sign">₱</span><input type="text" inputmode="decimal" id="s-mtd-tgt" placeholder="0" oninput="fmtSales(this);updateMTD()"/></div></div>
+        <div class="sales-card plan-card" data-plan="ly" role="button" tabindex="0"><label>MTD LY <span class="plan-caret">▾</span></label><div class="peso-wrap"><span class="peso-sign">₱</span><input type="text" inputmode="decimal" id="s-mtd-ly" placeholder="0" oninput="fmtSales(this)"/></div></div>
         <div class="sales-card"><label>MTD</label><div class="peso-wrap"><span class="peso-sign">₱</span><input type="text" inputmode="decimal" id="s-mtd" placeholder="0" oninput="fmtSales(this);updateMTD()"/></div></div>
         <div class="sales-card"><label>AC</label><div class="peso-wrap"><span class="peso-sign">₱</span><input type="text" inputmode="decimal" id="s-ac" placeholder="0" oninput="fmtSales(this)"/></div></div>
         <div class="sales-card"><label>ADS (auto)</label><div class="computed" id="ads-computed">—</div></div>
         <div class="sales-card"><label>ADS Target</label><div class="computed" id="ads-target-computed">—</div></div>
       </div>
+
+      <div id="plan-days" style="display:none"></div>
 
       <!-- MTD Progress Chart -->
       <div id="mtd-chart-wrap" style="margin-top:18px;background:var(--card);border-radius:12px;padding:14px 12px 10px;display:none">
@@ -1175,9 +1212,9 @@ table.nc-table.dsc-table{min-width:0}
         <div class="nc-save" id="nc-save-status"></div>
       </div>
       <label class="nc-drop" id="nc-drop" for="nc-files">
-        <input type="file" id="nc-files" multiple accept=".xlsx,.xls,.csv,.txt,.tsv" hidden onchange="ncHandleFiles(this.files);this.value=''">
+        <input type="file" id="nc-files" multiple accept=".xlsx,.xlsm,.xls,.csv,.txt,.tsv" hidden onchange="ncHandleFiles(this.files);this.value=''">
         <div class="nc-drop-title">📥 Upload exports</div>
-        <div class="nc-drop-sub">POS Non Cash Summary Report · GrabFood · Foodpanda order details (+ daily report for FPAO) · TikTok — or your whole monthly workbook. Files are recognised automatically and only the days they contain get updated.</div>
+        <div class="nc-drop-sub">POS Non Cash Summary Report · GrabFood · Foodpanda order details (+ daily report for FPAO) · TikTok — or your whole monthly workbook · DSF workbook with the TGT and LY sheets (fills MTD TGT / MTD LY). Files are recognised automatically and only the days they contain get updated.</div>
       </label>
       <div class="nc-chips" id="nc-chips"></div>
       <div class="nc-notes" id="nc-notes"></div>
@@ -2399,6 +2436,7 @@ async function loadFirebaseData(){
     firebaseHydrated=true;
     // Re-render the existing tables from the Firebase state.
     rerenderAfterLoad();
+    planSync().catch(e=>console.warn('[Plan] load failed',e));
     if(window.RRFB.setStatus) window.RRFB.setStatus('✓ Firebase synced');
     if(window.RRFB.watchDay&&!dayWatching){dayWatching=true;window.RRFB.watchDay(onRemoteDay);if(window.RRFB.watchProductConfig)window.RRFB.watchProductConfig(onRemoteProducts);}
     // Migrate existing browser data only when this date had no Firebase document.
@@ -2781,24 +2819,25 @@ const COLOR_OFFSETS={la:0,d4:1,d3:2,d2:3,d1:4};
 function dayColor(key){return addDays(TODAY,COLOR_OFFSETS[key]||0);}
 
 function cutHtml(c){const s=String(c==null?'':c);const m=/^(-?\d+)\s*days?$/i.exec(s.trim());return m?`<span class="cut-full">${s}</span><span class="cut-short">${m[1]}d</span>`:s;}
-function buildTable(tid,products,days,colorDays){
-  const thead=document.getElementById(tid+'-thead');
-  const tbody=document.getElementById(tid+'-tbody');
+function buildTable(tid,products,days,colorDays,hist){ // hist = a saved day to draw read-only (see dic-history.js)
+  const src=hist||{base:TODAY,counts,adq:adqData,del:delData,mtdVar:mtdVarData};
+  const thead=document.getElementById((hist?'dh-':'')+tid+'-thead');
+  const tbody=document.getElementById((hist?'dh-':'')+tid+'-tbody');
   let th=`<tr><th>Product</th><th>Cut</th><th class="th-adq" style='width:28px;max-width:28px'>ADQ</th><th class="th-adq" style='width:28px;max-width:28px'>MIN</th><th class="th-adq" style='width:28px;max-width:28px'>MAX</th>`;
   days.forEach(day=>{
-    const dt=addDays(TODAY,day.offset);
-    const colorDt=dayColor(day.key);
+    const dt=addDays(src.base,day.offset);
+    const colorDt=addDays(src.base,COLOR_OFFSETS[day.key]||0);
     const cls=colorDays?dowClass(colorDt):'';
     th+=`<th class="day-header ${cls}">${day.label}<br><span style="font-weight:400;font-size:.56rem">${fmtShort(dt)}</span></th>`;
   });
-  th+=`<th><span class="th-full">Variance</span><span class="th-short">Var</span></th><th style="background:#1a2a3a;color:#f5a623;min-width:38px;font-size:.62rem">MTD<br>Var</th><th class="th-total">TOTAL</th><th class="th-del1">Del<br><span style="font-weight:400;font-size:.55rem">${fmtShort(addDays(TODAY,1))}</span></th><th class="th-del2">Del<br><span style="font-weight:400;font-size:.55rem">${fmtShort(addDays(TODAY,2))}</span></th><th class="th-del3"><span class="th-full">Forecast</span><span class="th-short">Fcast</span><br><span style="font-weight:400;font-size:.55rem">${fmtShort(addDays(TODAY,3))}</span></th></tr>`;
+  th+=`<th><span class="th-full">Variance</span><span class="th-short">Var</span></th><th style="background:#1a2a3a;color:#f5a623;min-width:38px;font-size:.62rem">MTD<br>Var</th><th class="th-total">TOTAL</th><th class="th-del1">Del<br><span style="font-weight:400;font-size:.55rem">${fmtShort(addDays(src.base,1))}</span></th><th class="th-del2">Del<br><span style="font-weight:400;font-size:.55rem">${fmtShort(addDays(src.base,2))}</span></th><th class="th-del3"><span class="th-full">Forecast</span><span class="th-short">Fcast</span><br><span style="font-weight:400;font-size:.55rem">${fmtShort(addDays(src.base,3))}</span></th></tr>`;
   thead.innerHTML=th;
   let html='';
   products.forEach(p=>{
     if(p.group){html+=`<tr class="group-row" data-pg="${escapeHTML(p.group)}" data-tid="${tid}"><td colspan="15">${p.group}</td></tr>`;return;}
     if(p.pack){
-      if(!counts[tid][p.code])counts[tid][p.code]={};
-      const c=counts[tid][p.code];
+      if(!src.counts[tid][p.code])src.counts[tid][p.code]={};
+      const c=src.counts[tid][p.code];
       const sc=safeCode(p.code);
       html+=`<tr id="row-${tid}-${sc}" style="background:rgba(245,166,35,.04)">
         <td class="product-name" data-pc="${escapeHTML(p.code)}" data-tid="${tid}" style="padding-left:20px!important;font-size:.65rem;color:var(--accent2)" onclick="openPackModal('${tid}','${p.code.replace(/'/g,"\\'")}','${p.mult}','${(p.targets||[]).join(',')}','${(p.targetMult||[]).join(',')}')">&nbsp;↳ ${p.code}</td>
@@ -2816,9 +2855,9 @@ function buildTable(tid,products,days,colorDays){
         <td colspan="3"></td></tr>`;
       return;
     }
-    if(!counts[tid][p.code])counts[tid][p.code]={};
-    const c=counts[tid][p.code];
-    const {adq,min,max}=getADQ(p.code);
+    if(!src.counts[tid][p.code])src.counts[tid][p.code]={};
+    const c=src.counts[tid][p.code];
+    const {adq,min,max}=(src.adq[p.code]||{adq:0,min:0,max:0});
     const sc=safeCode(p.code);
     html+=`<tr id="row-${tid}-${sc}">
       <td class="product-name" data-pc="${escapeHTML(p.code)}" data-tid="${tid}" onclick="openModal('${tid}','${p.code.replace(/'/g,"\\'")}','${p.cutoff}')">${pLabel(p.code)}</td>
@@ -2831,18 +2870,20 @@ function buildTable(tid,products,days,colorDays){
       html+=`<td class="count-cell${val!==''&&val!==0?' has-value':''}" id="cell-${tid}-${sc}-${key}">${val}</td>`;
     });
     const tot=['d1','d2','d3','d4','la'].reduce((s,k)=>s+(Number(c[k])||0),0);
-    const _mv=mtdVarData[p.code];
+    const _mv=src.mtdVar[p.code];
     const _mvTxt=_mv!==undefined?(_mv>0?'+'+_mv:String(_mv)):'';
     const _mvCol=_mv===undefined?'':(_mv<0?'#f87171':_mv>0?'#4ade80':'var(--muted)');
     html+=`<td class="var-cell" id="var-${tid}-${sc}">${c.var||''}</td>
       <td class="mtdvar-cell" id="mtdv-${tid}-${sc}" style="color:${_mvCol}">${_mvTxt}</td>
       <td class="total-cell" id="tot-${tid}-${sc}">${tot||''}</td>
-      <td class="del-cell" id="del1-${tid}-${sc}">${delData.del1[p.code]||''}</td>
-      <td class="del-cell2" id="del2-${tid}-${sc}">${delData.del2[p.code]||''}</td>
-      <td class="forecast-cell" id="del3-${tid}-${sc}">${delData.del3[p.code]||''}</td>
+      <td class="del-cell" id="del1-${tid}-${sc}">${src.del.del1[p.code]||''}</td>
+      <td class="del-cell2" id="del2-${tid}-${sc}">${src.del.del2[p.code]||''}</td>
+      <td class="forecast-cell" id="del3-${tid}-${sc}">${src.del.del3[p.code]||''}</td>
     </tr>`;
   });
   tbody.innerHTML=html;
+  // a saved day is not recalculated afterwards, so add the pack quantities to the totals here
+  if(hist)products.forEach(p=>{if(p.code&&!p.pack)recalcWithPacks(tid,p.code,src.counts,tbody);});
 }
 
 function safeCode(code){return code.replace(/[\s]/g,'_').replace(/[^a-zA-Z0-9_\-]/g,'X');}
@@ -3146,9 +3187,9 @@ function getCountTotal(base, tcode){
   return tot;
 }
 
-function recalcWithPacks(tid,tcode){
+function recalcWithPacks(tid,tcode,all=counts,root=null){
   // Base count from direct entry
-  const base=counts[tid][tcode]||{};
+  const base=all[tid][tcode]||{};
   const baseTot=['d1','d2','d3','d4','la'].reduce((s,k)=>s+(Number(base[k])||0),0);
   // Find all packs that contribute to this product
   const allProds=tid==='cake'?CAKE_PRODUCTS:tid==='bread'?BREAD_PRODUCTS:POLV_PRODUCTS;
@@ -3158,13 +3199,13 @@ function recalcWithPacks(tid,tcode){
     const idx=(p.targets||[]).indexOf(tcode);
     if(idx<0)return;
     const tm=p.targetMult[idx]||1;
-    const pc=counts[tid][p.code]||{};
+    const pc=all[tid][p.code]||{};
     const psum=['d1','d2','d3','d4','la'].reduce((s,k)=>s+(Number(pc[k])||0),0);
     packTot+=psum*p.mult*tm;
   });
   const grandTot=baseTot+packTot;
   const sc=safeCode(tcode);
-  const te=document.getElementById(`tot-${tid}-${sc}`);
+  const te=root?root.querySelector(`[id="tot-${tid}-${sc}"]`):document.getElementById(`tot-${tid}-${sc}`);
   if(te)te.textContent=grandTot>0?grandTot:'';
 }
 
@@ -5099,6 +5140,7 @@ async function ncHandleFiles(list){
     var f=files[i];
     try{
       var sheets=await ncReadFile(f),found=0;
+      if(await planImport(sheets,f.name,notes))continue;   // the monthly TGT / LY workbook
       for(var j=0;j<sheets.length;j++){
         var kind=ncDetect(sheets[j].rows);if(!kind)continue;
         found++;await ncIngest(kind,sheets[j].rows,sheets.length>1?f.name+' › '+sheets[j].name:f.name,notes);
@@ -8425,5 +8467,7 @@ async function wowXlFill(){
 }
 
 </script>
+<script src="dic-history.js"></script>
+<script src="sales-plan.js"></script>
 </body>
 </html>

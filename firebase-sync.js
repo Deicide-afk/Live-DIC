@@ -13,7 +13,10 @@ import {
   collection,
   getDocs,
   deleteDoc,
-  addDoc
+  addDoc,
+  query,
+  where,
+  documentId
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 import {
   getAuth,
@@ -455,7 +458,31 @@ async function logHelp(entry) {
   try { await addDoc(scol('helpLog'), { ...clean(entry), at: serverTimestamp() }); }
   catch (err) { console.warn('[Firebase] help log failed:', err); }
 }
-window.RRFB = { watchDay, watchProductConfig, retryNow, hasUnsaved: () => !!(pendingState || flushing || failing.size), loadSalesKeep, saveSalesKeep, logHelp, loadForecast, saveForecast, loadFcpo, saveFcpo, dateKey, loadDay, saveDay, flushSave, loadWeeklySchedule, saveWeeklySchedule, loadDailyChecker, saveDailyChecker, clearDailyChecker, setStatus, loadNonCash, saveNonCash, listPmf, savePmf, deletePmf, loadDiscounts, saveDiscounts, loadOss, saveOss, loadMat, saveMat, loadProductConfig, saveProductConfig };
+// Past days, for the calendar. Read-only: nothing here sets a save baseline or writes.
+async function listDays(month) {
+  if (!CONFIGURED || !db) throw new Error('Firebase not configured');
+  const snap = await getDocs(query(scol('daily'), where(documentId(), '>=', month + '-01'), where(documentId(), '<=', month + '-31')));
+  return snap.docs.map(d => ({ id: d.id, data: d.data() }));
+}
+async function loadDayByKey(key) {
+  if (!CONFIGURED || !db) throw new Error('Firebase not configured');
+  const snap = await getDoc(sref('daily', key));
+  return snap.exists() ? snap.data() : null;
+}
+// MTD TGT / MTD LY per day, one document per month
+async function loadSalesPlan(month) {
+  if (!CONFIGURED || !db) return null;
+  const snap = await getDoc(sref('salesPlan', month));
+  return snap.exists() ? snap.data() : null;
+}
+async function saveSalesPlan(month, part) {
+  if (!CONFIGURED || !db) throw new Error('Firebase not configured');
+  const ref = sref('salesPlan', month);
+  const fail = (err) => noteFailure(ref.path, 'Sales targets', () => saveSalesPlan(month, part), err);
+  try { await sendWrite(setDoc(ref, clean(part), { merge: true }), fail); noteSuccess(ref.path); }
+  catch (err) { fail(err); throw err; }
+}
+window.RRFB = { listDays, loadDayByKey, loadSalesPlan, saveSalesPlan, watchDay, watchProductConfig, retryNow, hasUnsaved: () => !!(pendingState || flushing || failing.size), loadSalesKeep, saveSalesKeep, logHelp, loadForecast, saveForecast, loadFcpo, saveFcpo, dateKey, loadDay, saveDay, flushSave, loadWeeklySchedule, saveWeeklySchedule, loadDailyChecker, saveDailyChecker, clearDailyChecker, setStatus, loadNonCash, saveNonCash, listPmf, savePmf, deletePmf, loadDiscounts, saveDiscounts, loadOss, saveOss, loadMat, saveMat, loadProductConfig, saveProductConfig };
 // ── One user = one DIC ───────────────────────────────────────
 // After sign-in we read users/{uid} (only that user can read it, nobody can write it from the app).
 // It says which store the account belongs to, e.g. { storeId: "RR7024", storeName: "RR Waltermart Plaridel" }.
