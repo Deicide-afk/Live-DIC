@@ -1068,8 +1068,8 @@ table.nc-table.dsc-table{min-width:0}
     <div class="sales-section">
       <div class="section-label" style="padding-left:0">Today's Entry</div>
       <div class="sales-grid" style="margin-top:10px">
-        <div class="sales-card"><label>Sales</label><div class="peso-wrap"><span class="peso-sign">₱</span><input type="text" inputmode="decimal" id="s-sales" placeholder="0" oninput="fmtSales(this)"/></div></div>
-        <div class="sales-card"><label>TC</label><div class="peso-wrap"><span class="peso-sign">₱</span><input type="text" inputmode="decimal" id="s-tc" placeholder="0" oninput="fmtSales(this)"/></div></div>
+        <div class="sales-card plan-card" data-plan="sales" role="button" tabindex="0"><label>Sales <span class="plan-caret">▾</span></label><div class="peso-wrap"><span class="peso-sign">₱</span><input type="text" inputmode="decimal" id="s-sales" placeholder="0" oninput="fmtSales(this)"/></div></div>
+        <div class="sales-card plan-card" data-plan="tc" role="button" tabindex="0"><label>TC <span class="plan-caret">▾</span></label><div class="peso-wrap"><input type="text" inputmode="decimal" id="s-tc" placeholder="0" oninput="fmtSales(this)"/></div></div>
         <div class="sales-card"><label>Waste</label><div class="peso-wrap"><span class="peso-sign">₱</span><input type="text" inputmode="decimal" id="s-waste" placeholder="0" oninput="fmtSales(this)"/></div></div>
         <div class="sales-card"><label>Discount</label><div class="peso-wrap"><span class="peso-sign">₱</span><input type="text" inputmode="decimal" id="s-discount" placeholder="0" readonly aria-readonly="true" title="Automatically pulled from Sales → Discounts (PROMO AMT DISC)"/></div></div>
         <div class="sales-card"><label>MTD Waste</label><div class="peso-wrap"><span class="peso-sign">₱</span><input type="text" inputmode="decimal" id="s-grab" placeholder="0" oninput="fmtSales(this)"/></div></div>
@@ -1212,9 +1212,9 @@ table.nc-table.dsc-table{min-width:0}
         <div class="nc-save" id="nc-save-status"></div>
       </div>
       <label class="nc-drop" id="nc-drop" for="nc-files">
-        <input type="file" id="nc-files" multiple accept=".xlsx,.xlsm,.xls,.csv,.txt,.tsv" hidden onchange="ncHandleFiles(this.files);this.value=''">
+        <input type="file" id="nc-files" multiple accept=".xlsx,.xlsm,.xls,.csv,.txt,.tsv,.pdf" hidden onchange="ncHandleFiles(this.files);this.value=''">
         <div class="nc-drop-title">📥 Upload exports</div>
-        <div class="nc-drop-sub">POS Non Cash Summary Report · GrabFood · Foodpanda order details (+ daily report for FPAO) · TikTok — or your whole monthly workbook · DSF workbook with the TGT and LY sheets (fills MTD TGT / MTD LY). Files are recognised automatically and only the days they contain get updated.</div>
+        <div class="nc-drop-sub">POS Non Cash Summary Report · GrabFood · Foodpanda order details (+ daily report for FPAO) · TikTok — or your whole monthly workbook · DSF workbook with the TGT and LY sheets (fills MTD TGT / MTD LY) · Daily Total Sales Report PDF (fills Sales / TC / MTD). Files are recognised automatically and only the days they contain get updated.</div>
       </label>
       <div class="nc-chips" id="nc-chips"></div>
       <div class="nc-notes" id="nc-notes"></div>
@@ -5139,6 +5139,7 @@ async function ncHandleFiles(list){
   for(var i=0;i<files.length;i++){
     var f=files[i];
     try{
+      if(/\.pdf$/i.test(f.name)){await planImportReport(f,notes);continue;}
       var sheets=await ncReadFile(f),found=0;
       if(await planImport(sheets,f.name,notes))continue;   // the monthly TGT / LY workbook
       for(var j=0;j<sheets.length;j++){

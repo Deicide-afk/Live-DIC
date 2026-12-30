@@ -6,6 +6,8 @@
 var PLAN_STORES={RR7024:{area:'3.02',lyName:'Red Ribbon Walter Mart Plaridel',tgtName:'RR-WALTER MART PLARIDEL',district:'NORTH LUZON',channel:'CBF'}};
 var PLAN_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 var PLAN_KINDS={tgt:{sheet:'TGT',input:'s-mtd-tgt',title:'MTD TGT'},ly:{sheet:'LY',input:'s-mtd-ly',title:'MTD LY'}};
+// Daily Total Sales Report (POS PDF): Sales Revenue fills Sales and TC fills TC. The other columns are not used.
+var PLAN_DAILY={sales:{key:'s',input:'s-sales',title:'Sales'},tc:{key:'tc',input:'s-tc',title:'TC'}};
 var planData={},planMonth='',planOpenKind=null,planOpenDay=null;
 
 function planText(v){return String(v==null?'':v).replace(/\s+/g,' ').trim().toUpperCase();}
@@ -59,6 +61,67 @@ function planParseSheet(kind,rows,store){
   return {month:(kind==='ly'?first.y+1:first.y)+'-'+String(first.m).padStart(2,'0'),year:first.y,m:first.m,days:days,total:planNum(row[totalCol])};
 }
 
+// pages = [[{s,x,y}]] as returned by dscReadPdf. Returns null when this is some other PDF.
+function planParseReport(pages,store){
+  var lines=[];
+  pages.forEach(function(items){
+    var rows=[];
+    items.filter(function(i){return i.s.trim();}).sort(function(a,b){return b.y-a.y;}).forEach(function(i){
+      var r=rows[rows.length-1];
+      if(r&&Math.abs(r.y-i.y)<3)r.items.push(i);else rows.push({y:i.y,items:[i]});
+    });
+    rows.forEach(function(r){lines.push(r.items.sort(function(a,b){return a.x-b.x;}).map(function(i){return i.s.trim();}).join(' '));});
+  });
+  var text=lines.join('\n');
+  if(!/Daily Total Sales Report/i.test(text))return null;
+  var code=/\b(RR\d{3,})\s*-/i.exec(text);
+  if(!code||planText(code[1])!==planText(store))throw new Error('this report is for '+(code?code[1]:'an unknown store')+', not '+store);
+  var months={},total=null,count=0,tc=0,sales=0;
+  lines.forEach(function(l){
+    var p=l.split(/\s+/);
+    if(/^Total:?$/i.test(p[0])&&p.length===8){total={tc:planNum(p[1]),s:planNum(p[6])};return;}
+    var d=/^(\d\d)\/(\d\d)\/(\d{4})$/.exec(p[0]);
+    if(!d||p.length!==8)return; // Date, TC, Gross, Discounts, Free, Ave. Check, Sales Revenue, VAT
+    var month=d[3]+'-'+d[1];
+    if(!months[month])months[month]={year:+d[3],m:+d[1],days:{}};
+    months[month].days[+d[2]]={s:planNum(p[6]),tc:planNum(p[1])};
+    count++;tc+=planNum(p[1]);sales+=planNum(p[6]);
+  });
+  if(!count)throw new Error('no daily rows found in the report');
+  // the rows must add up to the report's own Total line, otherwise something was misread
+  if(!total||total.tc!==tc||Math.abs(total.s-sales)>count*0.01)throw new Error('the days do not add up to the report’s Total line, so nothing was imported');
+  return {months:months,count:count,tc:tc,sales:Math.round(sales*100)/100,total:total.s};
+}
+
+async function planImportReport(file,notes){
+  var p=planParseReport(await dscReadPdf(file),planStoreId());
+  if(!p){notes.push('⚠ '+file.name+': not a “Daily Total Sales Report”');return;}
+  var where='';
+  for(var month in p.months){
+    var data=await planLoad(month),m=p.months[month];
+    // days from an earlier upload are kept, days in this report are replaced
+    var entry={year:m.year,m:m.m,days:Object.assign({},data.daily&&data.daily.days,m.days),file:file.name,updatedMs:Date.now()};
+    // the Total line only stands for this month when the report holds a single month
+    entry.mtd=planMtd(entry.days,Object.keys(p.months).length===1?m.days:null,p.total);
+    if(entry.mtd===null)notes.push('⚠ MTD not filled: some days from the 1st are missing. Upload a report that starts on the 1st.');
+    data.daily=entry;
+    try{LS.set('rr_plan_'+month,JSON.stringify(data));}catch(e){}
+    try{await window.RRFB.saveSalesPlan(month,{daily:entry});}
+    catch(e){console.warn('[Plan] cloud save failed',e);where=' (saved on this device only)';}
+  }
+  notes.push('✓ Sales and TC: '+p.count+' days · sales ₱'+p.sales.toLocaleString('en-PH')+' · TC '+p.tc.toLocaleString('en-PH')+where);
+  await planSync();
+}
+
+// MTD = Sales Revenue from day 1 to the last day uploaded, or null when a day in between is missing.
+// The report's own Total line is used when it covers exactly that stretch (adding rounded days can differ by a few centavos).
+function planMtd(days,report,reportTotal){
+  var last=Math.max.apply(null,Object.keys(days).map(Number)),sum=0;
+  for(var d=1;d<=last;d++){if(!days[d])return null;sum+=days[d].s;}
+  var whole=report&&Object.keys(report).length===last&&report[1]&&report[last];
+  return whole?reportTotal:Math.round(sum*100)/100;
+}
+
 // Called by the Non Cash upload. Returns false when the workbook has no LY / TGT sheet.
 async function planImport(sheets,fileName,notes){
   var found=false,store=planStoreId();
@@ -88,7 +151,7 @@ async function planLoad(month){
   try{local=JSON.parse(LS.get('rr_plan_'+month)||'null');}catch(e){}
   try{if(window.RRFB&&window.RRFB.loadSalesPlan)remote=await window.RRFB.loadSalesPlan(month);}catch(e){console.warn('[Plan] cloud load failed',e);}
   var out={};
-  [local,remote].forEach(function(src){for(var k in PLAN_KINDS){var v=src&&src[k];if(v&&(!out[k]||(v.updatedMs||0)>=(out[k].updatedMs||0)))out[k]=v;}});
+  [local,remote].forEach(function(src){for(var k of Object.keys(PLAN_KINDS).concat('daily')){var v=src&&src[k];if(v&&(!out[k]||(v.updatedMs||0)>=(out[k].updatedMs||0)))out[k]=v;}});
   planData[month]=out;
   return out;
 }
@@ -104,6 +167,23 @@ async function planSync(){
     el.dataset.raw=String(p.total);el.value=p.total.toLocaleString('en-PH',{maximumFractionDigits:2});
     el.readOnly=true;el.title='From the uploaded '+PLAN_KINDS[kind].sheet+' sheet. Tap to see each day.';
   }
+  // today's Sales and TC, when the uploaded report includes today
+  var today=data.daily&&data.daily.days[TODAY.getDate()];
+  for(var name in PLAN_DAILY){
+    var box=document.getElementById(PLAN_DAILY[name].input);
+    if(!box||!today)continue;
+    var v=today[PLAN_DAILY[name].key];
+    if(getSalesVal(box.id)!==v)changed=true;
+    box.dataset.raw=String(v);box.value=v.toLocaleString('en-PH',{maximumFractionDigits:2});
+    box.readOnly=true;box.title='From the uploaded Daily Total Sales Report. Tap to see each day.';
+  }
+  // month-to-date sales
+  var mtd=data.daily&&data.daily.mtd,mtdBox=document.getElementById('s-mtd');
+  if(mtdBox&&mtd!=null){
+    if(getSalesVal('s-mtd')!==mtd)changed=true;
+    mtdBox.dataset.raw=String(mtd);mtdBox.value=mtd.toLocaleString('en-PH',{maximumFractionDigits:2});
+    mtdBox.readOnly=true;mtdBox.title='From the uploaded Daily Total Sales Report';
+  }
   updateMTD();
   if(changed&&firebaseHydrated){saveSalesKeep();autoSaveFirebase(false);}
   planRender();
@@ -114,12 +194,16 @@ function planRender(){
   document.querySelectorAll('[data-plan]').forEach(function(c){c.classList.toggle('open',c.dataset.plan===planOpenKind);c.setAttribute('aria-expanded',c.dataset.plan===planOpenKind);});
   if(!planOpenKind){box.style.display='none';box.innerHTML='';return;}
   box.style.display='block';
-  var p=(planData[planMonth]||{})[planOpenKind],t=PLAN_KINDS[planOpenKind].title;
-  if(!p){box.innerHTML='<div class="plan-empty">No '+t+' for this month yet. Upload the workbook with the “'+PLAN_KINDS[planOpenKind].sheet+'” sheet in Sales → Non Cash.</div>';return;}
+  // show the list right under the group of boxes that was tapped
+  document.querySelector('[data-plan="'+planOpenKind+'"]').parentElement.after(box);
+  var daily=PLAN_DAILY[planOpenKind],kind=daily||PLAN_KINDS[planOpenKind];
+  var p=(planData[planMonth]||{})[daily?'daily':planOpenKind],t=kind.title;
+  if(!p){box.innerHTML='<div class="plan-empty">No '+t+' for this month yet. Upload '+(daily?'the Daily Total Sales Report (PDF)':'the workbook with the “'+kind.sheet+'” sheet')+' in Sales → Non Cash.</div>';return;}
+  var show=function(v){return planOpenKind==='tc'?v.tc.toLocaleString('en-PH'):'₱'+(daily?v.s:v).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});};
   box.innerHTML='<div class="plan-title">'+t+' · pick a date</div>'+Object.keys(p.days).map(Number).sort(function(a,b){return a-b;}).map(function(d){
     var on=d===planOpenDay;
     return '<button type="button" class="plan-day'+(on?' on':'')+'" data-planday="'+d+'"><span>'+(on?'▾':'▸')+' '+PLAN_MON[p.m-1]+' '+d+', '+p.year+'</span>'+
-      (on?'<b>₱'+p.days[d].toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2})+'</b>':'')+'</button>';
+      (on?'<b>'+show(p.days[d])+'</b>':'')+'</button>';
   }).join('');
 }
 
